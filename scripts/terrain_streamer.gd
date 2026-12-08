@@ -249,6 +249,24 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 			var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
 			transforms.append(Transform3D(basis, base + Vector3(rng.randf_range(-0.14, 0.14), 0.0, rng.randf_range(-0.14, 0.14))))
 			colors.append(Color(rng.randf_range(0.14, 0.30), rng.randf_range(0.34, 0.62), rng.randf_range(0.08, 0.22)))
+	# Extra close-range grass keeps the foreground lush instead of leaving a bare ring around the explorer.
+	if is_instance_valid(player) and player.global_position.x >= chunk.position.x - 9.0 and player.global_position.x <= chunk.position.x + CHUNK_SIZE + 9.0 and player.global_position.z >= chunk.position.z - 9.0 and player.global_position.z <= chunk.position.z + CHUNK_SIZE + 9.0:
+		for near_index in range(180):
+			var angle := rng.randf_range(0.0, TAU)
+			var radius := sqrt(rng.randf()) * 9.0
+			var px := player.global_position.x - chunk.position.x + cos(angle) * radius
+			var pz := player.global_position.z - chunk.position.z + sin(angle) * radius
+			if px < 0.5 or px > CHUNK_SIZE - 0.5 or pz < 0.5 or pz > CHUNK_SIZE - 0.5:
+				continue
+			var wx := chunk.position.x + px
+			var wz := chunk.position.z + pz
+			var base := Vector3(px, _height(wx, wz) + 0.43, pz)
+			for blade_index in range(3):
+				var yaw := rng.randf_range(0.0, TAU)
+				var scale_factor := rng.randf_range(0.78, 1.38)
+				var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
+				transforms.append(Transform3D(basis, base + Vector3(rng.randf_range(-0.14, 0.14), 0.0, rng.randf_range(-0.14, 0.14))))
+				colors.append(Color(rng.randf_range(0.14, 0.30), rng.randf_range(0.34, 0.62), rng.randf_range(0.08, 0.22)))
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
