@@ -19,14 +19,13 @@ API = "https://api.polyhaven.com"
 USER_AGENT = "WildFrontier-AssetPipeline/1.0 (Godot Android game)"
 ROOT = Path("assets/polyhaven")
 ASSETS = [
-    "pine_tree_01",
-    "fir_tree_01",
     "tree_stump_01",
     "tree_stump_02",
     "pine_roots",
     "fern_02",
     "grass_medium_01",
     "pine_sapling_medium",
+    "fir_sapling_medium",
 ]
 
 def request_json(url: str):
