@@ -80,10 +80,10 @@ func _setup_environment() -> void:
 	environment.ambient_light_energy = 0.65
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.05
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.32
-	environment.glow_strength = 0.72
-	environment.glow_bloom = 0.06
+	environment.glow_enabled = false
+	environment.glow_intensity = 0.12
+	environment.glow_strength = 0.35
+	environment.glow_bloom = 0.0
 	environment.adjustment_enabled = true
 	environment.adjustment_brightness = 1.02
 	environment.adjustment_contrast = 1.08
@@ -97,9 +97,9 @@ func _setup_environment() -> void:
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color(1.0, 0.82, 0.64)
 	sun.light_energy = 1.15
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	sun.shadow_blur = 2.0
-	sun.directional_shadow_max_distance = 68.0
+	sun.directional_shadow_max_distance = 32.0
 	add_child(sun)
 
 
@@ -645,7 +645,7 @@ func _spawn_resources() -> void:
 		add_child(resource)
 
 func set_quality(preset: int) -> String:
-	var names := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+	var names := ["MOBILE", "MEDIUM", "HIGH", "ULTRA"]
 	var quality := clampi(preset, 0, 3)
 	if is_instance_valid(sun):
 		sun.shadow_enabled = quality >= 2
@@ -656,7 +656,7 @@ func set_quality(preset: int) -> String:
 		environment.fog_enabled = quality >= 1
 		environment.fog_density = [0.0026, 0.0018, 0.0012, 0.0008][quality]
 		environment.ambient_light_energy = [0.48, 0.62, 0.72, 0.82][quality]
-		environment.glow_enabled = quality >= 2
+		environment.glow_enabled = quality >= 3
 		environment.glow_intensity = [0.0, 0.12, 0.24, 0.32][quality]
 		environment.adjustment_enabled = quality >= 1
 		environment.adjustment_contrast = [1.0, 1.03, 1.06, 1.08][quality]
@@ -673,7 +673,7 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_wildlife() -> void:
-	var species_list := ["deer", "deer", "deer", "elk", "elk", "moose", "rabbit", "rabbit", "fox", "fox", "boar", "boar", "wolf", "wolf", "bear", "bear", "mountain_goat", "mountain_goat", "bison", "lynx"]
+	var species_list := ["deer", "deer", "elk", "moose", "rabbit", "fox", "boar", "wolf", "bear", "mountain_goat", "bison", "lynx"]
 	for species_name in species_list:
 		var animal := CharacterBody3D.new()
 		animal.set_script(WILDLIFE_SCRIPT)
@@ -708,7 +708,7 @@ func is_in_water(pos: Vector3) -> bool:
 func _setup_rain() -> void:
 	rain_particles = GPUParticles3D.new()
 	rain_particles.name = "RainParticles"
-	rain_particles.amount = 220
+	rain_particles.amount = 90
 	rain_particles.lifetime = 1.1
 	rain_particles.emitting = false
 	rain_particles.visibility_aabb = AABB(Vector3(-22, -15, -22), Vector3(44, 30, 44))
