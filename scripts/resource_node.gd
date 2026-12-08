@@ -47,6 +47,9 @@ func _ready() -> void:
 	collision.position.y = 0.55
 	add_child(collision)
 
+func get_interaction_prompt() -> String:
+	return "PICK UP  •  " + resource_type.to_upper()
+
 func interact() -> void:
 	if _taken:
 		return
