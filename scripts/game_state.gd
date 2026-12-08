@@ -10,6 +10,9 @@ var hunger := 100.0
 var thirst := 100.0
 var stamina := 100.0
 var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0, "campfire_kit": 0, "shelter_kit": 0, "meat": 0, "hide": 0}
+var backpack_level := 0
+const BACKPACK_CAPACITIES := [30.0, 55.0, 80.0, 110.0]
+const ITEM_WEIGHTS := {"wood": 1.2, "stone": 2.0, "berries": 0.25, "water": 1.0, "herb": 0.15, "campfire_kit": 3.0, "shelter_kit": 6.0, "meat": 0.8, "hide": 0.6}
 var day := 1
 var world_time := 8.0
 var quest_stage := 0
@@ -41,10 +44,45 @@ func spend_stamina(amount: float) -> bool:
 func restore_stamina(amount: float) -> void:
 	stamina = minf(100.0, stamina + amount)
 
+func get_backpack_capacity() -> float:
+	return BACKPACK_CAPACITIES[clampi(backpack_level, 0, BACKPACK_CAPACITIES.size() - 1)]
+
+func get_inventory_weight() -> float:
+	var total := 0.0
+	for item in inventory:
+		total += float(ITEM_WEIGHTS.get(item, 1.0)) * float(inventory[item])
+	return total
+
 func add_item(item: String, amount: int = 1) -> void:
+	var item_weight := float(ITEM_WEIGHTS.get(item, 1.0))
+	if get_inventory_weight() + item_weight * amount > get_backpack_capacity():
+		notification.emit("Backpack full! Upgrade your pack or use stored supplies.")
+		return
 	inventory[item] = int(inventory.get(item, 0)) + amount
 	inventory_changed.emit()
 	notification.emit("+%d %s" % [amount, item.capitalize()])
+
+func craft_backpack_upgrade() -> bool:
+	var next_level := backpack_level + 1
+	if next_level >= BACKPACK_CAPACITIES.size():
+		notification.emit("Expedition backpack is already max level.")
+		return false
+	var costs := [
+		{"hide": 4, "wood": 6},
+		{"hide": 8, "wood": 12, "stone": 4},
+		{"hide": 12, "wood": 18, "stone": 8}
+	]
+	var cost: Dictionary = costs[next_level - 1]
+	for item in cost:
+		if int(inventory.get(item, 0)) < int(cost[item]):
+			notification.emit("Backpack upgrade needs %s." % ", ".join(PackedStringArray(cost.keys()).map(func(k): return "%d %s" % [int(cost[k]), k])))
+			return false
+	for item in cost:
+		inventory[item] = int(inventory[item]) - int(cost[item])
+	backpack_level = next_level
+	inventory_changed.emit()
+	notification.emit("Backpack upgraded! Capacity: %d kg." % int(get_backpack_capacity()))
+	return true
 	if item == "wood" and int(inventory[item]) >= 4:
 		unlock_achievement("wood_collector")
 	if item == "stone" and int(inventory[item]) >= 3:
@@ -105,7 +143,7 @@ func discover_location(key: String) -> void:
 
 func save_game(player_position: Vector3) -> void:
 	var data := {
-		"version": SAVE_VERSION, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
+		"version": SAVE_VERSION, "backpack_level": backpack_level, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
 		"inventory": inventory, "day": day, "world_time": world_time,
 		"quest_stage": quest_stage, "achievements": achievements,
 		"placed_structures": placed_structures, "discovered_locations": discovered_locations,
@@ -127,6 +165,7 @@ func load_game() -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		notification.emit("Save file could not be read.")
 		return {}
+	backpack_level = clampi(int(parsed.get("backpack_level", 0)), 0, BACKPACK_CAPACITIES.size() - 1)
 	health = float(parsed.get("health", 100.0))
 	hunger = float(parsed.get("hunger", 100.0))
 	thirst = float(parsed.get("thirst", 100.0))
