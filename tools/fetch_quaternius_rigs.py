@@ -98,12 +98,14 @@ def keep_locomotion_only(path: Path) -> list[str]:
 def import_base_character() -> tuple[Path, str, int]:
     zip_path = ROOT / "_base_characters.zip"
     fetch(BASE_CHARACTER_ZIP, zip_path, max_bytes=180 * 1024 * 1024)
-    destination = ROOT / "character" / "explorer" / "Explorer.glb"
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination_dir = ROOT / "character" / "explorer"
+    destination_dir.mkdir(parents=True, exist_ok=True)
     title = ""
+    destination = destination_dir / "Explorer.glb"
+    total = 0
     try:
         with zipfile.ZipFile(zip_path) as archive:
-            names = [name for name in archive.namelist() if name.lower().endswith(".glb")]
+            names = [name for name in archive.namelist() if name.lower().endswith((".glb", ".gltf"))]
             names.sort(key=lambda name: (
                 0 if "regular" in name.lower() else 1,
                 0 if "male" in name.lower() else 1,
@@ -111,13 +113,36 @@ def import_base_character() -> tuple[Path, str, int]:
             ))
             for name in names:
                 data = archive.read(name)
-                document = glb_document(data)
-                if document.get("skins"):
+                document = glb_document(data) if name.lower().endswith(".glb") else json.loads(data.decode("utf-8"))
+                if not document.get("skins"):
+                    continue
+                title = Path(name).stem
+                if name.lower().endswith(".glb"):
                     destination.write_bytes(data)
-                    title = Path(name).stem
-                    break
+                    total = len(data)
+                else:
+                    destination = destination_dir / "Explorer.gltf"
+                    destination.write_bytes(data)
+                    total = len(data)
+                    source_dir = Path(name).parent
+                    for resource in list(document.get("buffers", [])) + list(document.get("images", [])):
+                        uri = str(resource.get("uri", ""))
+                        if not uri or uri.startswith("data:"):
+                            continue
+                        relative = Path(uri.replace("\\\\", "/"))
+                        if ".." in relative.parts or relative.is_absolute():
+                            raise RuntimeError("Unsafe external GLTF resource path")
+                        source_name = (source_dir / relative).as_posix()
+                        if source_name not in archive.namelist():
+                            raise RuntimeError(f"Missing GLTF dependency: {source_name}")
+                        output_path = destination_dir / relative
+                        output_path.parent.mkdir(parents=True, exist_ok=True)
+                        payload = archive.read(source_name)
+                        output_path.write_bytes(payload)
+                        total += len(payload)
+                break
             if not title:
-                raise RuntimeError("No rigged GLB humanoid found in base character pack")
+                raise RuntimeError("No rigged GLB/GLTF humanoid found in base character pack")
             license_names = [name for name in archive.namelist() if Path(name).name.lower() in {"license.txt", "license"}]
             if license_names:
                 license_path = ROOT / "licenses" / "quaternius_base_characters_license.txt"
@@ -125,7 +150,7 @@ def import_base_character() -> tuple[Path, str, int]:
                 license_path.write_bytes(archive.read(license_names[0]))
     finally:
         zip_path.unlink(missing_ok=True)
-    return destination, title, destination.stat().st_size
+    return destination, title, total
 
 def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
