@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name FrontierWildlife
 
+const IMPORTED_RIG_LIBRARY = preload("res://scripts/imported_rig_library.gd")
+
 enum Behaviour { WANDER, FLEE, CHASE }
 @export var species := "deer"
 @export var hostile := false
@@ -231,10 +233,10 @@ func _build_creature() -> void:
 	_load_imported_animal()
 
 func _load_imported_animal() -> void:
-	var model := IMPORTED_RIG_LIBRARY.instantiate_animal(species)
+	var model: Node3D = IMPORTED_RIG_LIBRARY.instantiate_animal(species)
 	if model == null:
 		return
-	var animation_player := IMPORTED_RIG_LIBRARY.find_animation_player(model)
+	var animation_player: AnimationPlayer = IMPORTED_RIG_LIBRARY.find_animation_player(model)
 	if animation_player == null:
 		model.queue_free()
 		return
@@ -262,7 +264,7 @@ func _load_imported_animal() -> void:
 func _update_imported_animal_animation(state: String) -> void:
 	if not is_instance_valid(_imported_animal_animation_player):
 		return
-	var clip := IMPORTED_RIG_LIBRARY.choose_clip(_imported_animal_animation_player, state)
+	var clip: String = IMPORTED_RIG_LIBRARY.choose_clip(_imported_animal_animation_player, state)
 	if clip.is_empty() or clip == _imported_animal_animation_state:
 		return
 	_imported_animal_animation_state = clip
