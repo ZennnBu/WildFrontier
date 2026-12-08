@@ -312,8 +312,7 @@ func _physics_process(delta: float) -> void:
 		var player_distance_for_lod := global_position.distance_to(player.global_position)
 		if player_distance_for_lod > 86.0:
 			_body_root.visible = false
-			velocity.x = 0.0
-			velocity.z = 0.0
+			velocity = Vector3.ZERO
 			return
 		_body_root.visible = true
 		if player_distance_for_lod > 48.0:
