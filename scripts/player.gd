@@ -634,7 +634,12 @@ func _physics_process(delta: float) -> void:
 		if footstep_timer <= 0.0:
 			var audio_nodes := get_tree().get_nodes_in_group("frontier_audio")
 			if not audio_nodes.is_empty() and audio_nodes[0].has_method("play_footstep"):
-				audio_nodes[0].call("play_footstep", global_position, wants_sprint)
+				var surface_type := "grass"
+				for manager in get_tree().get_nodes_in_group("world_manager"):
+					if manager.has_method("surface_audio_at"):
+						surface_type = str(manager.call("surface_audio_at", global_position))
+						break
+				audio_nodes[0].call("play_footstep", global_position, wants_sprint, surface_type)
 			footstep_timer = 0.34 if wants_sprint else 0.48
 	else:
 		footstep_timer = minf(footstep_timer, 0.12)
