@@ -597,15 +597,49 @@ func _add_cave_entrance(at: Vector3) -> void:
 	add_child(cave)
 
 func _spawn_resources() -> void:
-	var spots := [
+	var spots: Array = [
 		[Vector3(5, 0, -8), "wood"], [Vector3(-8, 0, 10), "wood"],
 		[Vector3(20, 0, 5), "stone"], [Vector3(-18, 0, -12), "stone"],
 		[Vector3(-37, 0, 23), "berries"], [Vector3(31, 0, 28), "herb"],
 		[Vector3(44, 0, -8), "wood"], [Vector3(-48, 0, -22), "stone"]
 	]
-	for entry in spots:
+	# Deterministic resource fields make exploration worthwhile beyond the starting camp.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 684213
+	for index in range(56):
+		var x := rng.randf_range(-172.0, 172.0)
+		var z := rng.randf_range(-172.0, 172.0)
+		if Vector2(x, z).length() < 24.0:
+			continue
+		if Vector2(x + 132.0, z - 18.0).length() < 28.0:
+			continue
+		var biome := "forest"
+		if x > 105.0:
+			biome = "desert"
+		elif z < -105.0:
+			biome = "snow"
+		elif x < -105.0:
+			biome = "autumn"
+		elif z > 105.0:
+			biome = "swamp"
+		var resource_type := "wood"
+		match biome:
+			"desert":
+				resource_type = "stone" if rng.randf() < 0.78 else "herb"
+			"snow":
+				resource_type = "stone" if rng.randf() < 0.48 else "wood"
+			"autumn":
+				resource_type = ["wood", "berries", "herb"][rng.randi_range(0, 2)]
+			"swamp":
+				resource_type = "herb" if rng.randf() < 0.62 else "berries"
+			_:
+				resource_type = ["wood", "stone", "berries", "herb"][rng.randi_range(0, 3)]
+		spots.append([Vector3(x, 0.0, z), resource_type])
+	for index in range(spots.size()):
+		var entry: Array = spots[index]
 		var resource := StaticBody3D.new()
 		resource.set_script(RESOURCE_SCRIPT)
+		resource.name = "Resource_%03d_%s" % [index, str(entry[1]).capitalize()]
 		resource.set("resource_type", entry[1])
 		resource.position = Vector3(entry[0].x, _terrain_height(entry[0].x, entry[0].z), entry[0].z)
 		add_child(resource)
