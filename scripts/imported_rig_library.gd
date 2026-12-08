@@ -75,11 +75,11 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 	player.root_node = NodePath("..")
 	root.add_child(player)
 	var library := AnimationLibrary.new()
-	var states := ["idle", "walk", "run", "jump", "swim", "attack", "equip", "use", "interact", "land"]
+	var states := ["idle", "walk", "run", "jump", "swim", "attack", "equip", "use", "interact", "land", "hurt"]
 	for state in states:
 		var animation := Animation.new()
 		animation.resource_name = state
-		var durations := {"attack": 0.62, "equip": 0.58, "use": 0.52, "interact": 0.68, "land": 0.42, "jump": 0.72}
+		var durations := {"attack": 0.62, "equip": 0.58, "use": 0.52, "interact": 0.68, "land": 0.42, "jump": 0.72, "hurt": 0.48}
 		animation.length = float(durations.get(state, 1.0))
 		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "swim"] else Animation.LOOP_NONE
 		for bone_index in range(skeleton.get_bone_count()):
@@ -138,6 +138,7 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 			"attack": return -0.20
 			"interact": return 0.09
 			"land": return 0.18
+			"hurt": return 0.24
 			_: return 0.015
 	if role == "head":
 		return 0.018 if state == "idle" else 0.035
@@ -155,6 +156,7 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 		"use": return -0.78 if role == "right_arm" else (0.12 if role == "left_arm" else -0.04)
 		"interact": return -0.72 if role == "right_arm" else (0.08 if role == "torso" else 0.0)
 		"land": return -0.24 if role.ends_with("_leg") else 0.10
+		"hurt": return 0.48 if arm else -0.16
 		"idle": return 0.025
 	return 0.0
 
@@ -173,6 +175,7 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 		"equip": ["equip", "draw", "ready"],
 		"use": ["use", "drink", "consume"],
 		"interact": ["interact", "gather", "pick"],
+		"hurt": ["hurt", "hit_react", "damage", "stagger"],
 		"sit": ["sit"],
 		"crouch": ["crouch", "crawl"]
 	}
