@@ -110,6 +110,9 @@ func _build_mobile_hud() -> void:
 	_add_button(layer, "DRINK", Vector2(-132, -226), Vector2(-20, -172), func(): GameState.consume("water"))
 	_add_button(layer, "CRAFT", Vector2(-360, -92), Vector2(-254, -28), func(): GameState.craft_campfire())
 	_add_button(layer, "SAVE", Vector2(-360, -158), Vector2(-254, -104), func(): GameState.save_game(global_position))
+	_add_button(layer, "LOAD", Vector2(-360, -226), Vector2(-254, -172), load_saved_game)
+	_add_button(layer, "GFX", Vector2(-116, 78), Vector2(-18, 126), cycle_graphics)
+	_add_button(layer, "ATTACK", Vector2(-246, -294), Vector2(-134, -240), attack)
 
 func _add_button(parent: Control, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -187,6 +190,21 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
+
+func load_saved_game() -> void:
+	var data := GameState.load_game()
+	if data.has("player_position"):
+		var saved: Array = data["player_position"]
+		if saved.size() == 3:
+			global_position = Vector3(float(saved[0]), float(saved[1]), float(saved[2]))
+
+func cycle_graphics() -> void:
+	settings_quality = (settings_quality + 1) % 4
+	var preset_name := "MEDIUM"
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("set_quality"):
+			preset_name = manager.set_quality(settings_quality)
+	GameState.notification.emit("Graphics: " + preset_name)
 
 func interact_nearby() -> void:
 	var nearest: Node = null
