@@ -111,10 +111,16 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	var biome_name := _biome_at(chunk.position.x + CHUNK_SIZE * 0.5, chunk.position.z + CHUNK_SIZE * 0.5)
 	var ground_mat := ShaderMaterial.new()
 	ground_mat.shader = BIOME_GROUND_SHADERS[biome_name]
-	var imported_ground: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name)
+	var imported_ground: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Diffuse")
+	var imported_roughness: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Rough")
+	var imported_normal: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Normal")
 	if imported_ground != null:
 		ground_mat.set_shader_parameter("ground_texture", imported_ground)
 		ground_mat.set_shader_parameter("use_ground_texture", true)
+	if imported_roughness != null and imported_normal != null:
+		ground_mat.set_shader_parameter("ground_roughness_texture", imported_roughness)
+		ground_mat.set_shader_parameter("ground_normal_texture", imported_normal)
+		ground_mat.set_shader_parameter("use_ground_pbr", true)
 	view.material_override = ground_mat
 	chunk.add_child(view)
 	var collision := CollisionShape3D.new()
