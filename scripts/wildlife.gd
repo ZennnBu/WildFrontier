@@ -14,6 +14,8 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _legs: Array[MeshInstance3D] = []
 var _leg_phase := 0.0
 var _body_root: Node3D
+var _tail_visual: MeshInstance3D
+var _body_bob := 0.0
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -160,7 +162,7 @@ func _build_creature() -> void:
 			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), light_fur, "Tusk")
 			tusk.rotation.z = side * 0.25
 	var tail_length := 0.58 if species == "fox" else (0.22 if species == "rabbit" else 0.35)
-	_sphere(_body_root, Vector3(0, leg_height + 0.55, 0.72), Vector3(0.18, 0.18, tail_length), light_fur, "Tail")
+	_tail_visual = _sphere(_body_root, Vector3(0, leg_height + 0.55, 0.72), Vector3(0.18, 0.18, tail_length), light_fur, "Tail")
 	for side in [-1.0, 1.0]:
 		for front in [-1.0, 1.0]:
 			var leg := _part(_body_root, CapsuleMesh.new(), Vector3(side * body_size.x * 0.30, leg_height * 0.52, front * 0.34), Vector3(0.19, leg_height, 0.19), dark_fur if species == "boar" else fur, "Leg")
@@ -208,7 +210,18 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 2.0)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 2.0)
 	for i in range(_legs.size()):
-		_legs[i].rotation.x = sin(_leg_phase + (PI if i % 2 == 0 else 0.0)) * 0.30 if direction.length() > 0.05 else lerp(_legs[i].rotation.x, 0.0, delta * 5.0)
+		var gait_offset := PI if i % 2 == 0 else 0.0
+		var gait_amount := 0.38 if behaviour != Behaviour.WANDER else 0.28
+		var target_leg_angle := sin(_leg_phase + gait_offset) * gait_amount if direction.length() > 0.05 else 0.0
+		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target_leg_angle, delta * 9.0)
+	var moving := direction.length() > 0.05
+	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
+	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
+	_body_root.position.y = _body_bob
+	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)
+	if is_instance_valid(_tail_visual):
+		_tail_visual.rotation.x = sin(Time.get_ticks_msec() * 0.004 + global_position.x) * 0.16
+		_tail_visual.rotation.y = sin(Time.get_ticks_msec() * 0.003 + global_position.z) * 0.12
 	move_and_slide()
 	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.55:
 		if Engine.get_process_frames() % 45 == 0 and player.has_method("receive_damage"):
