@@ -11,6 +11,9 @@ var _echo_progress := 0
 var _echo_reward_claimed := false
 
 func _ready() -> void:
+	call_deferred("_resolve_vault_gate")
+
+func _resolve_vault_gate() -> void:
 	_vault_gate = get_node_or_null("VaultGate") as Node3D
 
 func activate_rune(index: int) -> void:
