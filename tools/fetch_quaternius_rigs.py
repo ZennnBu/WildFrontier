@@ -15,7 +15,8 @@ BASE_CHARACTER_ZIP = "https://github.com/WaviestSun/atelier-packs/releases/downl
 ANIMAL_RAW = "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack"
 ROOT = Path("assets/imported_models")
 USER_AGENT = "WildFrontier-CC0-Asset-Importer/1.4"
-SAFE_CLIP_WORDS = ("idle", "walk", "run", "jog", "sprint", "jump", "swim", "fall", "land", "crouch", "crawl", "sit", "stand", "graze", "eat")
+SAFE_CLIP_WORDS = ("idle", "walk", "run", "jog", "sprint", "jump", "swim", "fall", "land", "crouch", "crawl", "sit", "stand", "graze", "eat", "gallop")
+BLOCKED_CLIP_WORDS = ("death", "hitreact", "attack", "kick", "bite", "strike", "combat")
 ANIMAL_MODELS = {
     "deer": "Deer.glb",
     "fox": "Fox.glb",
@@ -80,7 +81,7 @@ def keep_locomotion_only(path: Path) -> list[str]:
             safe = []
             for animation in parsed.get("animations", []):
                 name = str(animation.get("name", ""))
-                if any(term in name.lower() for term in SAFE_CLIP_WORDS):
+                if not any(term in name.lower().replace("|", "_") for term in BLOCKED_CLIP_WORDS) and any(term in name.lower().replace("|", "_") for term in SAFE_CLIP_WORDS):
                     safe.append(animation)
                     kept_names.append(name)
             parsed["animations"] = safe
