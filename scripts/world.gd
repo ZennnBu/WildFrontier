@@ -452,27 +452,51 @@ func _build_ancient_dungeon() -> void:
 		rune_mark.material_override = crystal
 		dungeon.add_child(rune_mark)
 	# Walkable underground corridor and vault chamber.
-	var floor_node := MeshInstance3D.new()
+	var floor_node := StaticBody3D.new()
 	var floor_mesh := BoxMesh.new()
 	floor_mesh.size = Vector3(12.0, 0.45, 38.0)
-	floor_node.mesh = floor_mesh
-	floor_node.position = Vector3(0.0, -0.28, 19.0)
-	floor_node.material_override = stone
+	var floor_view := MeshInstance3D.new()
+	floor_view.mesh = floor_mesh
+	floor_view.position = Vector3(0.0, -0.28, 19.0)
+	floor_view.material_override = stone
+	floor_node.add_child(floor_view)
+	var floor_hit := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = floor_mesh.size
+	floor_hit.shape = floor_shape
+	floor_hit.position = floor_view.position
+	floor_node.add_child(floor_hit)
 	dungeon.add_child(floor_node)
 	for side in [-1.0, 1.0]:
-		var wall := MeshInstance3D.new()
+		var wall := StaticBody3D.new()
 		var wall_mesh := BoxMesh.new()
 		wall_mesh.size = Vector3(0.55, 7.0, 38.0)
-		wall.mesh = wall_mesh
-		wall.position = Vector3(side * 6.0, 3.3, 19.0)
-		wall.material_override = stone
+		var wall_view := MeshInstance3D.new()
+		wall_view.mesh = wall_mesh
+		wall_view.position = Vector3(side * 6.0, 3.3, 19.0)
+		wall_view.material_override = stone
+		wall.add_child(wall_view)
+		var wall_hit := CollisionShape3D.new()
+		var wall_shape := BoxShape3D.new()
+		wall_shape.size = wall_mesh.size
+		wall_hit.shape = wall_shape
+		wall_hit.position = wall_view.position
+		wall.add_child(wall_hit)
 		dungeon.add_child(wall)
-	var back_wall := MeshInstance3D.new()
+	var back_wall := StaticBody3D.new()
 	var back_mesh := BoxMesh.new()
 	back_mesh.size = Vector3(12.0, 7.0, 0.55)
-	back_wall.mesh = back_mesh
-	back_wall.position = Vector3(0.0, 3.3, 38.0)
-	back_wall.material_override = stone
+	var back_view := MeshInstance3D.new()
+	back_view.mesh = back_mesh
+	back_view.position = Vector3(0.0, 3.3, 38.0)
+	back_view.material_override = stone
+	back_wall.add_child(back_view)
+	var back_hit := CollisionShape3D.new()
+	var back_shape := BoxShape3D.new()
+	back_shape.size = back_mesh.size
+	back_hit.shape = back_shape
+	back_hit.position = back_view.position
+	back_wall.add_child(back_hit)
 	dungeon.add_child(back_wall)
 	for i in range(8):
 		var step := MeshInstance3D.new()
@@ -521,7 +545,7 @@ func _build_ancient_dungeon() -> void:
 		hit_shape.position.y = 0.75
 		plinth.add_child(hit_shape)
 		dungeon.add_child(plinth)
-	var vault_gate := Node3D.new()
+	var vault_gate := StaticBody3D.new()
 	vault_gate.name = "VaultGate"
 	vault_gate.position = Vector3(0.0, 2.5, 29.0)
 	dungeon.add_child(vault_gate)
@@ -531,6 +555,11 @@ func _build_ancient_dungeon() -> void:
 	vault_panel.mesh = vault_mesh
 	vault_panel.material_override = dark
 	vault_gate.add_child(vault_panel)
+	var vault_hit := CollisionShape3D.new()
+	var vault_shape := BoxShape3D.new()
+	vault_shape.size = vault_mesh.size
+	vault_hit.shape = vault_shape
+	vault_gate.add_child(vault_hit)
 	var cache := StaticBody3D.new()
 	cache.name = "AncientSupplyCache"
 	cache.set_script(SANCTUM_CACHE_SCRIPT)
