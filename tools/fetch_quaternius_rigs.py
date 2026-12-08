@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import struct
 import shutil
+import zlib
 import urllib.error
 import urllib.request
 import zipfile
@@ -96,6 +97,21 @@ def keep_locomotion_only(path: Path) -> list[str]:
         raise RuntimeError(f"No idle or locomotion clips in {path.name}")
     return kept_names
 
+def _png_chunk(kind: bytes, payload: bytes) -> bytes:
+    import binascii
+    return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", binascii.crc32(kind + payload) & 0xffffffff)
+
+def write_fallback_png(path: Path, rgba: tuple[int, int, int, int]) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = b"\\x00" + bytes(rgba)
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+    data = b"\\x89PNG\\r\\n\\x1a\\n"
+    data += _png_chunk(b"IHDR", header)
+    data += _png_chunk(b"IDAT", zlib.compress(raw))
+    data += _png_chunk(b"IEND", b"")
+    path.write_bytes(data)
+    return len(data)
+
 def import_base_character() -> tuple[Path, str, int]:
     zip_path = ROOT / "_base_characters.zip"
     fetch(BASE_CHARACTER_ZIP, zip_path, max_bytes=180 * 1024 * 1024)
@@ -112,7 +128,7 @@ def import_base_character() -> tuple[Path, str, int]:
             full_body_names.sort(key=lambda name: (
                 0 if name.lower().endswith(".glb") else 1,
                 0 if "regular_male" in Path(name).stem.lower() else 1,
-                0 if "male" in Path(name).stem.lower() else 1,
+                0 if ("male" in Path(name).stem.lower() and "female" not in Path(name).stem.lower()) else 1,
                 0 if "fullbody" in Path(name).stem.lower() else 1,
                 name.lower(),
             ))
@@ -136,7 +152,9 @@ def import_base_character() -> tuple[Path, str, int]:
                         total = len(data)
                         source_dir = Path(name).parent
                         copied = set()
-                        for resource in list(document.get("buffers", [])) + list(document.get("images", [])):
+                        resources = [(resource, True) for resource in document.get("buffers", [])]
+                        resources += [(resource, False) for resource in document.get("images", [])]
+                        for resource, required_buffer in resources:
                             uri = str(resource.get("uri", ""))
                             if not uri or uri.startswith("data:"):
                                 continue
@@ -144,24 +162,30 @@ def import_base_character() -> tuple[Path, str, int]:
                             if ".." in relative.parts or relative.is_absolute():
                                 raise RuntimeError("Unsafe external GLTF resource path")
                             expected = (source_dir / relative).as_posix()
-                            if expected in archive_names:
-                                source_name = expected
-                            else:
+                            source_name = expected if expected in archive_names else ""
+                            if not source_name:
                                 suffix = relative.as_posix().lower()
                                 matches = [entry for entry in archive_names if entry.lower().endswith("/" + suffix)]
                                 if not matches:
                                     matches = [entry for entry in archive_names if Path(entry).name.lower() == relative.name.lower()]
-                                if not matches:
-                                    raise RuntimeError(f"Missing GLTF dependency: {expected}")
-                                source_name = sorted(matches, key=lambda entry: (len(entry), entry.lower()))[0]
-                            if source_name in copied:
-                                continue
-                            copied.add(source_name)
+                                if matches:
+                                    source_name = sorted(matches, key=lambda entry: (len(entry), entry.lower()))[0]
                             output_path = destination_dir / relative
                             output_path.parent.mkdir(parents=True, exist_ok=True)
-                            payload = archive.read(source_name)
-                            output_path.write_bytes(payload)
-                            total += len(payload)
+                            if source_name:
+                                if source_name not in copied:
+                                    copied.add(source_name)
+                                    payload = archive.read(source_name)
+                                    output_path.write_bytes(payload)
+                                    total += len(payload)
+                            elif required_buffer:
+                                raise RuntimeError(f"Missing GLTF buffer dependency: {expected}")
+                            elif relative.suffix.lower() == ".png":
+                                is_normal = "normal" in relative.name.lower()
+                                total += write_fallback_png(output_path, (128, 128, 255, 255) if is_normal else (255, 255, 255, 255))
+                                print(f"Created neutral fallback texture for missing image: {relative.name}")
+                            else:
+                                raise RuntimeError(f"Missing GLTF image dependency: {expected}")
                     break
                 except (RuntimeError, KeyError, ValueError) as error:
                     print(f"Skipping character export {name}: {error}")
