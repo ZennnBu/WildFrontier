@@ -5,6 +5,7 @@ var route: Array = []
 var route_index := 0
 var walk_speed := 1.05
 var display_name := "Villager"
+var role := "trader"
 var name_label: Label3D
 var pause_timer := 0.0
 var walk_clock := 0.0
@@ -32,6 +33,7 @@ func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_value: Vector3, materi
 	return part
 
 func _ready() -> void:
+	add_to_group("interactable")
 	_world = get_tree().get_first_node_in_group("world_manager")
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(55.0)
@@ -51,6 +53,18 @@ func _ready() -> void:
 	add_child(name_label)
 	if route.size() > 1:
 		route_index = 1
+
+func get_interaction_prompt() -> String:
+	return "TRADE  •  " + role.to_upper()
+
+func interact() -> void:
+	match role:
+		"herbalist":
+			GameState.exchange_items({"berries": 2}, {"herb": 1}, "herbalist_trade_day")
+		"carpenter":
+			GameState.exchange_items({"wood": 3}, {"stone": 2}, "carpenter_trade_day")
+		_:
+			GameState.exchange_items({"berries": 3}, {"water": 2}, "trader_trade_day")
 
 func _build_villager() -> void:
 	var skin := _material(Color(0.62, 0.42, 0.29))
