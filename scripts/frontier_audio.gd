@@ -215,6 +215,9 @@ func play_footstep(at: Vector3, sprinting: bool = false, surface: String = "gras
 			"mud":
 				base_frequency = 54.0
 				noise_mix = 0.82
+			"water":
+				base_frequency = 92.0
+				noise_mix = 0.98
 		var run_factor := 1.28 if sprinting else 1.0
 		_footstep_streams[key] = _make_one_shot(base_frequency * run_factor, 0.13, noise_mix, abs(hash(key)) + 302)
 	_play_at(_footstep_streams[key], at, -13.0 if sprinting else -16.0, randf_range(0.92, 1.08))
