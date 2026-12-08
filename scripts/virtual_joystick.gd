@@ -21,19 +21,25 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and _touch_index == -1 and Rect2(Vector2.ZERO, size).has_point(local_position):
 			_touch_index = event.index
 			_update_stick(local_position)
+			get_viewport().set_input_as_handled()
 		elif not event.pressed and event.index == _touch_index:
 			_release_stick()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == _touch_index:
 		_update_stick(inverse * event.position)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var local_position: Vector2 = inverse * event.position
 		if event.pressed and _touch_index == -1 and Rect2(Vector2.ZERO, size).has_point(local_position):
 			_touch_index = -2
 			_update_stick(local_position)
+			get_viewport().set_input_as_handled()
 		elif not event.pressed and _touch_index == -2:
 			_release_stick()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _touch_index == -2:
 		_update_stick(inverse * event.position)
+		get_viewport().set_input_as_handled()
 
 func _update_stick(local_position: Vector2) -> void:
 	var center := size * 0.5
