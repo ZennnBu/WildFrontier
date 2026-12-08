@@ -291,6 +291,20 @@ func _physics_process(delta: float) -> void:
 			player.receive_damage(5.0 if species != "bear" else 8.0)
 
 func _pick_destination() -> void:
+	var herd_species := species in ["deer", "elk", "moose", "mountain_goat", "bison"]
+	if herd_species:
+		var herd_center := Vector3.ZERO
+		var herd_count := 0
+		for animal in get_tree().get_nodes_in_group("wildlife"):
+			if animal == self or not is_instance_valid(animal) or not animal is Node3D:
+				continue
+			if animal.get("species") == species and global_position.distance_to(animal.global_position) < 15.0:
+				herd_center += animal.global_position
+				herd_count += 1
+		if herd_count > 0:
+			herd_center /= float(herd_count)
+			destination = herd_center + Vector3(randf_range(-7.0, 7.0), 0.0, randf_range(-7.0, 7.0))
+			return
 	destination = global_position + Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
 
 func receive_damage(amount: float) -> void:
