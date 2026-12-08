@@ -1,7 +1,9 @@
 name: Build Wild Frontier Android APK
 
 on:
-  # APK exports are intentionally manual until the production asset bundle is ready.
+  # Temporary main-branch trigger to produce the requested test APK.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
