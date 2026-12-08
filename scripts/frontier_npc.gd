@@ -36,13 +36,23 @@ func interact() -> void:
 	if GameState.quest_stage == 0:
 		GameState.quest_stage = 1
 		GameState.add_item("wood", 2)
-		GameState.notification.emit("Quest: Gather 4 wood and 3 stone. Find the guide again.")
+		GameState.notification.emit("Quest 1: Gather 4 wood and 3 stone. Return to the guide.")
 	elif GameState.quest_stage == 1:
 		if int(GameState.inventory.get("wood", 0)) >= 4 and int(GameState.inventory.get("stone", 0)) >= 3:
 			GameState.quest_stage = 2
 			GameState.add_item("herb", 2)
-			GameState.notification.emit("Quest complete! The guide gave you healing herbs.")
+			GameState.notification.emit("Quest 1 complete! Quest 2: Craft and place a campfire.")
+			GameState.unlock_achievement("valley_gatherer")
 		else:
-			GameState.notification.emit("Guide: Gather 4 wood and 3 stone first.")
+			GameState.notification.emit("Guide: You still need 4 wood and 3 stone.")
+	elif GameState.quest_stage == 2:
+		if bool(GameState.achievements.get("first_campfire", false)):
+			GameState.quest_stage = 3
+			GameState.add_item("water", 2)
+			GameState.add_item("berries", 3)
+			GameState.unlock_achievement("frontier_friend")
+			GameState.notification.emit("Quest 2 complete! Supplies are yours. Keep exploring.")
+		else:
+			GameState.notification.emit("Guide: Craft a campfire with 4 wood and 3 stone, place it, then return.")
 	else:
-		GameState.notification.emit("Guide: Explore the valley. There are supplies near the lake.")
+		GameState.notification.emit("Guide: The lake is west of camp. The cave lies beyond the eastern ridge.")
