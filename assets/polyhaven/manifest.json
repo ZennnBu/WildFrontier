@@ -73,7 +73,8 @@
       "license": "CC0",
       "maps": {
         "Diffuse": "res://assets/polyhaven/textures/bark_willow/diffuse.jpg",
-        "Rough": "res://assets/polyhaven/textures/bark_willow/rough.jpg"
+        "Rough": "res://assets/polyhaven/textures/bark_willow/rough.jpg",
+        "Normal": "res://assets/polyhaven/textures/bark_willow/normal.jpg"
       },
       "source": "https://polyhaven.com/a/bark_willow"
     },
@@ -83,7 +84,8 @@
       "license": "CC0",
       "maps": {
         "Diffuse": "res://assets/polyhaven/textures/coast_sand_04/diffuse.jpg",
-        "Rough": "res://assets/polyhaven/textures/coast_sand_04/rough.jpg"
+        "Rough": "res://assets/polyhaven/textures/coast_sand_04/rough.jpg",
+        "Normal": "res://assets/polyhaven/textures/coast_sand_04/normal.jpg"
       },
       "source": "https://polyhaven.com/a/coast_sand_04"
     },
@@ -93,7 +95,8 @@
       "license": "CC0",
       "maps": {
         "Diffuse": "res://assets/polyhaven/textures/snow_02/diffuse.jpg",
-        "Rough": "res://assets/polyhaven/textures/snow_02/rough.jpg"
+        "Rough": "res://assets/polyhaven/textures/snow_02/rough.jpg",
+        "Normal": "res://assets/polyhaven/textures/snow_02/normal.jpg"
       },
       "source": "https://polyhaven.com/a/snow_02"
     },
@@ -103,7 +106,8 @@
       "license": "CC0",
       "maps": {
         "Diffuse": "res://assets/polyhaven/textures/forest_leaves_02/diffuse.jpg",
-        "Rough": "res://assets/polyhaven/textures/forest_leaves_02/rough.jpg"
+        "Rough": "res://assets/polyhaven/textures/forest_leaves_02/rough.jpg",
+        "Normal": "res://assets/polyhaven/textures/forest_leaves_02/normal.jpg"
       },
       "source": "https://polyhaven.com/a/forest_leaves_02"
     },
@@ -113,7 +117,8 @@
       "license": "CC0",
       "maps": {
         "Diffuse": "res://assets/polyhaven/textures/aerial_ground_rock/diffuse.jpg",
-        "Rough": "res://assets/polyhaven/textures/aerial_ground_rock/rough.jpg"
+        "Rough": "res://assets/polyhaven/textures/aerial_ground_rock/rough.jpg",
+        "Normal": "res://assets/polyhaven/textures/aerial_ground_rock/normal.jpg"
       },
       "source": "https://polyhaven.com/a/aerial_ground_rock"
     }
