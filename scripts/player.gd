@@ -29,6 +29,11 @@ var right_leg: Node3D
 var walk_clock := 0.0
 var settings_quality := 0
 var hud_refresh_timer := 0.0
+var was_grounded := true
+var landing_bounce := 0.0
+var animation_blend := 0.0
+var torso_visual: MeshInstance3D
+var head_visual: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -48,6 +53,8 @@ func _build_body() -> void:
 	var torso_mesh := CapsuleMesh.new()
 	torso_mesh.radius = 0.32
 	torso_mesh.height = 1.0
+	torso.name = "Torso"
+	torso_visual = torso
 	torso.mesh = torso_mesh
 	torso.position.y = 1.05
 	var cloth := StandardMaterial3D.new()
@@ -58,6 +65,8 @@ func _build_body() -> void:
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.22
+	head.name = "Head"
+	head_visual = head
 	head.mesh = head_mesh
 	head.position.y = 1.72
 	var skin := StandardMaterial3D.new()
@@ -372,8 +381,10 @@ func _physics_process(delta: float) -> void:
 		velocity.z = direction.z * speed
 		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - rotation.y, delta * 9.0)
 		walk_clock += delta * (13.0 if wants_sprint else 9.0)
-		_animate_limbs(sin(walk_clock) * (0.75 if not swimming else 0.25))
+		animation_blend = move_toward(animation_blend, 1.0, delta * 5.5)
+		_animate_limbs(sin(walk_clock) * (0.95 if wants_sprint else 0.68) * (0.28 if swimming else 1.0))
 	else:
+		animation_blend = move_toward(animation_blend, 0.0, delta * 6.0)
 		_animate_limbs(0.0)
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
@@ -384,6 +395,20 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
+	if was_grounded and not is_on_floor():
+		landing_bounce = 0.0
+	elif not was_grounded and is_on_floor():
+		landing_bounce = 1.0
+	was_grounded = is_on_floor()
+	landing_bounce = move_toward(landing_bounce, 0.0, delta * 3.8)
+	if is_instance_valid(visual_root):
+		var gait := sin(walk_clock * 2.0) * animation_blend
+		visual_root.position.y = absf(gait) * 0.045 - landing_bounce * 0.10
+		visual_root.rotation.z = lerpf(visual_root.rotation.z, -gait * 0.035, delta * 7.0)
+		if is_instance_valid(torso_visual):
+			torso_visual.rotation.x = lerpf(torso_visual.rotation.x, -animation_blend * (0.06 if wants_sprint else 0.025) + landing_bounce * 0.12, delta * 7.0)
+		if is_instance_valid(head_visual):
+			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(walk_clock) * animation_blend * 0.025, delta * 6.0)
 
 func _animate_limbs(amount: float) -> void:
 	if not is_instance_valid(left_arm):
