@@ -15,6 +15,10 @@ var camera: Camera3D
 var joystick: Control
 var first_person := false
 var jump_requested := false
+var jump_buffer_timer := 0.0
+var coyote_timer := 0.0
+var action_animation_timer := 0.0
+var action_animation_state := ""
 var sprint_requested := false
 var sprint_toggled := false
 var hud_label: Label
@@ -50,6 +54,8 @@ var footstep_timer := 0.0
 func _ready() -> void:
 	add_to_group("player")
 	_build_body()
+	floor_snap_length = 0.42
+	floor_max_angle = deg_to_rad(52.0)
 	_build_camera()
 	_build_mobile_hud()
 	GameState.notification.connect(_show_notice)
@@ -213,6 +219,7 @@ func _load_imported_character() -> void:
 	imported_character.name = "ImportedExplorer"
 	visual_root.add_child(imported_character)
 	IMPORTED_RIG_LIBRARY.fit_model(model, 1.72)
+	imported_character.rotation.y = PI
 	imported_character.add_child(model)
 	imported_animation_player = animation_player
 	_dress_imported_explorer(model)
@@ -285,7 +292,15 @@ func _update_imported_animation(state: String) -> void:
 	if clip.is_empty() or clip == imported_animation_state:
 		return
 	imported_animation_state = clip
-	imported_animation_player.play(clip, 0.26, 1.0 if state != "run" else 1.08)
+	imported_animation_player.play(clip, 0.10 if state in ["attack", "equip", "use", "interact", "land"] else 0.22, 1.0 if state != "run" else 1.08)
+
+func _play_action_animation(state: String, duration: float) -> void:
+	if not is_instance_valid(imported_animation_player):
+		return
+	action_animation_state = state
+	action_animation_timer = duration
+	imported_animation_state = ""
+	_update_imported_animation(state)
 
 func _add_detail_box(at: Vector3, dimensions: Vector3, material: Material, part_name: String) -> MeshInstance3D:
 	var detail := MeshInstance3D.new()
@@ -531,6 +546,7 @@ func _hit_nearby() -> void:
 	if attack_cooldown > 0.0:
 		return
 	attack_cooldown = 0.48
+	_play_action_animation("attack", 0.62)
 	var nearest: Node3D = null
 	var nearest_distance := 3.8
 	var forward := -global_transform.basis.z
@@ -583,14 +599,17 @@ func _toggle_equipment() -> void:
 			equipped_tool.add_child(blade)
 			right_arm.add_child(equipped_tool)
 			equipped_tool.position = Vector3(0.02, -0.38, -0.13)
+		_play_action_animation("equip", 0.58)
 		GameState.notification.emit("Trail hatchet equipped. HIT damage increased.")
 	else:
 		if is_instance_valid(equipped_tool):
 			equipped_tool.queue_free()
 			equipped_tool = null
+		_play_action_animation("equip", 0.58)
 		GameState.notification.emit("Hatchet unequipped.")
 
 func _use_item() -> void:
+	_play_action_animation("use", 0.52)
 	if GameState.health < 88.0 and int(GameState.inventory.get("herb", 0)) > 0:
 		GameState.consume("herb")
 	elif GameState.thirst < 82.0 and int(GameState.inventory.get("water", 0)) > 0:
@@ -642,6 +661,7 @@ func _physics_process(delta: float) -> void:
 			var video_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
 			perf_label.text = "DEVICE PERFORMANCE\\nFPS %d  |  Frame %.1f ms\\nDraw calls %d  |  Video %.1f MB" % [int(fps), frame_ms, int(draw_calls), video_mb]
 	context_scan_timer += delta
+	action_animation_timer = maxf(0.0, action_animation_timer - delta)
 	if context_scan_timer >= 0.18:
 		context_scan_timer = 0.0
 		_update_context_prompt()
@@ -650,6 +670,14 @@ func _physics_process(delta: float) -> void:
 		_refresh_hud()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	var swimming := false
+	if is_on_floor():
+		coyote_timer = 0.14
+	else:
+		coyote_timer = maxf(0.0, coyote_timer - delta)
+	if Input.is_action_just_pressed("jump") or jump_requested:
+		jump_buffer_timer = 0.16
+	else:
+		jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
 	for manager in get_tree().get_nodes_in_group("world_manager"):
 		if manager.has_method("is_in_water"):
 			swimming = manager.is_in_water(global_position)
@@ -683,10 +711,13 @@ func _physics_process(delta: float) -> void:
 		_animate_limbs(0.0)
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
-	if swimming and (Input.is_action_just_pressed("jump") or jump_requested):
-		velocity.y = 3.0
-	elif (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
+	if swimming and jump_buffer_timer > 0.0:
+		velocity.y = 3.4
+		jump_buffer_timer = 0.0
+	elif jump_buffer_timer > 0.0 and coyote_timer > 0.0:
 		velocity.y = JUMP_VELOCITY
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
@@ -711,7 +742,12 @@ func _physics_process(delta: float) -> void:
 		imported_state = "jump" if velocity.y > 0.0 else "fall"
 	elif input_vector.length() > 0.1:
 		imported_state = "run" if wants_sprint else "walk"
-	_update_imported_animation(imported_state)
+	if action_animation_timer > 0.0:
+		_update_imported_animation(action_animation_state)
+	else:
+		_update_imported_animation(imported_state)
+		if not action_animation_state.is_empty():
+			action_animation_state = ""
 	if was_grounded and not is_on_floor():
 		landing_bounce = 0.0
 	elif not was_grounded and is_on_floor():
@@ -778,6 +814,7 @@ func place_shelter() -> void:
 			return
 
 func interact_nearby() -> void:
+	_play_action_animation("interact", 0.68)
 	var nearest: Node = null
 	var nearest_distance := 3.8
 	for candidate in get_tree().get_nodes_in_group("interactable"):
