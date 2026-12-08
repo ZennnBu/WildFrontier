@@ -7,6 +7,7 @@ var _taken := false
 var _visual_root: Node3D
 var _glow: OmniLight3D
 var _motion_clock := 0.0
+var _glint: OmniLight3D
 
 func _ready() -> void:
 	add_to_group("interactable")
@@ -46,6 +47,13 @@ func _ready() -> void:
 			material.albedo_color = Color(0.25, 0.52, 0.24)
 	visual.material_override = material
 	_visual_root.add_child(visual)
+	if resource_type in ["berries", "herb"]:
+		_glint = OmniLight3D.new()
+		_glint.position.y = 0.85
+		_glint.light_color = Color(0.82, 0.22, 0.30) if resource_type == "berries" else Color(0.35, 0.82, 0.32)
+		_glint.light_energy = 0.22
+		_glint.omni_range = 2.2
+		_visual_root.add_child(_glint)
 	if resource_type == "wood":
 		var bark_mat := StandardMaterial3D.new()
 		bark_mat.albedo_color = Color(0.22, 0.12, 0.065)
@@ -123,6 +131,8 @@ func _process(delta: float) -> void:
 	_motion_clock += delta
 	_visual_root.position.y = sin(_motion_clock * 1.8 + global_position.x) * 0.035
 	_visual_root.rotation.y += delta * 0.18
+	if is_instance_valid(_glint):
+		_glint.light_energy = 0.16 + (sin(_motion_clock * 2.8) + 1.0) * 0.08
 
 func get_interaction_prompt() -> String:
 	return "PICK UP  •  " + resource_type.to_upper()
