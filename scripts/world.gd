@@ -567,6 +567,40 @@ func _build_ancient_dungeon() -> void:
 	floor_hit.position = floor_view.position
 	floor_node.add_child(floor_hit)
 	dungeon.add_child(floor_node)
+	# Enclosed ceiling turns the corridor into a proper underground space.
+	var ceiling := MeshInstance3D.new()
+	ceiling.name = "SanctumStoneCeiling"
+	var ceiling_mesh := BoxMesh.new()
+	ceiling_mesh.size = Vector3(12.0, 0.55, 38.0)
+	ceiling.mesh = ceiling_mesh
+	ceiling.position = Vector3(0.0, 6.72, 19.0)
+	ceiling.material_override = dark
+	dungeon.add_child(ceiling)
+	# Repeating stone ribs and recessed cyan guide lights add depth without heavy real-time shadows.
+	for rib_index in range(6):
+		var rib_z := 4.0 + float(rib_index) * 6.0
+		var crossbeam := MeshInstance3D.new()
+		var crossbeam_mesh := BoxMesh.new()
+		crossbeam_mesh.size = Vector3(12.0, 0.32, 0.38)
+		crossbeam.mesh = crossbeam_mesh
+		crossbeam.position = Vector3(0.0, 6.35, rib_z)
+		crossbeam.material_override = stone
+		dungeon.add_child(crossbeam)
+		for side in [-1.0, 1.0]:
+			var wall_sconce := MeshInstance3D.new()
+			var sconce_mesh := BoxMesh.new()
+			sconce_mesh.size = Vector3(0.28, 0.62, 0.22)
+			wall_sconce.mesh = sconce_mesh
+			wall_sconce.position = Vector3(side * 5.55, 3.8, rib_z)
+			wall_sconce.material_override = crystal
+			dungeon.add_child(wall_sconce)
+			var sconce_light := OmniLight3D.new()
+			sconce_light.position = Vector3(side * 5.15, 3.8, rib_z)
+			sconce_light.light_color = Color(0.10, 0.62, 0.92)
+			sconce_light.light_energy = 0.32
+			sconce_light.omni_range = 5.5
+			sconce_light.shadow_enabled = false
+			dungeon.add_child(sconce_light)
 	for side in [-1.0, 1.0]:
 		var wall := StaticBody3D.new()
 		var wall_mesh := BoxMesh.new()
