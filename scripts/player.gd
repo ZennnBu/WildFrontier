@@ -820,6 +820,8 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	var arm_r := 0.0
 	var leg_l := 0.0
 	var leg_r := 0.0
+	var elbow_r := 0.0
+	var torso_twist := 0.0
 	match state:
 		"walk", "run":
 			arm_l = swing
@@ -841,11 +843,15 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 			var strike := sin(p * PI)
 			arm_r = -1.35 * strike
 			arm_l = 0.20 * strike
+			elbow_r = -0.72 * strike
+			torso_twist = 0.18 * strike
 		"equip":
 			arm_r = -0.88
+			elbow_r = -0.30
 		"interact", "use":
 			var p := 1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)
 			arm_r = -0.92 * sin(p * PI)
+			elbow_r = -0.38 * sin(p * PI)
 		"land":
 			arm_l = 0.25
 			arm_r = 0.25
@@ -865,7 +871,8 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	_apply_imported_bone_pose(["upperarm_r", "upper_arm_r"], Vector3.RIGHT, arm_r, delta)
 	_apply_imported_bone_pose(["thigh_l", "upperleg_l"], Vector3.RIGHT, leg_l, delta)
 	_apply_imported_bone_pose(["thigh_r", "upperleg_r"], Vector3.RIGHT, leg_r, delta)
-	_apply_imported_bone_pose(["lowerarm_r", "lower_arm_r"], Vector3.RIGHT, -0.22 if state in ["attack", "use", "interact"] else 0.0, delta)
+	_apply_imported_bone_pose(["lowerarm_r", "lower_arm_r"], Vector3.RIGHT, elbow_r, delta)
+	_apply_imported_bone_pose(["spine_02", "spine_01"], Vector3.UP, torso_twist, delta)
 
 func _apply_imported_bone_pose(candidates: Array, axis: Vector3, angle: float, delta: float) -> void:
 	for candidate in candidates:
