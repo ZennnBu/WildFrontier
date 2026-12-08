@@ -8,6 +8,9 @@ on:
       - "**.tscn"
       - "**.tres"
       - "project.godot"
+      - "assets/**/*.glb"
+      - "assets/**/*.gltf"
+      - "assets/**/*.json"
       - ".github/workflows/validate-godot.yml"
   pull_request:
     paths:
