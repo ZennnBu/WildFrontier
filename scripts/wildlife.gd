@@ -11,34 +11,120 @@ var destination := Vector3.ZERO
 var think_timer := 0.0
 var health := 40.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _legs: Array[MeshInstance3D] = []
+var _leg_phase := 0.0
+var _body_root: Node3D
 
 func _ready() -> void:
 	add_to_group("wildlife")
 	_build_creature()
 	_pick_destination()
 
+func _mat(color: Color, roughness := 0.88) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale: Vector3, material: Material, part_name := "") -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	node.scale = scale
+	node.material_override = material
+	node.name = part_name
+	parent.add_child(node)
+	return node
+
+func _sphere(parent: Node3D, at: Vector3, size: Vector3, material: Material, part_name := "") -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	return _part(parent, mesh, at, size, material, part_name)
+
 func _build_creature() -> void:
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.42 if species in ["bear", "boar"] else 0.28
-	mesh.height = 1.15 if species == "bear" else 0.85
-	body.mesh = mesh
-	body.position.y = mesh.height * 0.5
-	var mat := StandardMaterial3D.new()
+	_body_root = Node3D.new()
+	_body_root.name = "DetailedAnimalModel"
+	add_child(_body_root)
+	var fur_color := Color(0.55, 0.36, 0.19)
+	var dark_color := Color(0.16, 0.13, 0.11)
+	var light_color := Color(0.78, 0.68, 0.52)
+	var nose_color := Color(0.09, 0.07, 0.06)
+	var body_size := Vector3(0.78, 0.72, 1.18)
+	var head_size := Vector3(0.48, 0.48, 0.48)
+	var leg_height := 0.62
 	match species:
-		"wolf": mat.albedo_color = Color(0.32, 0.34, 0.37)
-		"bear": mat.albedo_color = Color(0.22, 0.13, 0.08)
-		"boar": mat.albedo_color = Color(0.35, 0.22, 0.15)
-		"rabbit": mat.albedo_color = Color(0.65, 0.57, 0.48)
-		_: mat.albedo_color = Color(0.55, 0.38, 0.22)
-	body.material_override = mat
-	add_child(body)
+		"wolf":
+			fur_color = Color(0.34, 0.37, 0.40)
+			light_color = Color(0.62, 0.62, 0.58)
+			body_size = Vector3(0.72, 0.70, 1.25)
+			head_size = Vector3(0.48, 0.46, 0.52)
+			leg_height = 0.68
+		"bear":
+			fur_color = Color(0.25, 0.15, 0.09)
+			light_color = Color(0.48, 0.32, 0.20)
+			body_size = Vector3(1.18, 1.18, 1.45)
+			head_size = Vector3(0.76, 0.70, 0.72)
+			leg_height = 0.68
+		"boar":
+			fur_color = Color(0.39, 0.25, 0.17)
+			light_color = Color(0.66, 0.48, 0.34)
+			body_size = Vector3(0.94, 0.82, 1.25)
+			head_size = Vector3(0.58, 0.52, 0.72)
+			leg_height = 0.48
+		"rabbit":
+			fur_color = Color(0.69, 0.62, 0.53)
+			light_color = Color(0.88, 0.80, 0.72)
+			body_size = Vector3(0.48, 0.48, 0.72)
+			head_size = Vector3(0.36, 0.36, 0.38)
+			leg_height = 0.30
+		_:
+			fur_color = Color(0.62, 0.43, 0.25)
+			light_color = Color(0.84, 0.72, 0.53)
+			body_size = Vector3(0.68, 0.86, 1.08)
+			head_size = Vector3(0.42, 0.48, 0.46)
+			leg_height = 0.82
+	var fur := _mat(fur_color)
+	var light_fur := _mat(light_color)
+	var dark_fur := _mat(dark_color)
+	var nose := _mat(nose_color, 0.35)
+	var eye_mat := _mat(Color(0.035, 0.025, 0.018), 0.15)
+	_sphere(_body_root, Vector3(0, leg_height + 0.38, 0.08), body_size, fur, "Torso")
+	_sphere(_body_root, Vector3(0, leg_height + 0.48, -0.22), Vector3(body_size.x * 0.78, body_size.y * 0.72, body_size.z * 0.45), light_fur, "Chest")
+	var head_y := leg_height + (1.03 if species != "bear" else 1.18)
+	_sphere(_body_root, Vector3(0, head_y, -0.57), head_size, fur, "Head")
+	_sphere(_body_root, Vector3(0, head_y - 0.13, -0.82), Vector3(head_size.x * 0.62, head_size.y * 0.42, head_size.z * 0.62), light_fur, "Muzzle")
+	_sphere(_body_root, Vector3(0, head_y - 0.10, -1.00), Vector3(0.16, 0.12, 0.12), nose, "Nose")
+	for side in [-1.0, 1.0]:
+		_sphere(_body_root, Vector3(side * head_size.x * 0.43, head_y + 0.08, -0.70), Vector3(0.075, 0.085, 0.055), eye_mat, "Eye")
+		var ear := _sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.32, -0.48), Vector3(0.14, 0.34 if species == "rabbit" else 0.18, 0.10), fur, "Ear")
+		ear.rotation.z = side * -0.22
+		if species == "rabbit":
+			_sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.33, -0.535), Vector3(0.07, 0.24, 0.025), light_fur, "InnerEar")
+	if species == "deer":
+		for side in [-1.0, 1.0]:
+			var antler := _part(_body_root, CylinderMesh.new(), Vector3(side * 0.19, head_y + 0.48, -0.48), Vector3(0.055, 0.55, 0.055), light_fur, "AntlerStem")
+			antler.rotation.z = side * -0.24
+			for branch in range(2):
+				var tine := _part(_body_root, CylinderMesh.new(), Vector3(side * (0.25 + branch * 0.10), head_y + 0.65 + branch * 0.12, -0.48), Vector3(0.035, 0.30, 0.035), light_fur, "AntlerTine")
+				tine.rotation.z = side * -0.75
+	if species == "boar":
+		for side in [-1.0, 1.0]:
+			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), Color.WHITE, "Tusk")
+			tusk.rotation.z = side * 0.25
+	var tail_length := 0.35 if species != "rabbit" else 0.22
+	_sphere(_body_root, Vector3(0, leg_height + 0.55, 0.72), Vector3(0.18, 0.18, tail_length), light_fur, "Tail")
+	for side in [-1.0, 1.0]:
+		for front in [-1.0, 1.0]:
+			var leg := _part(_body_root, CapsuleMesh.new(), Vector3(side * body_size.x * 0.30, leg_height * 0.52, front * 0.34), Vector3(0.19, leg_height, 0.19), dark_fur if species == "boar" else fur, "Leg")
+			_legs.append(leg)
+			_sphere(_body_root, Vector3(side * body_size.x * 0.30, 0.08, front * 0.34 - 0.02), Vector3(0.20, 0.12, 0.25), dark_fur, "Hoof")
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = mesh.radius
-	shape.height = mesh.height
+	shape.radius = maxf(body_size.x * 0.42, 0.22)
+	shape.height = maxf(body_size.y + leg_height, 0.8)
 	collision.shape = shape
-	collision.position.y = mesh.height * 0.5
+	collision.position.y = shape.height * 0.5
 	add_child(collision)
 
 func _physics_process(delta: float) -> void:
@@ -70,9 +156,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x = direction.x * move_speed * (1.45 if behaviour != Behaviour.WANDER else 1.0)
 		velocity.z = direction.z * move_speed * (1.45 if behaviour != Behaviour.WANDER else 1.0)
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
+		_leg_phase += delta * move_speed * (5.0 if behaviour != Behaviour.WANDER else 3.0)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 2.0)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 2.0)
+	for i in range(_legs.size()):
+		_legs[i].rotation.x = sin(_leg_phase + (PI if i % 2 == 0 else 0.0)) * 0.30 if direction.length() > 0.05 else lerp(_legs[i].rotation.x, 0.0, delta * 5.0)
 	move_and_slide()
 	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.55:
 		if Engine.get_process_frames() % 45 == 0 and player.has_method("receive_damage"):

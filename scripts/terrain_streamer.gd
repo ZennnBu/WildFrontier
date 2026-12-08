@@ -3,13 +3,14 @@ extends Node3D
 const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 2
 const RESOLUTION := 16
-const TREES_PER_CHUNK := 30
+const TREES_PER_CHUNK := 46
+const GRASS_CLUMPS_PER_CHUNK := 420
 
 var player: Node3D
 var noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var refresh_timer := 0.0
-var quality_level := 1
+var quality_level := 3
 
 func _ready() -> void:
 	noise.seed = 73291
@@ -64,7 +65,8 @@ func _make_chunk(key: Vector2i) -> Node3D:
 			var c := Vector3(x0, _height(chunk.position.x + x0, chunk.position.z + z1), z1)
 			var d := Vector3(x1, _height(chunk.position.x + x1, chunk.position.z + z1), z1)
 			for point in [a, c, b, b, c, d]:
-				surface.set_color(Color(0.18, 0.30 + clampf(point.y * 0.008, -0.08, 0.08), 0.14))
+				var elevation := clampf(point.y / 8.0, -0.2, 0.35)
+				surface.set_color(Color(0.16 + elevation * 0.18, 0.29 + elevation * 0.20, 0.12 + elevation * 0.08))
 				surface.add_vertex(point)
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
@@ -73,12 +75,14 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	var ground_mat := StandardMaterial3D.new()
 	ground_mat.vertex_color_use_as_albedo = true
 	ground_mat.roughness = 1.0
+	ground_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	view.material_override = ground_mat
 	chunk.add_child(view)
 	var collision := CollisionShape3D.new()
 	collision.shape = terrain_mesh.create_trimesh_shape()
 	chunk.add_child(collision)
 	_add_trees(chunk, key)
+	_add_grass(chunk, key)
 	_apply_quality(chunk)
 	return chunk
 
@@ -86,14 +90,15 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 73856093 + key.y * 19349663) + 47291
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.14
-	trunk_mesh.bottom_radius = 0.23
-	trunk_mesh.height = 2.8
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 3.2
 	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.3
-	crown_mesh.height = 2.6
+	crown_mesh.radius = 1.0
+	crown_mesh.height = 2.0
 	var trunk_transforms: Array[Transform3D] = []
 	var crown_transforms: Array[Transform3D] = []
+	var crown_colors: Array[Color] = []
 	for i in range(TREES_PER_CHUNK):
 		var px := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
@@ -101,12 +106,17 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		var wz := chunk.position.z + pz
 		if Vector2(wx, wz).length() < 14.0:
 			continue
-		var scale_factor := rng.randf_range(0.75, 1.35)
+		var scale_factor := rng.randf_range(0.78, 1.55)
 		var base := Vector3(px, _height(wx, wz), pz)
 		var yaw := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
-		trunk_transforms.append(Transform3D(basis, base + Vector3(0, 1.4 * scale_factor, 0)))
-		crown_transforms.append(Transform3D(basis, base + Vector3(0, 3.0 * scale_factor, 0)))
+		trunk_transforms.append(Transform3D(basis, base + Vector3(0, 1.6 * scale_factor, 0)))
+		for cluster in range(4):
+			var offset := Vector3(rng.randf_range(-0.60, 0.60), rng.randf_range(2.65, 3.65), rng.randf_range(-0.60, 0.60)) * scale_factor
+			var crown_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.72, 1.18), rng.randf_range(0.78, 1.20), rng.randf_range(0.72, 1.18)) * scale_factor)
+			crown_transforms.append(Transform3D(crown_basis, base + offset))
+			var green := rng.randf_range(0.20, 0.42)
+			crown_colors.append(Color(rng.randf_range(0.07, 0.16), green, rng.randf_range(0.08, 0.17)))
 	var trunks := MultiMesh.new()
 	trunks.transform_format = MultiMesh.TRANSFORM_3D
 	trunks.mesh = trunk_mesh
@@ -116,21 +126,65 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 	var trunk_node := MultiMeshInstance3D.new()
 	trunk_node.multimesh = trunks
 	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.25, 0.16, 0.10)
+	bark.albedo_color = Color(0.25, 0.15, 0.085)
+	bark.roughness = 0.94
 	trunk_node.material_override = bark
 	chunk.add_child(trunk_node)
 	var crowns := MultiMesh.new()
 	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.use_colors = true
 	crowns.mesh = crown_mesh
 	crowns.instance_count = crown_transforms.size()
 	for i in range(crown_transforms.size()):
 		crowns.set_instance_transform(i, crown_transforms[i])
+		crowns.set_instance_color(i, crown_colors[i])
 	var crown_node := MultiMeshInstance3D.new()
 	crown_node.multimesh = crowns
 	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.12, 0.30, 0.14)
+	leaves.vertex_color_use_as_albedo = true
+	leaves.roughness = 0.92
 	crown_node.material_override = leaves
 	chunk.add_child(crown_node)
+
+func _add_grass(chunk: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(key.x * 83492791 + key.y * 297121507) + 9187
+	var blade := QuadMesh.new()
+	blade.size = Vector2(0.16, 0.48)
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	for i in range(GRASS_CLUMPS_PER_CHUNK):
+		var px := rng.randf_range(0.5, CHUNK_SIZE - 0.5)
+		var pz := rng.randf_range(0.5, CHUNK_SIZE - 0.5)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		if Vector2(wx, wz).length() < 12.0:
+			continue
+		var base := Vector3(px, _height(wx, wz) + 0.17, pz)
+		for blade_index in range(3):
+			var yaw := rng.randf_range(0.0, TAU)
+			var scale_factor := rng.randf_range(0.65, 1.35)
+			var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
+			transforms.append(Transform3D(basis, base + Vector3(rng.randf_range(-0.12, 0.12), 0.0, rng.randf_range(-0.12, 0.12))))
+			colors.append(Color(rng.randf_range(0.16, 0.34), rng.randf_range(0.38, 0.68), rng.randf_range(0.10, 0.24)))
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = blade
+	multi.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multi.set_instance_transform(i, transforms[i])
+		multi.set_instance_color(i, colors[i])
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "DetailedGrass"
+	grass.multimesh = multi
+	var grass_material := StandardMaterial3D.new()
+	grass_material.vertex_color_use_as_albedo = true
+	grass_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass_material.roughness = 0.95
+	grass.material_override = grass_material
+	chunk.add_child(grass)
 
 func set_quality(level: int) -> void:
 	quality_level = clampi(level, 0, 3)
@@ -139,7 +193,7 @@ func set_quality(level: int) -> void:
 			_apply_quality(chunk)
 
 func _apply_quality(chunk: Node3D) -> void:
-	var factors := [0.4, 0.62, 0.82, 1.0]
+	var factors := [0.35, 0.60, 0.82, 1.0]
 	var factor: float = factors[quality_level]
 	for child in chunk.get_children():
 		if child is MultiMeshInstance3D and child.multimesh:

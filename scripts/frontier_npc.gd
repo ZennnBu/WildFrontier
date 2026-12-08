@@ -1,34 +1,76 @@
 extends StaticBody3D
 class_name FrontierNPC
+
 var player: Node3D
 var nearby := false
 var _label: Label3D
 
+func _material(color: Color, roughness := 0.86) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	return mat
+
+func _piece(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, mat: Material, part_name := "") -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	node.scale = size
+	node.material_override = mat
+	node.name = part_name
+	parent.add_child(node)
+	return node
+
 func _ready() -> void:
 	add_to_group("interactable")
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.34
-	capsule.height = 1.7
-	body.mesh = capsule
-	body.position.y = 0.85
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.68, 0.48, 0.27)
-	body.material_override = mat
-	add_child(body)
+	_build_ranger()
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.34
-	shape.height = 1.7
+	shape.radius = 0.38
+	shape.height = 1.8
 	collision.shape = shape
-	collision.position.y = 0.85
+	collision.position.y = 0.9
 	add_child(collision)
 	_label = Label3D.new()
 	_label.text = "FRONTIER GUIDE\nTap INTERACT"
-	_label.position.y = 2.15
+	_label.position.y = 2.35
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 32
+	_label.font_size = 30
 	add_child(_label)
+
+func _build_ranger() -> void:
+	var model := Node3D.new()
+	model.name = "RangerCharacter"
+	add_child(model)
+	var skin := _material(Color(0.66, 0.43, 0.29))
+	var shirt := _material(Color(0.22, 0.30, 0.24))
+	var trousers := _material(Color(0.18, 0.20, 0.19))
+	var leather := _material(Color(0.22, 0.13, 0.08))
+	var hair := _material(Color(0.16, 0.11, 0.08))
+	var metal := _material(Color(0.52, 0.48, 0.37), 0.42)
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	_piece(model, sphere, Vector3(0, 1.18, 0), Vector3(0.58, 0.78, 0.34), shirt, "Jacket")
+	_piece(model, sphere, Vector3(0, 1.82, -0.015), Vector3(0.34, 0.38, 0.32), skin, "Head")
+	_piece(model, sphere, Vector3(0, 1.98, 0), Vector3(0.38, 0.20, 0.36), hair, "Hair")
+	var hat := CylinderMesh.new()
+	hat.top_radius = 0.20
+	hat.bottom_radius = 0.29
+	hat.height = 0.16
+	_piece(model, hat, Vector3(0, 2.13, 0), Vector3.ONE, leather, "RangerHat")
+	var brim := CylinderMesh.new()
+	brim.top_radius = 0.38
+	brim.bottom_radius = 0.38
+	brim.height = 0.045
+	_piece(model, brim, Vector3(0, 2.08, -0.015), Vector3.ONE, leather, "HatBrim")
+	for side in [-1.0, 1.0]:
+		_piece(model, sphere, Vector3(side * 0.31, 1.25, 0), Vector3(0.20, 0.66, 0.22), shirt, "Sleeve")
+		_piece(model, sphere, Vector3(side * 0.31, 0.89, -0.015), Vector3(0.15, 0.16, 0.15), skin, "Hand")
+		_piece(model, sphere, Vector3(side * 0.16, 0.48, 0), Vector3(0.19, 0.68, 0.22), trousers, "Leg")
+		_piece(model, sphere, Vector3(side * 0.16, 0.12, -0.07), Vector3(0.22, 0.20, 0.34), leather, "Boot")
+	_piece(model, sphere, Vector3(0.22, 1.30, 0.19), Vector3(0.24, 0.42, 0.16), leather, "Backpack")
+	_piece(model, sphere, Vector3(0, 1.19, -0.19), Vector3(0.36, 0.08, 0.08), metal, "BeltBuckle")
 
 func get_interaction_prompt() -> String:
 	return "TALK  •  GUIDE"
