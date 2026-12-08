@@ -2,6 +2,7 @@ extends Node
 
 var _ambience: AudioStreamPlayer
 var _rain: AudioStreamPlayer
+var _night_ambience: AudioStreamPlayer
 var _footstep_streams: Dictionary = {}
 var _wildlife_streams: Dictionary = {}
 var _zone := "wilderness"
@@ -19,6 +20,22 @@ func _ready() -> void:
 	_rain.volume_db = -31.0
 	_rain.stream = _make_rain_loop()
 	add_child(_rain)
+	_night_ambience = AudioStreamPlayer.new()
+	_night_ambience.name = "NocturnalForestAmbience"
+	_night_ambience.volume_db = -60.0
+	_night_ambience.stream = _make_night_loop()
+	add_child(_night_ambience)
+	_night_ambience.play()
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_night_ambience):
+		return
+	var hour := fposmod(float(GameState.world_time), 24.0)
+	var evening := smoothstep(17.5, 21.0, hour)
+	var dawn := 1.0 - smoothstep(4.0, 7.5, hour)
+	var night_amount := maxf(evening, dawn)
+	var target_volume := lerpf(-60.0, -31.0, night_amount)
+	_night_ambience.volume_db = lerpf(_night_ambience.volume_db, target_volume, clampf(delta * 0.7, 0.0, 1.0))
 
 func _make_ambience() -> AudioStreamWAV:
 	# Original low-cost wind and distant bird ambience, synthesized locally.
@@ -42,6 +59,25 @@ func _make_ambience() -> AudioStreamWAV:
 				var envelope := sin(PI * age / 0.22)
 				bird += sin(TAU * (1850.0 + age * 2100.0) * age) * envelope * 0.045
 		pcm.encode_s16(i * 2, int(clampf(wind + bird, -0.22, 0.22) * 32767.0))
+	return _make_wav(pcm, sample_rate, true)
+
+func _make_night_loop() -> AudioStreamWAV:
+	# Original looping cricket bed with layered, softly pulsing nocturnal calls.
+	var sample_rate := 11025
+	var sample_count := sample_rate * 6
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var chirp_phase := fposmod(time * 4.2, 1.0)
+		var chirp_envelope := pow(maxf(0.0, sin(PI * chirp_phase)), 5.0)
+		var cricket_a := sin(TAU * (3900.0 + 110.0 * sin(time * 0.7)) * time) * chirp_envelope * 0.045
+		var second_phase := fposmod(time * 3.1 + 0.43, 1.0)
+		var second_envelope := pow(maxf(0.0, sin(PI * second_phase)), 7.0)
+		var cricket_b := sin(TAU * 4700.0 * time) * second_envelope * 0.026
+		var low_wind := sin(TAU * 0.18 * time) * 0.008
+		var sample_value := cricket_a + cricket_b + low_wind
+		pcm.encode_s16(i * 2, int(clampf(sample_value, -0.12, 0.12) * 32767.0))
 	return _make_wav(pcm, sample_rate, true)
 
 func _make_rain_loop() -> AudioStreamWAV:
