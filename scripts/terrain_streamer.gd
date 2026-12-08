@@ -9,6 +9,7 @@ var player: Node3D
 var noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var refresh_timer := 0.0
+var quality_level := 1
 
 func _ready() -> void:
 	noise.seed = 73291
@@ -78,6 +79,7 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	collision.shape = terrain_mesh.create_trimesh_shape()
 	chunk.add_child(collision)
 	_add_trees(chunk, key)
+	_apply_quality(chunk)
 	return chunk
 
 func _add_trees(chunk: Node3D, key: Vector2i) -> void:
@@ -129,3 +131,16 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 	leaves.albedo_color = Color(0.12, 0.30, 0.14)
 	crown_node.material_override = leaves
 	chunk.add_child(crown_node)
+
+func set_quality(level: int) -> void:
+	quality_level = clampi(level, 0, 3)
+	for chunk in chunks.values():
+		if is_instance_valid(chunk):
+			_apply_quality(chunk)
+
+func _apply_quality(chunk: Node3D) -> void:
+	var factors := [0.4, 0.62, 0.82, 1.0]
+	var factor: float = factors[quality_level]
+	for child in chunk.get_children():
+		if child is MultiMeshInstance3D and child.multimesh:
+			child.multimesh.visible_instance_count = int(child.multimesh.instance_count * factor)
