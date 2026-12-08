@@ -92,6 +92,16 @@ func _show_tab(tab: String) -> void:
 			var labels := {"wood":"Wood","stone":"Stone","berries":"Berries","water":"Fresh water","herb":"Healing herbs","meat":"Meat","hide":"Animal hide","campfire_kit":"Campfire kits","shelter_kit":"Shelter kits"}
 			for key in labels:
 				_add_line(labels[key], str(int(GameState.inventory.get(key, 0))))
+			_add_heading("BACKPACK")
+			_add_line("Pack tier", ["Starter", "Trail", "Ranger", "Expedition"][clampi(GameState.backpack_level, 0, 3)])
+			_add_line("Carry weight", "%.1f / %.0f kg" % [GameState.get_inventory_weight(), GameState.get_backpack_capacity()])
+			var upgrade := Button.new()
+			upgrade.text = "CRAFT NEXT BACKPACK UPGRADE"
+			upgrade.custom_minimum_size.y = 48
+			upgrade.disabled = GameState.backpack_level >= 3
+			upgrade.pressed.connect(_craft_backpack)
+			_content.add_child(upgrade)
+			_add_paragraph("Trail: 4 hide + 6 wood  •  Ranger: 8 hide + 12 wood + 4 stone  •  Expedition: 12 hide + 18 wood + 8 stone")
 		"QUESTS":
 			_add_heading("CURRENT OBJECTIVE")
 			var objectives := [
@@ -126,6 +136,10 @@ func _show_tab(tab: String) -> void:
 					if bool(GameState.achievements[key]):
 						_add_line(str(key).replace("_", " ").capitalize(), "UNLOCKED")
 	_add_paragraph("Progress is stored in your local save when you save the game.")
+
+func _craft_backpack() -> void:
+	if GameState.craft_backpack_upgrade():
+		_show_tab("INVENTORY")
 
 func _add_heading(value: String) -> void:
 	var label := Label.new()
