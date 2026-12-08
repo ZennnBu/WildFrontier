@@ -20,14 +20,12 @@
       "title": "Deer",
       "scene": "res://assets/imported_models/animals/deer/Deer.glb",
       "clips": [
-        "AnimalArmature|Death",
         "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
         "AnimalArmature|Gallop_Jump",
         "AnimalArmature|Idle",
         "AnimalArmature|Idle_2",
         "AnimalArmature|Idle_Headlow",
-        "AnimalArmature|Idle_HitReact_Left",
-        "AnimalArmature|Idle_HitReact_Right",
         "AnimalArmature|Jump_toIdle",
         "AnimalArmature|Walk"
       ],
@@ -39,14 +37,12 @@
       "title": "Fox",
       "scene": "res://assets/imported_models/animals/fox/Fox.glb",
       "clips": [
-        "AnimalArmature|Death",
         "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
         "AnimalArmature|Gallop_Jump",
         "AnimalArmature|Idle",
         "AnimalArmature|Idle_2",
         "AnimalArmature|Idle_2_HeadLow",
-        "AnimalArmature|Idle_HitReact_Left",
-        "AnimalArmature|Idle_HitReact_Right",
         "AnimalArmature|Jump_ToIdle",
         "AnimalArmature|Walk"
       ],
@@ -58,14 +54,12 @@
       "title": "Wolf",
       "scene": "res://assets/imported_models/animals/wolf/Wolf.glb",
       "clips": [
-        "AnimalArmature|Death",
         "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
         "AnimalArmature|Gallop_Jump",
         "AnimalArmature|Idle",
         "AnimalArmature|Idle_2",
         "AnimalArmature|Idle_2_HeadLow",
-        "AnimalArmature|Idle_HitReact_Left",
-        "AnimalArmature|Idle_HitReact_Right",
         "AnimalArmature|Jump_ToIdle",
         "AnimalArmature|Walk"
       ],
@@ -77,14 +71,12 @@
       "title": "Stag",
       "scene": "res://assets/imported_models/animals/elk/Stag.glb",
       "clips": [
-        "AnimalArmature|Death",
         "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
         "AnimalArmature|Gallop_Jump",
         "AnimalArmature|Idle",
         "AnimalArmature|Idle_2",
         "AnimalArmature|Idle_Headlow",
-        "AnimalArmature|Idle_HitReact_Left",
-        "AnimalArmature|Idle_HitReact_Right",
         "AnimalArmature|Jump_toIdle",
         "AnimalArmature|Walk"
       ],
