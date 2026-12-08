@@ -4,17 +4,18 @@ signal inventory_changed
 signal notification(text: String)
 
 const SAVE_PATH := "user://wild_frontier_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 var health := 100.0
 var hunger := 100.0
 var thirst := 100.0
 var stamina := 100.0
-var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0, "campfire_kit": 0, "meat": 0, "hide": 0}
+var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0, "campfire_kit": 0, "shelter_kit": 0, "meat": 0, "hide": 0}
 var day := 1
 var world_time := 8.0
 var quest_stage := 0
 var elapsed := 0.0
 var achievements: Dictionary = {}
+var placed_structures: Array[Dictionary] = []
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -83,11 +84,22 @@ func craft_campfire() -> bool:
 	notification.emit("Campfire kit crafted.")
 	return true
 
+func craft_shelter() -> bool:
+	if int(inventory.get("wood", 0)) < 8 or int(inventory.get("stone", 0)) < 4:
+		notification.emit("Field shelter needs 8 wood and 4 stone.")
+		return false
+	inventory["wood"] = int(inventory["wood"]) - 8
+	inventory["stone"] = int(inventory["stone"]) - 4
+	add_item("shelter_kit")
+	notification.emit("Field shelter kit crafted. Use BUILD to place it.")
+	return true
+
 func save_game(player_position: Vector3) -> void:
 	var data := {
 		"version": SAVE_VERSION, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
 		"inventory": inventory, "day": day, "world_time": world_time,
 		"quest_stage": quest_stage, "achievements": achievements,
+		"placed_structures": placed_structures,
 		"player_position": [player_position.x, player_position.y, player_position.z]
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -120,6 +132,11 @@ func load_game() -> Dictionary:
 	world_time = fposmod(float(parsed.get("world_time", 8.0)), 24.0)
 	quest_stage = clampi(int(parsed.get("quest_stage", 0)), 0, 3)
 	achievements = parsed.get("achievements", {})
+	placed_structures.clear()
+	var saved_structures: Array = parsed.get("placed_structures", [])
+	for entry in saved_structures:
+		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("position"):
+			placed_structures.append(entry)
 	stats_changed.emit()
 	inventory_changed.emit()
 	notification.emit("Save loaded.")
