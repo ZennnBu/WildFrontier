@@ -15,6 +15,20 @@ const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const TERRAIN_SURFACE_SHADER = preload("res://shaders/terrain_surface.gdshader")
 const BARK_DETAIL_SHADER = preload("res://shaders/bark_detail.gdshader")
+const BIOME_GROUND_SHADERS = {
+	"forest": preload("res://shaders/biomes/forest_ground.gdshader"),
+	"desert": preload("res://shaders/biomes/desert_ground.gdshader"),
+	"snow": preload("res://shaders/biomes/snow_ground.gdshader"),
+	"autumn": preload("res://shaders/biomes/autumn_ground.gdshader"),
+	"swamp": preload("res://shaders/biomes/swamp_ground.gdshader")
+}
+const BIOME_FOLIAGE_SHADERS = {
+	"forest": preload("res://shaders/biomes/forest_foliage.gdshader"),
+	"desert": preload("res://shaders/biomes/desert_foliage.gdshader"),
+	"snow": preload("res://shaders/biomes/snow_foliage.gdshader"),
+	"autumn": preload("res://shaders/biomes/autumn_foliage.gdshader"),
+	"swamp": preload("res://shaders/biomes/swamp_foliage.gdshader")
+}
 
 var player: Node3D
 var noise := FastNoiseLite.new()
@@ -32,6 +46,17 @@ func _process(delta: float) -> void:
 	if refresh_timer >= 0.7:
 		refresh_timer = 0.0
 		_refresh_chunks()
+
+func _biome_at(x: float, z: float) -> String:
+	if x > 105.0:
+		return "desert"
+	if z < -105.0:
+		return "snow"
+	if x < -105.0:
+		return "autumn"
+	if z > 105.0:
+		return "swamp"
+	return "forest"
 
 func _height(x: float, z: float) -> float:
 	return noise.get_noise_2d(x, z) * 4.0
@@ -75,6 +100,7 @@ func _make_chunk(key: Vector2i) -> Node3D:
 			var c := Vector3(x0, _height(chunk.position.x + x0, chunk.position.z + z1), z1)
 			var d := Vector3(x1, _height(chunk.position.x + x1, chunk.position.z + z1), z1)
 			for point in [a, c, b, b, c, d]:
+				surface.set_uv(Vector2((chunk.position.x + point.x) * 0.045, (chunk.position.z + point.z) * 0.045))
 				var elevation := clampf(point.y / 8.0, -0.2, 0.35)
 				surface.set_color(Color(0.16 + elevation * 0.18, 0.29 + elevation * 0.20, 0.12 + elevation * 0.08))
 				surface.add_vertex(point)
@@ -82,8 +108,9 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	var terrain_mesh := surface.commit()
 	var view := MeshInstance3D.new()
 	view.mesh = terrain_mesh
+	var biome_name := _biome_at(chunk.position.x + CHUNK_SIZE * 0.5, chunk.position.z + CHUNK_SIZE * 0.5)
 	var ground_mat := ShaderMaterial.new()
-	ground_mat.shader = TERRAIN_SURFACE_SHADER
+	ground_mat.shader = BIOME_GROUND_SHADERS[biome_name]
 	view.material_override = ground_mat
 	chunk.add_child(view)
 	var collision := CollisionShape3D.new()
@@ -178,6 +205,10 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		crowns.set_instance_color(i, crown_colors[i])
 	var crown_node := MultiMeshInstance3D.new()
 	crown_node.multimesh = crowns
+	var foliage_material := ShaderMaterial.new()
+	var biome_name := _biome_at(chunk.position.x + CHUNK_SIZE * 0.5, chunk.position.z + CHUNK_SIZE * 0.5)
+	foliage_material.shader = BIOME_FOLIAGE_SHADERS[biome_name]
+	crown_node.material_override = foliage_material
 	var leaves := ShaderMaterial.new()
 	leaves.shader = LEAF_WIND_SHADER
 	leaves.set_shader_parameter("wind_strength", 0.045)
