@@ -97,16 +97,16 @@ def main() -> None:
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if row.get("license") != "CC0-1.0" or not row.get("rigged"):
+            if str(row.get("license", "")).upper() not in {"CC0", "CC0-1.0"} or not row.get("rigged"):
                 continue
             engine_path = row.get("files", {}).get("engine")
             if engine_path:
                 row["_engine_path"] = engine_path
                 rows.append(row)
 
-    animals = [r for r in rows if r.get("animated") and str(r.get("kit_slug", "")).lower() in ANIMAL_PACKS]
+    animals = [r for r in rows if r.get("animated") and safe_clips(r) and str(r.get("kit_slug", "")).lower() in ANIMAL_PACKS]
     if not animals:
-        animals = [r for r in rows if r.get("animated") and "ultimateanimatedanimals" in str(r.get("source_url", "")).lower()]
+        animals = [r for r in rows if r.get("animated") and safe_clips(r) and "ultimateanimatedanimals" in str(r.get("source_url", "")).lower()]
     characters = [r for r in rows if str(r.get("kit_slug", "")).lower() in CHARACTER_PACKS]
     if not characters:
         characters = [r for r in rows if "universalbasecharacters" in str(r.get("source_url", "")).lower()]
