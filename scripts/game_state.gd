@@ -61,6 +61,10 @@ func add_item(item: String, amount: int = 1) -> void:
 	inventory[item] = int(inventory.get(item, 0)) + amount
 	inventory_changed.emit()
 	notification.emit("+%d %s" % [amount, item.capitalize()])
+	if item == "wood" and int(inventory[item]) >= 4:
+		unlock_achievement("wood_collector")
+	if item == "stone" and int(inventory[item]) >= 3:
+		unlock_achievement("stone_collector")
 
 func craft_backpack_upgrade() -> bool:
 	var next_level := backpack_level + 1
@@ -83,10 +87,6 @@ func craft_backpack_upgrade() -> bool:
 	inventory_changed.emit()
 	notification.emit("Backpack upgraded! Capacity: %d kg." % int(get_backpack_capacity()))
 	return true
-	if item == "wood" and int(inventory[item]) >= 4:
-		unlock_achievement("wood_collector")
-	if item == "stone" and int(inventory[item]) >= 3:
-		unlock_achievement("stone_collector")
 
 func unlock_achievement(key: String) -> void:
 	if bool(achievements.get(key, false)):
