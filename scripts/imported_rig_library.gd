@@ -75,13 +75,13 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 	player.root_node = NodePath("..")
 	root.add_child(player)
 	var library := AnimationLibrary.new()
-	var states := ["idle", "walk", "run", "jump", "swim", "attack", "equip", "use", "interact", "land", "hurt"]
+	var states := ["idle", "walk", "run", "jump", "swim", "fall", "attack", "equip", "use", "interact", "land", "hurt"]
 	for state in states:
 		var animation := Animation.new()
 		animation.resource_name = state
 		var durations := {"attack": 0.62, "equip": 0.58, "use": 0.52, "interact": 0.68, "land": 0.42, "jump": 0.72, "hurt": 0.48}
 		animation.length = float(durations.get(state, 1.0))
-		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "swim"] else Animation.LOOP_NONE
+		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "swim", "fall"] else Animation.LOOP_NONE
 		for bone_index in range(skeleton.get_bone_count()):
 			var bone_name := skeleton.get_bone_name(bone_index)
 			var role := _humanoid_bone_role(bone_name)
@@ -90,6 +90,7 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 			var track := animation.add_track(Animation.TYPE_ROTATION_3D)
 			var skeleton_path := str(root.get_path_to(skeleton))
 			animation.track_set_path(track, NodePath(skeleton_path + ":" + bone_name))
+			animation.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC)
 			var amplitude := _humanoid_pose_angle(state, role)
 			for key_index in range(5):
 				var phase := float(key_index) / 4.0
@@ -100,6 +101,8 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 					angle = amplitude * (0.35 if key_index == 0 or key_index == 4 else 1.0)
 				elif state == "idle":
 					angle = amplitude * sin(phase * TAU)
+				elif state == "fall":
+					angle = amplitude
 				else:
 					var action_curve := [0.0, 0.72, 1.0, 0.62, 0.0]
 					var action_weight: float = action_curve[key_index]
@@ -138,6 +141,7 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 			"attack": return -0.20
 			"interact": return 0.09
 			"land": return 0.18
+			"fall": return -0.04
 			"hurt": return 0.24
 			_: return 0.015
 	if role == "head":
@@ -156,6 +160,7 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 		"use": return -0.78 if role == "right_arm" else (0.12 if role == "left_arm" else -0.04)
 		"interact": return -0.72 if role == "right_arm" else (0.08 if role == "torso" else 0.0)
 		"land": return -0.24 if role.ends_with("_leg") else 0.10
+		"fall": return -0.82 if arm else 0.35
 		"hurt": return 0.48 if arm else -0.16
 		"idle": return 0.025
 	return 0.0
