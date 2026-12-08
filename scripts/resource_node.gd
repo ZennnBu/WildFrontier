@@ -144,13 +144,25 @@ func interact() -> void:
 		return
 	_taken = true
 	GameState.add_item(resource_type, amount)
-	_visual_root.visible = false
 	_collision_shape.set_deferred("disabled", true)
+	var pickup_tween := create_tween().set_parallel(true)
+	pickup_tween.tween_property(_visual_root, "scale", Vector3(0.04, 0.04, 0.04), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	pickup_tween.tween_property(_visual_root, "rotation:z", -0.42, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	pickup_tween.tween_property(_visual_root, "position:y", 0.18, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await pickup_tween.finished
+	if not is_inside_tree():
+		return
+	_visual_root.visible = false
 	var respawn_seconds := 150.0 if resource_type in ["wood", "stone"] else 75.0
 	await get_tree().create_timer(respawn_seconds).timeout
 	if not is_inside_tree():
 		return
 	_taken = false
+	_visual_root.scale = Vector3(0.04, 0.04, 0.04)
+	_visual_root.rotation.z = 0.0
+	_visual_root.position.y = 0.0
 	_visual_root.visible = true
+	var regrow_tween := create_tween()
+	regrow_tween.tween_property(_visual_root, "scale", Vector3.ONE, 0.52).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_collision_shape.set_deferred("disabled", false)
 	GameState.notification.emit("A %s resource has regrown nearby." % resource_type)
