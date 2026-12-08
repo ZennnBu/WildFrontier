@@ -4,7 +4,7 @@ const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 1
 const RESOLUTION := 16
 const TREES_PER_CHUNK := 38
-const GRASS_CLUMPS_PER_CHUNK := 560
+const GRASS_CLUMPS_PER_CHUNK := 760
 const SHRUBS_PER_CHUNK := 40
 const FLOWER_PATCHES_PER_CHUNK := 30
 const ROCKS_PER_CHUNK := 18
@@ -231,7 +231,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 83492791 + key.y * 297121507) + 9187
 	var blade := QuadMesh.new()
-	blade.size = Vector2(0.24, 0.86)
+	blade.size = Vector2(0.30, 1.02)
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	for i in range(GRASS_CLUMPS_PER_CHUNK):
@@ -242,7 +242,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		# Keep only a tiny clear spot at spawn; grass should reach the player's feet.
 		if Vector2(wx, wz).length() < 0.42:
 			continue
-		var base := Vector3(px, _height(wx, wz) + 0.43, pz)
+		var base := Vector3(px, _height(wx, wz) + 0.51, pz)
 		for blade_index in range(3):
 			var yaw := rng.randf_range(0.0, TAU)
 			var scale_factor := rng.randf_range(0.72, 1.42)
@@ -251,16 +251,16 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 			colors.append(Color(rng.randf_range(0.14, 0.30), rng.randf_range(0.34, 0.62), rng.randf_range(0.08, 0.22)))
 	# Extra close-range grass keeps the foreground lush instead of leaving a bare ring around the explorer.
 	if is_instance_valid(player) and player.global_position.x >= chunk.position.x - 9.0 and player.global_position.x <= chunk.position.x + CHUNK_SIZE + 9.0 and player.global_position.z >= chunk.position.z - 9.0 and player.global_position.z <= chunk.position.z + CHUNK_SIZE + 9.0:
-		for near_index in range(180):
+		for near_index in range(300):
 			var angle := rng.randf_range(0.0, TAU)
-			var radius := sqrt(rng.randf()) * 9.0
+			var radius := sqrt(rng.randf()) * 10.5
 			var px := player.global_position.x - chunk.position.x + cos(angle) * radius
 			var pz := player.global_position.z - chunk.position.z + sin(angle) * radius
 			if px < 0.5 or px > CHUNK_SIZE - 0.5 or pz < 0.5 or pz > CHUNK_SIZE - 0.5:
 				continue
 			var wx := chunk.position.x + px
 			var wz := chunk.position.z + pz
-			var base := Vector3(px, _height(wx, wz) + 0.43, pz)
+			var base := Vector3(px, _height(wx, wz) + 0.51, pz)
 			for blade_index in range(3):
 				var yaw := rng.randf_range(0.0, TAU)
 				var scale_factor := rng.randf_range(0.78, 1.38)
@@ -463,8 +463,9 @@ func set_quality(level: int) -> void:
 			_apply_quality(chunk)
 
 func _apply_quality(chunk: Node3D) -> void:
-	var factors := [0.32, 0.55, 0.78, 1.0]
+	var factors := [0.42, 0.62, 0.82, 1.0]
 	var factor: float = factors[quality_level]
 	for child in chunk.get_children():
 		if child is MultiMeshInstance3D and child.multimesh:
-			child.multimesh.visible_instance_count = int(child.multimesh.instance_count * factor)
+			var instance_factor := maxf(factor, 0.90) if child.name == "DetailedGrass" else factor
+			child.multimesh.visible_instance_count = int(child.multimesh.instance_count * instance_factor)
