@@ -25,6 +25,8 @@ func _ready() -> void:
 	_setup_environment()
 	_setup_rain()
 	_build_landmarks()
+	_build_frontier_village()
+	_build_ancient_dungeon()
 	_spawn_imported_forest_props()
 	_build_trails()
 	_spawn_resources()
@@ -221,6 +223,181 @@ func _build_landmarks() -> void:
 	_add_lake(Vector3(-42, _terrain_height(-42, 28), 28))
 	_add_lake_dock(Vector3(-42, _terrain_height(-42, 28), 28))
 	_add_cave_entrance(Vector3(55, _terrain_height(55, -48), -48))
+
+
+func _build_frontier_village() -> void:
+	var village := Node3D.new()
+	village.name = "FrontierVillage"
+	village.position = Vector3(-132.0, 0.0, 18.0)
+	add_child(village)
+	var timber := StandardMaterial3D.new()
+	timber.albedo_color = Color(0.34, 0.19, 0.105)
+	timber.roughness = 0.94
+	var plaster := StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.66, 0.55, 0.38)
+	var roof_mat := StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.20, 0.15, 0.12)
+	var window_mat := StandardMaterial3D.new()
+	window_mat.albedo_color = Color(0.95, 0.48, 0.16)
+	window_mat.emission_enabled = true
+	window_mat.emission = Color(1.0, 0.25, 0.06)
+	window_mat.emission_energy_multiplier = 0.7
+	for i in range(5):
+		var house := Node3D.new()
+		house.name = "VillageHouse_%02d" % i
+		var angle := TAU * float(i) / 5.0
+		house.position = Vector3(cos(angle) * 17.0, _terrain_height(-132.0 + cos(angle) * 17.0, 18.0 + sin(angle) * 17.0), sin(angle) * 17.0)
+		house.rotation.y = -angle
+		village.add_child(house)
+		var base := MeshInstance3D.new()
+		var base_mesh := BoxMesh.new()
+		base_mesh.size = Vector3(5.0, 2.8, 4.2)
+		base.mesh = base_mesh
+		base.position.y = 1.4
+		base.material_override = plaster
+		house.add_child(base)
+		var roof := MeshInstance3D.new()
+		var roof_mesh := PrismMesh.new()
+		roof_mesh.size = Vector3(5.6, 1.8, 4.8)
+		roof.mesh = roof_mesh
+		roof.position.y = 3.65
+		roof.material_override = roof_mat
+		house.add_child(roof)
+		for side in [-1.0, 1.0]:
+			var beam := MeshInstance3D.new()
+			var beam_mesh := BoxMesh.new()
+			beam_mesh.size = Vector3(0.16, 3.0, 0.16)
+			beam.mesh = beam_mesh
+			beam.position = Vector3(side * 2.35, 1.5, 1.92)
+			beam.material_override = timber
+			house.add_child(beam)
+			var window := MeshInstance3D.new()
+			var window_mesh := BoxMesh.new()
+			window_mesh.size = Vector3(0.72, 0.62, 0.08)
+			window.mesh = window_mesh
+			window.position = Vector3(side * 1.35, 1.85, 2.12)
+			window.material_override = window_mat
+			house.add_child(window)
+		var door := MeshInstance3D.new()
+		var door_mesh := BoxMesh.new()
+		door_mesh.size = Vector3(0.82, 1.9, 0.12)
+		door.mesh = door_mesh
+		door.position = Vector3(0.0, 0.96, 2.15)
+		door.material_override = timber
+		house.add_child(door)
+	var well := MeshInstance3D.new()
+	var well_mesh := CylinderMesh.new()
+	well_mesh.top_radius = 1.2
+	well_mesh.bottom_radius = 1.0
+	well_mesh.height = 0.8
+	well.mesh = well_mesh
+	well.position = Vector3(0.0, 0.4, 0.0)
+	well.material_override = stone_material()
+	village.add_child(well)
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.08
+		post_mesh.bottom_radius = 0.10
+		post_mesh.height = 2.0
+		post.mesh = post_mesh
+		post.position = Vector3(side * 0.8, 1.3, 0.0)
+		post.material_override = timber
+		village.add_child(post)
+	var sign := Label3D.new()
+	sign.text = "PINEWATCH VILLAGE"
+	sign.position = Vector3(0.0, 5.5, 23.0)
+	sign.font_size = 30
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	village.add_child(sign)
+	for i in range(4):
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(cos(TAU * i / 4.0) * 10.0, 2.5, sin(TAU * i / 4.0) * 10.0)
+		lamp.light_color = Color(1.0, 0.56, 0.25)
+		lamp.light_energy = 0.6
+		lamp.omni_range = 9.0
+		village.add_child(lamp)
+
+func stone_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.32, 0.34, 0.33)
+	material.roughness = 0.96
+	return material
+
+func _build_ancient_dungeon() -> void:
+	var dungeon := Node3D.new()
+	dungeon.name = "AncientStoneDungeon"
+	dungeon.position = Vector3(132.0, 0.0, -78.0)
+	add_child(dungeon)
+	var stone := stone_material()
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.035, 0.045, 0.052)
+	dark.roughness = 1.0
+	var crystal := StandardMaterial3D.new()
+	crystal.albedo_color = Color(0.12, 0.72, 0.82)
+	crystal.emission_enabled = true
+	crystal.emission = Color(0.04, 0.55, 0.85)
+	crystal.emission_energy_multiplier = 1.4
+	var entrance := MeshInstance3D.new()
+	var arch_mesh := BoxMesh.new()
+	arch_mesh.size = Vector3(8.0, 7.0, 1.2)
+	entrance.mesh = arch_mesh
+	entrance.position = Vector3(0.0, 3.5, 0.0)
+	entrance.material_override = stone
+	dungeon.add_child(entrance)
+	var void_gate := MeshInstance3D.new()
+	var gate_mesh := BoxMesh.new()
+	gate_mesh.size = Vector3(4.6, 4.8, 0.12)
+	void_gate.mesh = gate_mesh
+	void_gate.position = Vector3(0.0, 2.8, 0.66)
+	void_gate.material_override = dark
+	dungeon.add_child(void_gate)
+	for side in [-1.0, 1.0]:
+		var pillar := MeshInstance3D.new()
+		var pillar_mesh := CylinderMesh.new()
+		pillar_mesh.top_radius = 0.55
+		pillar_mesh.bottom_radius = 0.72
+		pillar_mesh.height = 6.2
+		pillar.mesh = pillar_mesh
+		pillar.position = Vector3(side * 4.4, 3.1, 0.0)
+		pillar.material_override = stone
+		dungeon.add_child(pillar)
+		var rune := MeshInstance3D.new()
+		var rune_mesh := BoxMesh.new()
+		rune_mesh.size = Vector3(0.18, 2.4, 0.08)
+		rune.mesh = rune_mesh
+		rune.position = Vector3(side * 4.4, 3.1, 0.75)
+		rune.material_override = crystal
+		dungeon.add_child(rune)
+	for i in range(8):
+		var step := MeshInstance3D.new()
+		var step_mesh := BoxMesh.new()
+		step_mesh.size = Vector3(5.0, 0.32, 1.25)
+		step.mesh = step_mesh
+		step.position = Vector3(0.0, 0.1 + float(i) * 0.08, 1.4 + float(i) * 1.2)
+		step.material_override = stone
+		dungeon.add_child(step)
+	for i in range(6):
+		var crystal_node := MeshInstance3D.new()
+		var crystal_mesh := PrismMesh.new()
+		crystal_mesh.size = Vector3(0.45, 1.3 + float(i % 3) * 0.35, 0.45)
+		crystal_node.mesh = crystal_mesh
+		crystal_node.position = Vector3(-3.0 if i % 2 == 0 else 3.0, 0.8, 2.0 + float(i) * 2.0)
+		crystal_node.rotation.z = deg_to_rad(8.0 if i % 2 == 0 else -8.0)
+		crystal_node.material_override = crystal
+		dungeon.add_child(crystal_node)
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0.0, 2.8, 5.0)
+	glow.light_color = Color(0.10, 0.62, 0.92)
+	glow.light_energy = 1.5
+	glow.omni_range = 18.0
+	dungeon.add_child(glow)
+	var title := Label3D.new()
+	title.text = "THE SUNKEN SANCTUM"
+	title.position = Vector3(0.0, 8.0, 0.0)
+	title.font_size = 28
+	title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	dungeon.add_child(title)
 
 func _add_rock(at: Vector3, dimensions: Vector3) -> void:
 	var rock := MeshInstance3D.new()
