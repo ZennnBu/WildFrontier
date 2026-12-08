@@ -69,6 +69,7 @@ func _ready() -> void:
 	GameState.notification.connect(_show_notice)
 	GameState.stats_changed.connect(_refresh_hud)
 	GameState.inventory_changed.connect(_refresh_hud)
+	GameState.inventory_changed.connect(refresh_backpack_appearance)
 	_refresh_hud()
 
 func _build_body() -> void:
@@ -337,6 +338,7 @@ func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_
 			clothing.add_child(side_pocket)
 		if GameState.backpack_level >= 1:
 			var bedroll := MeshInstance3D.new()
+			bedroll.name = "Bedroll"
 			var roll_mesh := CylinderMesh.new()
 			roll_mesh.top_radius = 0.105
 			roll_mesh.bottom_radius = 0.105
