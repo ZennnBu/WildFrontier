@@ -143,7 +143,7 @@ func _build_mobile_hud() -> void:
 	_add_button(layer, "SHELTER", Vector2(-246, -294), Vector2(-134, -240), func(): GameState.craft_shelter())
 	_add_button(layer, "BUILD", Vector2(-360, -360), Vector2(-254, -306), place_shelter)
 
-func _add_button(parent: Control, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
+func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = bottom_right - top_left
