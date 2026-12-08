@@ -22,6 +22,13 @@ ANIMAL_MODELS = {
     "fox": "Fox.glb",
     "wolf": "Wolf.glb",
     "elk": "Stag.glb",
+    "alpaca": "Alpaca.glb",
+    "bull": "Bull.glb",
+    "cow": "Cow.glb",
+    "donkey": "Donkey.glb",
+    "horse": "Horse.glb",
+    "husky": "Husky.glb",
+    "shiba_inu": "ShibaInu.glb",
 }
 
 def fetch(url: str, destination: Path, max_bytes: int = 16 * 1024 * 1024) -> int:
