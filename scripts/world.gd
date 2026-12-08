@@ -16,7 +16,7 @@ const SANCTUM_ECHO_SCRIPT = preload("res://scripts/sanctum_echo_stone.gd")
 const AUDIO_SCRIPT = preload("res://scripts/frontier_audio.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
-const TREE_COUNT := 165
+const TREE_COUNT := 280
 var player: Node3D
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
@@ -49,7 +49,7 @@ func _ready() -> void:
 	_spawn_wildlife()
 	_spawn_guide()
 	_setup_streamer()
-	set_quality(0)
+	set_quality(3)
 
 func _process(delta: float) -> void:
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
@@ -108,26 +108,33 @@ func _setup_environment() -> void:
 	environment.ambient_light_energy = 0.65
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.05
-	environment.glow_enabled = false
-	environment.glow_intensity = 0.12
-	environment.glow_strength = 0.35
-	environment.glow_bloom = 0.0
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.28
+	environment.glow_strength = 0.52
+	environment.glow_bloom = 0.08
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	environment.adjustment_enabled = true
 	environment.adjustment_brightness = 1.02
-	environment.adjustment_contrast = 1.08
-	environment.adjustment_saturation = 1.12
+	environment.adjustment_contrast = 1.16
+	environment.adjustment_saturation = 1.18
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.59, 0.67, 0.67)
-	environment.fog_density = 0.0015
+	environment.fog_light_color = Color(0.34, 0.48, 0.58)
+	environment.fog_density = 0.0022
+	environment.fog_sun_color = Color(0.55, 0.72, 0.88)
+	environment.fog_sun_amount = 0.24
+	environment.fog_height_enabled = true
+	environment.fog_height = 1.2
+	environment.fog_height_density = 0.035
+	environment.fog_aerial_perspective = 0.42
 	world_environment.environment = environment
 	add_child(world_environment)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color(1.0, 0.82, 0.64)
 	sun.light_energy = 1.15
-	sun.shadow_enabled = false
-	sun.shadow_blur = 2.0
-	sun.directional_shadow_max_distance = 32.0
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.4
+	sun.directional_shadow_max_distance = 72.0
 	add_child(sun)
 
 
@@ -952,10 +959,14 @@ func set_quality(preset: int) -> String:
 	if is_instance_valid(world_environment) and world_environment.environment:
 		var environment := world_environment.environment
 		environment.fog_enabled = quality >= 1
-		environment.fog_density = [0.0026, 0.0018, 0.0012, 0.0008][quality]
+		environment.fog_density = [0.0028, 0.0024, 0.0020, 0.0018][quality]
+		environment.fog_height_enabled = quality >= 1
+		environment.fog_height_density = [0.018, 0.024, 0.032, 0.038][quality]
+		environment.fog_sun_amount = [0.08, 0.12, 0.18, 0.24][quality]
 		environment.ambient_light_energy = [0.48, 0.62, 0.72, 0.82][quality]
-		environment.glow_enabled = quality >= 3
-		environment.glow_intensity = [0.0, 0.12, 0.24, 0.32][quality]
+		environment.glow_enabled = quality >= 2
+		environment.glow_intensity = [0.0, 0.14, 0.24, 0.30][quality]
+		environment.glow_strength = [0.0, 0.32, 0.44, 0.52][quality]
 		environment.adjustment_enabled = quality >= 1
 		environment.adjustment_contrast = [1.0, 1.03, 1.06, 1.08][quality]
 		environment.adjustment_saturation = [1.0, 1.04, 1.08, 1.12][quality]
