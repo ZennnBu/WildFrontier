@@ -51,8 +51,17 @@ func interact() -> void:
 			GameState.add_item("water", 2)
 			GameState.add_item("berries", 3)
 			GameState.unlock_achievement("frontier_friend")
-			GameState.notification.emit("Quest 2 complete! Supplies are yours. Keep exploring.")
+			GameState.notification.emit("Quest 2 complete! Quest 3: Discover the lake and cave, then return to me.")
 		else:
 			GameState.notification.emit("Guide: Craft a campfire with 4 wood and 3 stone, place it, then return.")
+	elif GameState.quest_stage == 3:
+		if bool(GameState.discovered_locations.get("lake", false)) and bool(GameState.discovered_locations.get("cave", false)):
+			GameState.quest_stage = 4
+			GameState.add_item("herb", 3)
+			GameState.add_item("water", 3)
+			GameState.unlock_achievement("trailblazer")
+			GameState.notification.emit("Exploration quest complete! The whole valley is open to you.")
+		else:
+			GameState.notification.emit("Guide: Explore the lake to the west and the cave beyond the eastern ridge, then return.")
 	else:
-		GameState.notification.emit("Guide: The lake is west of camp. The cave lies beyond the eastern ridge.")
+		GameState.notification.emit("Guide: You have mapped the valley. Keep exploring and make it your home.")
