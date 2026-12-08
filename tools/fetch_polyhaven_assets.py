@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download a small, checksum-verified CC0 environment pack for mobile."""
+"""Download a checksum-verified, multi-layer CC0 environment pack for mobile."""
 from __future__ import annotations
 import hashlib
 import json
