@@ -8,11 +8,13 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 
 - Procedural terrain streaming: 64x64 world chunks load around the player and unload when far away.
 - MultiMesh gravel trails connect the starting camp, guide cabin, lake and cave approach.
+- Lakeside timber dock landmark with individually placed planks, support posts, end beam and warm lantern lighting.
+- Guide cabin windows use warm emissive glass for a cozy dusk/night landmark accent.
 - Per-chunk terrain collision and deterministic terrain generation.
 - Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
-- BSL-inspired visual treatment: layered terrain with grass/soil/moss/rock breakup, procedural bark grain, multi-layer wind animation for foliage and grass, animated reflective-style lake highlights, filmic tonemapping, atmospheric fog, colour grading, soft shadows and restrained glow. This is a custom Godot approximation, not an exact port of Minecraft's BSL shaderpack.
+- BSL-inspired visual treatment: layered terrain with grass/soil/moss/rock breakup, procedural bark grain, multi-layer wind animation for foliage and grass, animated turquoise water with caustic highlights, filmic tonemapping, atmospheric fog, colour grading, soft shadows and restrained glow. A custom sky shader adds day-to-sunset gradients, drifting procedural cloud patterns, night stars and animated aurora curtains. Dynamic lighting shifts through cool nights and warm golden hours. This is a custom Godot approximation, not an exact port of Minecraft's BSL shaderpack.
 - Four visual quality tiers tune shadow distance/softness, fog, ambient light, glow and colour grading.
-- Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback.
+- Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback. The asset list now includes additional tree variants, shrubs, ferns, grasses and flowering plants (including a jacaranda and several flower species).
 - Third-person and first-person camera toggle.
 - Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
 - Procedural player silhouette with a simple walk-cycle animation.
@@ -41,7 +43,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 
 ## Asset import
 
-The repository includes a manual **Import CC0 Forest Assets** workflow. It downloads selected GLTF models and their required texture files from the Poly Haven public API, verifies the published MD5 checksums, writes a manifest, and commits the asset pack. The game loads imported props when the manifest is present and keeps its procedural scenery as a fallback. Imported forest models are credited in the in-game **Credits & Licenses** menu. The model pack must be imported before its contribution to the APK size can be measured.
+The repository includes a manual **Import CC0 Forest Assets** workflow. The expanded selection includes additional tree silhouettes, shrubs, fern and grass variants, and flowering plant models. It downloads selected GLTF models and their required texture files from the Poly Haven public API, verifies the published MD5 checksums, writes a manifest, and commits the asset pack. The game loads imported props when the manifest is present and keeps its procedural scenery as a fallback. Imported forest models are credited in the in-game **Credits & Licenses** menu. The model pack must be imported before its contribution to the APK size can be measured.
 
 ## Android APK
 
@@ -54,4 +56,4 @@ The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SD
 
 ## Current limitations
 
-This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals are still procedural models rather than imported production rigs. Authored high-detail models, full skeletal animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
+This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals are still procedural models rather than imported production rigs. Authored high-detail models, full skeletal animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The latest sky, lighting, water and landmark changes have not been build-tested or visually verified in Godot. The expanded Poly Haven asset workflow has not yet been run, so those imported models are not in the repository yet and have not increased the APK size. Character and animal visuals are still procedural models rather than imported production rigs. Authored high-detail character rigs, full skeletal animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work.
