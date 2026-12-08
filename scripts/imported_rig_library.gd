@@ -104,7 +104,7 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 					var action_curve := [0.0, 0.72, 1.0, 0.62, 0.0]
 					var action_weight: float = action_curve[key_index]
 					angle = amplitude * action_weight
-				animation.track_insert_key(track, phase, Quaternion(Vector3.RIGHT, angle))
+				animation.track_insert_key(track, phase * animation.length, Quaternion(Vector3.RIGHT, angle))
 		library.add_animation(state, animation)
 	player.add_animation_library("", library)
 	return player
