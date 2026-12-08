@@ -6,7 +6,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 
 ## Implemented systems
 
-- Procedural terrain streaming: 64x64 world chunks load around the player and unload when far away.
+- Procedural terrain streaming: 64x64 world chunks load around the player and unload when far away.\n- MultiMesh gravel trails connect the starting camp, guide cabin, lake and cave approach.
 - Per-chunk terrain collision and deterministic terrain generation.
 - Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
 - Third-person and first-person camera toggle.
