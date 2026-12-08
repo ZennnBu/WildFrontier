@@ -140,7 +140,7 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 	var aliases := {
 		"idle": ["idle", "stand", "breath"],
 		"walk": ["walk", "locomotion"],
-		"run": ["run", "jog", "sprint"],
+		"run": ["run", "gallop", "jog", "sprint"],
 		"jump": ["jump", "hop"],
 		"swim": ["swim"],
 		"fall": ["fall"],
