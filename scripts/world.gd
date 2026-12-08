@@ -8,6 +8,7 @@ const STREAMER_SCRIPT = preload("res://scripts/terrain_streamer.gd")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
 const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
+const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
 const TREE_COUNT := 165
@@ -249,13 +250,60 @@ func _build_frontier_village() -> void:
 		house.position = Vector3(cos(angle) * 17.0, _terrain_height(-132.0 + cos(angle) * 17.0, 18.0 + sin(angle) * 17.0), sin(angle) * 17.0)
 		house.rotation.y = -angle
 		village.add_child(house)
-		var base := MeshInstance3D.new()
-		var base_mesh := BoxMesh.new()
-		base_mesh.size = Vector3(5.0, 2.8, 4.2)
-		base.mesh = base_mesh
-		base.position.y = 1.4
-		base.material_override = plaster
-		house.add_child(base)
+		# Walk-in cottage shell: floor, rear wall, side walls and a split front wall.
+		var floor_mesh := BoxMesh.new()
+		floor_mesh.size = Vector3(5.0, 0.22, 4.2)
+		var interior_floor := MeshInstance3D.new()
+		interior_floor.mesh = floor_mesh
+		interior_floor.position.y = 0.11
+		interior_floor.material_override = timber
+		house.add_child(interior_floor)
+		var wall_specs := [
+			[Vector3(0.0, 1.4, -2.02), Vector3(5.0, 2.8, 0.16)],
+			[Vector3(-2.42, 1.4, 0.0), Vector3(0.16, 2.8, 4.2)],
+			[Vector3(2.42, 1.4, 0.0), Vector3(0.16, 2.8, 4.2)],
+			[Vector3(-1.65, 1.4, 2.02), Vector3(1.7, 2.8, 0.16)],
+			[Vector3(1.65, 1.4, 2.02), Vector3(1.7, 2.8, 0.16)]
+		]
+		for wall_spec in wall_specs:
+			var wall := MeshInstance3D.new()
+			var wall_mesh := BoxMesh.new()
+			wall_mesh.size = wall_spec[1]
+			wall.mesh = wall_mesh
+			wall.position = wall_spec[0]
+			wall.material_override = plaster
+			house.add_child(wall)
+		# Interior furniture is deliberately low-poly and shares materials.
+		var bed := MeshInstance3D.new()
+		var bed_mesh := BoxMesh.new()
+		bed_mesh.size = Vector3(1.35, 0.34, 2.0)
+		bed.mesh = bed_mesh
+		bed.position = Vector3(-1.35, 0.42, -0.65)
+		bed.material_override = timber
+		house.add_child(bed)
+		var mattress := MeshInstance3D.new()
+		var mattress_mesh := BoxMesh.new()
+		mattress_mesh.size = Vector3(1.28, 0.18, 1.82)
+		mattress.mesh = mattress_mesh
+		mattress.position = Vector3(-1.35, 0.67, -0.65)
+		mattress.material_override = plaster
+		house.add_child(mattress)
+		var table := MeshInstance3D.new()
+		var table_mesh := BoxMesh.new()
+		table_mesh.size = Vector3(1.25, 0.14, 0.78)
+		table.mesh = table_mesh
+		table.position = Vector3(1.15, 0.92, -0.8)
+		table.material_override = timber
+		house.add_child(table)
+		for leg_x in [-0.48, 0.48]:
+			for leg_z in [-0.27, 0.27]:
+				var table_leg := MeshInstance3D.new()
+				var leg_mesh := BoxMesh.new()
+				leg_mesh.size = Vector3(0.10, 0.82, 0.10)
+				table_leg.mesh = leg_mesh
+				table_leg.position = Vector3(1.15 + leg_x, 0.48, -0.8 + leg_z)
+				table_leg.material_override = timber
+				house.add_child(table_leg)
 		var roof := MeshInstance3D.new()
 		var roof_mesh := PrismMesh.new()
 		roof_mesh.size = Vector3(5.6, 1.8, 4.8)
@@ -278,13 +326,18 @@ func _build_frontier_village() -> void:
 			window.position = Vector3(side * 1.35, 1.85, 2.12)
 			window.material_override = window_mat
 			house.add_child(window)
+		var door_pivot := Node3D.new()
+		door_pivot.name = "InteractiveCottageDoor"
+		door_pivot.set_script(FRONTIER_DOOR_SCRIPT)
+		door_pivot.position = Vector3(-0.42, 0.0, 2.08)
+		house.add_child(door_pivot)
 		var door := MeshInstance3D.new()
 		var door_mesh := BoxMesh.new()
 		door_mesh.size = Vector3(0.82, 1.9, 0.12)
 		door.mesh = door_mesh
-		door.position = Vector3(0.0, 0.96, 2.15)
+		door.position = Vector3(0.41, 0.96, 0.0)
 		door.material_override = timber
-		house.add_child(door)
+		door_pivot.add_child(door)
 	var well := MeshInstance3D.new()
 	var well_mesh := CylinderMesh.new()
 	well_mesh.top_radius = 1.2
