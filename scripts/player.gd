@@ -18,6 +18,7 @@ var jump_requested := false
 var jump_buffer_timer := 0.0
 var coyote_timer := 0.0
 var action_animation_timer := 0.0
+var action_animation_duration := 0.0
 var action_animation_state := ""
 var sprint_requested := false
 var sprint_toggled := false
@@ -56,8 +57,9 @@ var footstep_timer := 0.0
 func _ready() -> void:
 	add_to_group("player")
 	_build_body()
-	floor_snap_length = 0.42
-	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.72
+	floor_max_angle = deg_to_rad(58.0)
+	safe_margin = 0.025
 	_build_camera()
 	_build_mobile_hud()
 	GameState.notification.connect(_show_notice)
@@ -221,7 +223,8 @@ func _load_imported_character() -> void:
 	imported_character.name = "ImportedExplorer"
 	visual_root.add_child(imported_character)
 	IMPORTED_RIG_LIBRARY.fit_model(model, 1.72)
-	imported_character.rotation.y = PI
+	# Imported explorer already faces the gameplay forward axis; avoid the old 180-degree flip.
+	imported_character.rotation.y = 0.0
 	imported_character.add_child(model)
 	imported_animation_player = animation_player
 	imported_skeleton = _find_character_skeleton(model)
@@ -308,7 +311,9 @@ func _update_imported_animation(state: String) -> void:
 	if not is_instance_valid(imported_animation_player):
 		return
 	var clip := IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state)
-	if clip.is_empty() or clip == imported_animation_state:
+	if clip.is_empty():
+		return
+	if clip == imported_animation_state:
 		return
 	imported_animation_state = clip
 	imported_animation_player.play(clip, 0.10 if state in ["attack", "equip", "use", "interact", "land"] else 0.22, 1.0 if state != "run" else 1.08)
@@ -318,6 +323,7 @@ func _play_action_animation(state: String, duration: float) -> void:
 		return
 	action_animation_state = state
 	action_animation_timer = duration
+	action_animation_duration = duration
 	imported_animation_state = ""
 	_update_imported_animation(state)
 
@@ -715,7 +721,15 @@ func _physics_process(delta: float) -> void:
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left") + stick.x,
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") - stick.y
 	).limit_length(1.0)
-	var direction := (transform.basis * Vector3(input_vector.x, 0.0, -input_vector.y)).normalized()
+	# Move relative to the camera's flattened forward/right axes, not a potentially
+	# reversed imported-model visual root.
+	var camera_forward := -camera_pivot.global_transform.basis.z
+	camera_forward.y = 0.0
+	camera_forward = camera_forward.normalized()
+	var camera_right := camera_pivot.global_transform.basis.x
+	camera_right.y = 0.0
+	camera_right = camera_right.normalized()
+	var direction := (camera_right * input_vector.x + camera_forward * input_vector.y).normalized()
 	var wants_sprint := sprint_toggled or sprint_requested or Input.is_action_pressed("sprint")
 	var speed := 2.8 if swimming else WALK_SPEED
 	if wants_sprint and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
@@ -725,7 +739,7 @@ func _physics_process(delta: float) -> void:
 	if direction.length() > 0.05:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
-		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - rotation.y, delta * 9.0)
+		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - global_rotation.y, delta * 9.0)
 		walk_clock += delta * (13.0 if wants_sprint else 9.0)
 		animation_blend = move_toward(animation_blend, 1.0, delta * 5.5)
 		_animate_limbs(sin(walk_clock) * (0.95 if wants_sprint else 0.68) * (0.28 if swimming else 1.0))
@@ -767,8 +781,10 @@ func _physics_process(delta: float) -> void:
 		imported_state = "run" if wants_sprint else "walk"
 	if action_animation_timer > 0.0:
 		_update_imported_animation(action_animation_state)
+		_animate_imported_fallback(action_animation_state, delta)
 	else:
 		_update_imported_animation(imported_state)
+		_animate_imported_fallback(imported_state, delta)
 		if not action_animation_state.is_empty():
 			action_animation_state = ""
 	if was_grounded and not is_on_floor():
@@ -786,6 +802,76 @@ func _physics_process(delta: float) -> void:
 			torso_visual.rotation.x = lerpf(torso_visual.rotation.x, -animation_blend * (0.06 if wants_sprint else 0.025) + landing_bounce * 0.12, delta * 7.0)
 		if is_instance_valid(head_visual):
 			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(walk_clock) * animation_blend * 0.025, delta * 6.0)
+
+func _animate_imported_fallback(state: String, delta: float) -> void:
+	if not is_instance_valid(imported_skeleton) or not is_instance_valid(imported_animation_player):
+		return
+	# Prefer authored clips. These bone poses are a smooth fallback for states
+	# that the imported model does not contain.
+	if not IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state).is_empty():
+		return
+	var phase := walk_clock
+	var swing := sin(phase) * (0.72 if state == "run" else 0.48)
+	var arm_l := 0.0
+	var arm_r := 0.0
+	var leg_l := 0.0
+	var leg_r := 0.0
+	match state:
+		"walk", "run":
+			arm_l = swing
+			arm_r = -swing
+			leg_l = -swing
+			leg_r = swing
+		"jump":
+			arm_l = -0.82
+			arm_r = -0.82
+			leg_l = 0.30
+			leg_r = -0.30
+		"fall":
+			arm_l = -0.48
+			arm_r = -0.48
+			leg_l = 0.18
+			leg_r = -0.18
+		"attack":
+			var p := 1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)
+			var strike := sin(p * PI)
+			arm_r = -1.35 * strike
+			arm_l = 0.20 * strike
+		"equip":
+			arm_r = -0.88
+		"interact", "use":
+			var p := 1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)
+			arm_r = -0.92 * sin(p * PI)
+		"land":
+			arm_l = 0.25
+			arm_r = 0.25
+			leg_l = -0.22
+			leg_r = -0.22
+		"hurt":
+			arm_l = 0.62
+			arm_r = 0.62
+			leg_l = -0.12
+			leg_r = -0.12
+		"swim":
+			arm_l = sin(phase * 0.7) * 0.68
+			arm_r = -sin(phase * 0.7) * 0.68
+			leg_l = sin(phase * 0.7) * 0.24
+			leg_r = -sin(phase * 0.7) * 0.24
+	_apply_imported_bone_pose(["upperarm_l", "upper_arm_l"], Vector3.RIGHT, arm_l, delta)
+	_apply_imported_bone_pose(["upperarm_r", "upper_arm_r"], Vector3.RIGHT, arm_r, delta)
+	_apply_imported_bone_pose(["thigh_l", "upperleg_l"], Vector3.RIGHT, leg_l, delta)
+	_apply_imported_bone_pose(["thigh_r", "upperleg_r"], Vector3.RIGHT, leg_r, delta)
+	_apply_imported_bone_pose(["lowerarm_r", "lower_arm_r"], Vector3.RIGHT, -0.22 if state in ["attack", "use", "interact"] else 0.0, delta)
+
+func _apply_imported_bone_pose(candidates: Array, axis: Vector3, angle: float, delta: float) -> void:
+	for candidate in candidates:
+		var index := imported_skeleton.find_bone(str(candidate))
+		if index < 0:
+			continue
+		var current := imported_skeleton.get_bone_pose_rotation(index)
+		var target := Quaternion(axis, angle)
+		imported_skeleton.set_bone_pose_rotation(index, current.slerp(target, clampf(delta * 12.0, 0.0, 1.0)))
+		return
 
 func _animate_limbs(amount: float) -> void:
 	if not is_instance_valid(player_skeleton):
