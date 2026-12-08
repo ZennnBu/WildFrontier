@@ -50,7 +50,7 @@ func _ready() -> void:
 	_wildlife_call_timer = randf_range(9.0, 18.0)
 	_water_need_timer = randf_range(24.0, 52.0)
 	var shore_angle := randf_range(0.0, TAU)
-	_water_target = Vector3(-42.0 + cos(shore_angle) * 13.5, 0.0, 28.0 + sin(shore_angle) * 13.5)
+	_water_target = Vector3(-42.0 + cos(shore_angle) * 13.5, global_position.y, 28.0 + sin(shore_angle) * 13.5)
 
 func _mat(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -343,7 +343,7 @@ func _physics_process(delta: float) -> void:
 		_needs_water = true
 		_is_drinking = false
 		var shore_angle := randf_range(0.0, TAU)
-		_water_target = Vector3(-42.0 + cos(shore_angle) * randf_range(12.0, 15.0), 0.0, 28.0 + sin(shore_angle) * randf_range(12.0, 15.0))
+		_water_target = Vector3(-42.0 + cos(shore_angle) * randf_range(12.0, 15.0), global_position.y, 28.0 + sin(shore_angle) * randf_range(12.0, 15.0))
 	_sense_timer -= delta
 	_alert_timer = maxf(0.0, _alert_timer - delta)
 	_wildlife_call_timer -= delta
