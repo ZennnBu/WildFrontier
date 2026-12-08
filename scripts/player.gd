@@ -26,6 +26,7 @@ var action_animation_state := ""
 var sprint_requested := false
 var sprint_toggled := false
 var hud_label: Label
+var quest_tracker_label: Label
 var notice_label: Label
 var context_button: Button
 var action_menu: PopupMenu
@@ -386,6 +387,24 @@ func _build_mobile_hud() -> void:
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
+	quest_tracker_label = Label.new()
+	quest_tracker_label.name = "QuestTracker"
+	quest_tracker_label.position = Vector2(18, 142)
+	quest_tracker_label.size = Vector2(300, 58)
+	quest_tracker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_tracker_label.add_theme_font_size_override("font_size", 13)
+	quest_tracker_label.add_theme_color_override("font_color", Color(0.82, 0.91, 0.88))
+	var quest_style := StyleBoxFlat.new()
+	quest_style.bg_color = Color(0.018, 0.045, 0.055, 0.78)
+	quest_style.border_color = Color(0.22, 0.48, 0.49, 0.72)
+	quest_style.set_border_width_all(1)
+	quest_style.set_corner_radius_all(8)
+	quest_style.content_margin_left = 9
+	quest_style.content_margin_right = 9
+	quest_style.content_margin_top = 6
+	quest_style.content_margin_bottom = 6
+	quest_tracker_label.add_theme_stylebox_override("normal", quest_style)
+	layer.add_child(quest_tracker_label)
 	perf_label = Label.new()
 	perf_label.name = "DevicePerformanceOverlay"
 	perf_label.anchor_left = 1.0
@@ -997,3 +1016,12 @@ func _refresh_hud() -> void:
 		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0)),
 		int(GameState.inventory.get("campfire_kit", 0)), int(GameState.inventory.get("shelter_kit", 0)), GameState.quest_stage
 	]
+	if is_instance_valid(quest_tracker_label):
+		var objectives := [
+			"Find the Frontier Guide",
+			"Gather supplies  •  Wood %d/4  Stone %d/3" % [int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0))],
+			"Craft and place a campfire",
+			"Explore the lake and cave  •  %s / %s" % ["Lake found" if bool(GameState.discovered_locations.get("lake", false)) else "Lake unknown", "Cave found" if bool(GameState.discovered_locations.get("cave", false)) else "Cave unknown"],
+			"Valley explored  •  Return to free exploration"
+		]
+		quest_tracker_label.text = "CURRENT OBJECTIVE\\n" + objectives[clampi(GameState.quest_stage, 0, objectives.size() - 1)]
