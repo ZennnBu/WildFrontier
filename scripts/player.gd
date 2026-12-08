@@ -7,6 +7,7 @@ const JUMP_VELOCITY := 5.2
 const MOUSE_SENSITIVITY := 0.0025
 const TOUCH_SENSITIVITY := 0.004
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
+const IMPORTED_RIG_LIBRARY = preload("res://scripts/imported_rig_library.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
@@ -39,6 +40,9 @@ var attack_cooldown := 0.0
 var equipped_tool: Node3D
 var player_skeleton: Skeleton3D
 var limb_bone_indices: Dictionary = {}
+var imported_character: Node3D
+var imported_animation_player: AnimationPlayer
+var imported_animation_state := ""
 
 func _ready() -> void:
 	add_to_group("player")
@@ -158,6 +162,7 @@ func _build_body() -> void:
 	left_leg = _make_limb(Vector3(-0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
 	right_leg = _make_limb(Vector3(0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
 	_build_player_skeleton()
+	_load_imported_character()
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
@@ -189,6 +194,34 @@ func _build_player_skeleton() -> void:
 		player_skeleton.add_child(attachment)
 		pivot.reparent(attachment, true)
 		limb_bone_indices[limb_name] = bone_index
+
+func _load_imported_character() -> void:
+	var model := IMPORTED_RIG_LIBRARY.instantiate_character()
+	if model == null:
+		return
+	var animation_player := IMPORTED_RIG_LIBRARY.find_animation_player(model)
+	if animation_player == null:
+		model.queue_free()
+		return
+	for child in visual_root.get_children():
+		if child is Node3D:
+			child.visible = false
+	imported_character = Node3D.new()
+	imported_character.name = "ImportedExplorer"
+	visual_root.add_child(imported_character)
+	IMPORTED_RIG_LIBRARY.fit_model(model, 1.72)
+	imported_character.add_child(model)
+	imported_animation_player = animation_player
+	_update_imported_animation("idle")
+
+func _update_imported_animation(state: String) -> void:
+	if not is_instance_valid(imported_animation_player):
+		return
+	var clip := IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state)
+	if clip.is_empty() or clip == imported_animation_state:
+		return
+	imported_animation_state = clip
+	imported_animation_player.play(clip, 0.18, 1.0)
 
 func _add_detail_box(at: Vector3, dimensions: Vector3, material: Material, part_name: String) -> MeshInstance3D:
 	var detail := MeshInstance3D.new()
@@ -553,6 +586,14 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
+	var imported_state := "idle"
+	if swimming:
+		imported_state = "swim"
+	elif not is_on_floor():
+		imported_state = "jump" if velocity.y > 0.0 else "fall"
+	elif input_vector.length() > 0.1:
+		imported_state = "run" if wants_sprint else "walk"
+	_update_imported_animation(imported_state)
 	if was_grounded and not is_on_floor():
 		landing_bounce = 0.0
 	elif not was_grounded and is_on_floor():
