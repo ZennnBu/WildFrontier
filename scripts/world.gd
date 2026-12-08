@@ -181,24 +181,106 @@ func _add_rock(at: Vector3, dimensions: Vector3) -> void:
 	add_child(rock)
 
 func _add_cabin(at: Vector3) -> void:
-	var cabin := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(5.0, 3.0, 4.0)
-	cabin.mesh = box
-	cabin.position = at + Vector3(0, 1.5, 0)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.36, 0.23, 0.14)
-	cabin.material_override = wood
+	var cabin := Node3D.new()
+	cabin.name = "RangerCabin"
+	cabin.position = at
 	add_child(cabin)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(5.0, 3.0, 4.0)
+	body.mesh = body_mesh
+	body.position.y = 1.5
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.34, 0.20, 0.12)
+	wood.roughness = 0.94
+	body.material_override = wood
+	cabin.add_child(body)
+	var foundation := MeshInstance3D.new()
+	var foundation_mesh := BoxMesh.new()
+	foundation_mesh.size = Vector3(5.35, 0.32, 4.35)
+	foundation.mesh = foundation_mesh
+	foundation.position.y = 0.16
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.27, 0.29, 0.28)
+	foundation.material_override = stone
+	cabin.add_child(foundation)
 	var roof := MeshInstance3D.new()
 	var roof_mesh := PrismMesh.new()
 	roof_mesh.size = Vector3(5.8, 2.0, 4.8)
 	roof.mesh = roof_mesh
-	roof.position = at + Vector3(0, 3.8, 0)
+	roof.position = Vector3(0, 3.8, 0)
 	var roof_material := StandardMaterial3D.new()
-	roof_material.albedo_color = Color(0.20, 0.16, 0.13)
+	roof_material.albedo_color = Color(0.16, 0.13, 0.12)
+	roof_material.roughness = 0.88
 	roof.material_override = roof_material
-	add_child(roof)
+	cabin.add_child(roof)
+	var door := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(0.95, 2.1, 0.12)
+	door.mesh = door_mesh
+	door.position = Vector3(0, 1.15, 2.06)
+	var door_mat := StandardMaterial3D.new()
+	door_mat.albedo_color = Color(0.16, 0.10, 0.07)
+	door.material_override = door_mat
+	cabin.add_child(door)
+	var handle := MeshInstance3D.new()
+	var handle_mesh := SphereMesh.new()
+	handle_mesh.radius = 0.055
+	handle.mesh = handle_mesh
+	handle.position = Vector3(0.32, 1.12, 2.15)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.72, 0.57, 0.30)
+	handle.material_override = metal
+	cabin.add_child(handle)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.12, 0.29, 0.36)
+	glass.metallic = 0.18
+	glass.roughness = 0.22
+	for side in [-1.0, 1.0]:
+		var window := MeshInstance3D.new()
+		var window_mesh := BoxMesh.new()
+		window_mesh.size = Vector3(0.95, 0.78, 0.10)
+		window.mesh = window_mesh
+		window.position = Vector3(side * 1.55, 1.95, 2.06)
+		window.material_override = glass
+		cabin.add_child(window)
+		var sill := MeshInstance3D.new()
+		var sill_mesh := BoxMesh.new()
+		sill_mesh.size = Vector3(1.12, 0.12, 0.22)
+		sill.mesh = sill_mesh
+		sill.position = Vector3(side * 1.55, 1.49, 2.10)
+		sill.material_override = wood
+		cabin.add_child(sill)
+	var porch := MeshInstance3D.new()
+	var porch_mesh := BoxMesh.new()
+	porch_mesh.size = Vector3(3.2, 0.18, 1.45)
+	porch.mesh = porch_mesh
+	porch.position = Vector3(0, 0.38, 2.55)
+	porch.material_override = wood
+	cabin.add_child(porch)
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.09
+		post_mesh.bottom_radius = 0.12
+		post_mesh.height = 2.25
+		post.mesh = post_mesh
+		post.position = Vector3(side * 1.35, 1.48, 3.05)
+		post.material_override = wood
+		cabin.add_child(post)
+	var chimney := MeshInstance3D.new()
+	var chimney_mesh := BoxMesh.new()
+	chimney_mesh.size = Vector3(0.62, 2.1, 0.62)
+	chimney.mesh = chimney_mesh
+	chimney.position = Vector3(1.75, 4.35, -0.8)
+	chimney.material_override = stone
+	cabin.add_child(chimney)
+	var sign := Label3D.new()
+	sign.text = "RANGER CABIN"
+	sign.position = Vector3(0, 3.0, 2.16)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.font_size = 24
+	cabin.add_child(sign)
 
 func _add_lake(at: Vector3) -> void:
 	var water := MeshInstance3D.new()
