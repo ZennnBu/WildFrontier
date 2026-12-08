@@ -18,7 +18,6 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Inventory, food/water/medicine consumption and campfire crafting.
 - Placeable campfires with a light source and a rest interaction.
 - Craftable field shelters (8 wood + 4 stone) that can be placed and used as a rest point.
-- Craftable field shelters that can be placed and used as a rest point.
 - Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
 - Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, horns/antlers/tufts/tails and basic wandering, fleeing and chase states. Population expanded to 20 spawned animals per world session.
 - Frontier Guide with a three-stage gathering, campfire and exploration quest.
@@ -28,7 +27,9 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Swimming movement in the lake area.
 - Four lightweight graphics presets that adjust shadows, fog and ambient lighting.
 - Versioned JSON saves that retain inventory, quest progress and achievements while defaulting newly introduced fields when reading older saves.
-- GitHub Actions workflow for cloud Android APK export.
+- Optional imported forest-prop loader with safe procedural fallback when the external asset pack is absent.
+- Manual GitHub Actions workflow for importing verified Poly Haven CC0 GLTF models and their texture dependencies; asset credits are exposed in the in-game menu.
+- Manual-only GitHub Actions workflow for cloud Android APK export; automatic APK runs are paused while the production asset pack is being assembled.
 
 ## Controls
 
@@ -36,14 +37,18 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 
 **Keyboard:** WASD / arrow keys to move, Space to jump or rise in water, V to switch camera, E to interact and F5 to save. Click to capture the mouse and right-click to release it on desktop.
 
+## Asset import
+
+The repository includes a manual **Import CC0 Forest Assets** workflow. It downloads selected GLTF models and their required texture files from the Poly Haven public API, verifies the published MD5 checksums, writes a manifest, and commits the asset pack. The game loads imported props when the manifest is present and keeps its procedural scenery as a fallback. Imported forest models are credited in the in-game **Credits & Licenses** menu. The model pack must be imported before its contribution to the APK size can be measured.
+
 ## Android APK
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Wild Frontier Android APK**.
-3. Choose **Run workflow**.
+3. Choose **Run workflow** only when an APK milestone is requested.
 4. When the workflow succeeds, open its run and download the **WildFrontier-Android-APK** artifact.
 
-The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device.
+The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device. Automatic APK builds are currently disabled so asset work does not create repeated APK artifacts.
 
 ## Current limitations
 
