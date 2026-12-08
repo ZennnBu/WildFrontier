@@ -21,6 +21,7 @@ var _body_bob := 0.0
 var _ears: Array[MeshInstance3D] = []
 var _head_visual: MeshInstance3D
 var _attack_cooldown := 0.0
+var _attack_animation_timer := 0.0
 var _idle_action_timer := 0.0
 var _grazing := false
 var _skeleton: Skeleton3D
@@ -326,6 +327,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_lod_timer = 0.0
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_attack_animation_timer = maxf(0.0, _attack_animation_timer - delta)
 	_alarm_cooldown = maxf(0.0, _alarm_cooldown - delta)
 	_sense_timer -= delta
 	_alert_timer = maxf(0.0, _alert_timer - delta)
@@ -394,7 +396,9 @@ func _physics_process(delta: float) -> void:
 	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
-	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)
+	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)	
+	var attack_pose := sin((1.0 - _attack_animation_timer / 0.36) * PI) if _attack_animation_timer > 0.0 else 0.0
+	_body_root.rotation.x = lerpf(_body_root.rotation.x, -0.16 * attack_pose, delta * 12.0)
 	if _head_bone_index >= 0:
 		var head_pitch := 0.32 if _grazing else (0.12 if _alert_timer > 0.0 else 0.0)
 		var head_yaw := sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
@@ -415,6 +419,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.65 and _attack_cooldown <= 0.0:
 		_attack_cooldown = 1.35
+		_attack_animation_timer = 0.36
 		if player.has_method("receive_damage"):
 			player.receive_damage(5.0 if species != "bear" else 8.0)
 
