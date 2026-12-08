@@ -238,7 +238,7 @@ func _spawn_resources() -> void:
 	for entry in spots:
 		var resource := StaticBody3D.new()
 		resource.set_script(RESOURCE_SCRIPT)
-		resource.resource_type = entry[1]
+		resource.set("resource_type", entry[1])
 		resource.position = Vector3(entry[0].x, _terrain_height(entry[0].x, entry[0].z), entry[0].z)
 		add_child(resource)
 
@@ -268,11 +268,11 @@ func _spawn_wildlife() -> void:
 	for species_name in species_list:
 		var animal := CharacterBody3D.new()
 		animal.set_script(WILDLIFE_SCRIPT)
-		animal.species = species_name
-		animal.hostile = species_name in ["wolf", "bear", "boar"]
-		animal.move_speed = 1.8 if species_name in ["deer", "rabbit"] else 2.3
+		animal.set("species", species_name)
+		animal.set("hostile", species_name in ["wolf", "bear", "boar"])
+		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit"] else 2.3)
 		animal.position = Vector3(randf_range(-65, 65), 5, randf_range(-65, 65))
-		animal.player = player
+		animal.set("player", player)
 		add_child(animal)
 
 func _spawn_guide() -> void:
@@ -280,7 +280,7 @@ func _spawn_guide() -> void:
 	guide.set_script(NPC_SCRIPT)
 	guide.name = "FrontierGuide"
 	guide.position = Vector3(12, _terrain_height(12, 16) + 0.1, 16)
-	guide.player = player
+	guide.set("player", player)
 	add_child(guide)
 
 func _setup_streamer() -> void:
