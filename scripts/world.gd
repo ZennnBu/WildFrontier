@@ -29,6 +29,9 @@ var frontier_audio: Node
 var _audio_zone := "wilderness"
 var mobile_quality := 0
 var performance_sample_timer := 0.0
+var performance_low_fps_timer := 0.0
+var performance_high_fps_timer := 0.0
+var adaptive_quality_enabled := true
 
 func _ready() -> void:
 	add_to_group("world_manager")
@@ -81,6 +84,29 @@ func _process(delta: float) -> void:
 	if is_instance_valid(world_environment) and world_environment.environment:
 		world_environment.environment.ambient_light_color = Color(0.16, 0.23, 0.42).lerp(Color(0.72, 0.78, 0.86), daylight)
 		world_environment.environment.ambient_light_energy = 0.34 + daylight * 0.42
+	# Adaptive mobile quality keeps the cinematic preset when the device has headroom,
+	# then gently trims expensive effects only after sustained frame-time pressure.
+	if adaptive_quality_enabled:
+		performance_sample_timer += delta
+		if performance_sample_timer >= 2.0:
+			performance_sample_timer = 0.0
+			var measured_fps := Performance.get_monitor(Performance.TIME_FPS)
+			if measured_fps > 0.0 and measured_fps < 27.0:
+				performance_low_fps_timer += 2.0
+				performance_high_fps_timer = 0.0
+			elif measured_fps >= 43.0:
+				performance_high_fps_timer += 2.0
+				performance_low_fps_timer = 0.0
+			else:
+				performance_low_fps_timer = maxf(0.0, performance_low_fps_timer - 1.0)
+				performance_high_fps_timer = maxf(0.0, performance_high_fps_timer - 1.0)
+			if performance_low_fps_timer >= 8.0 and mobile_quality > 1:
+				set_quality(mobile_quality - 1)
+				performance_low_fps_timer = 0.0
+				GameState.notification.emit("Graphics adjusted for smoother gameplay.")
+			elif performance_high_fps_timer >= 16.0 and mobile_quality < 3:
+				set_quality(mobile_quality + 1)
+				performance_high_fps_timer = 0.0
 	weather_timer += delta
 	if weather_timer > 150.0:
 		weather_timer = 0.0
