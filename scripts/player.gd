@@ -113,7 +113,7 @@ func _build_mobile_hud() -> void:
 	_add_button(layer, "SAVE", Vector2(-360, -158), Vector2(-254, -104), func(): GameState.save_game(global_position))
 	_add_button(layer, "LOAD", Vector2(-360, -226), Vector2(-254, -172), load_saved_game)
 	_add_button(layer, "GFX", Vector2(-116, 78), Vector2(-18, 126), cycle_graphics)
-	_add_button(layer, "ATTACK", Vector2(-246, -294), Vector2(-134, -240), attack)
+	_add_button(layer, "PLACE", Vector2(-360, -294), Vector2(-254, -240), place_campfire)
 
 func _add_button(parent: Control, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -167,7 +167,13 @@ func _physics_process(delta: float) -> void:
 		hud_refresh_timer = 0.0
 		_refresh_hud()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
-	if not is_on_floor():
+	var swimming := false
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("is_in_water"):
+			swimming = manager.is_in_water(global_position)
+	if swimming:
+		velocity.y = move_toward(velocity.y, -0.15, delta * 1.4)
+	elif not is_on_floor():
 		velocity.y -= gravity * delta
 	var stick := Vector2.ZERO
 	if is_instance_valid(joystick) and joystick.has_method("get"):
@@ -178,8 +184,8 @@ func _physics_process(delta: float) -> void:
 	).limit_length(1.0)
 	var direction := (transform.basis * Vector3(input_vector.x, 0.0, -input_vector.y)).normalized()
 	var wants_sprint := sprint_requested or Input.is_action_pressed("sprint")
-	var speed := WALK_SPEED
-	if wants_sprint and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
+	var speed := 2.8 if swimming else WALK_SPEED
+	if wants_sprint and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
 		speed = SPRINT_SPEED
 	else:
 		GameState.restore_stamina(0.12)
@@ -190,7 +196,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
-	if (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
+	if swimming and (Input.is_action_just_pressed("jump") or jump_requested):
+		velocity.y = 3.0
+	elif (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 	jump_requested = false
 	sprint_requested = false
@@ -210,6 +218,14 @@ func cycle_graphics() -> void:
 		if manager.has_method("set_quality"):
 			preset_name = manager.set_quality(settings_quality)
 	GameState.notification.emit("Graphics: " + preset_name)
+
+func place_campfire() -> void:
+	var target := global_position - global_transform.basis.z * 2.2
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("place_campfire"):
+			target.y = manager._terrain_height(target.x, target.z)
+			manager.place_campfire(target)
+			return
 
 func interact_nearby() -> void:
 	var nearest: Node = null
