@@ -84,6 +84,8 @@ def pick_texture_maps(files: dict):
     selected = {}
     for map_name in ("Diffuse", "Rough", "Normal"):
         variants = files.get(map_name)
+        if map_name == "Normal" and not isinstance(variants, dict):
+            variants = files.get("Nor_gl") or files.get("nor_gl") or files.get("NormalGL")
         if not isinstance(variants, dict):
             continue
         data = variants.get("1k") or variants.get("2k")
