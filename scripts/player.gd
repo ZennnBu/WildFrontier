@@ -232,6 +232,8 @@ func _build_mobile_hud() -> void:
 	action_menu.add_item("Save Game", 7)
 	action_menu.add_item("Load Game", 8)
 	action_menu.add_item("Graphics Quality", 9)
+	action_menu.add_separator()
+	action_menu.add_item("Credits & Licenses", 10)
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
 
@@ -269,6 +271,7 @@ func _on_action_menu_selected(id: int) -> void:
 		7: GameState.save_game(global_position)
 		8: load_saved_game()
 		9: cycle_graphics()
+		10: GameState.notification.emit("Forest models: Poly Haven (CC0).")
 
 func _update_context_prompt() -> void:
 	if not is_instance_valid(context_button):
