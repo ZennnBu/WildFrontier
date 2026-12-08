@@ -43,4 +43,5 @@ jobs:
             exit 0
           fi
           git commit -m "Import CC0 environment, character and wildlife assets"
+          git pull --rebase origin main
           git push
