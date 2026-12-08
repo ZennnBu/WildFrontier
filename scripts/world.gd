@@ -21,8 +21,14 @@ var player: Node3D
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var weather_timer := 0.0
+var weather_change_interval := 145.0
 var rain_active := false
 var weather_blend := 0.0
+var wind_clock := 0.0
+var wind_strength := 0.22
+var lightning_timer := 0.0
+var lightning_flash := 0.0
+var lightning_light: OmniLight3D
 var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
 var frontier_audio: Node
@@ -43,6 +49,7 @@ func _ready() -> void:
 	frontier_audio.add_to_group("frontier_audio")
 	add_child(frontier_audio)
 	_setup_rain()
+	_setup_lightning()
 	_build_landmarks()
 	_build_frontier_village()
 	_build_ancient_dungeon()
@@ -58,6 +65,19 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
 		rain_particles.global_position = player.global_position + Vector3(0, 12, 0)
+	wind_clock += delta
+	wind_strength = 0.18 + 0.24 * (0.5 + 0.5 * sin(wind_clock * 0.19)) + 0.16 * pow(maxf(0.0, sin(wind_clock * 0.071 + 1.4)), 8.0)
+	if is_instance_valid(rain_particles) and rain_particles.process_material is ParticleProcessMaterial:
+		var rain_material := rain_particles.process_material as ParticleProcessMaterial
+		rain_material.direction = Vector3(sin(wind_clock * 0.13) * wind_strength, -1.0, cos(wind_clock * 0.11) * wind_strength).normalized()
+		rain_material.initial_velocity_min = 13.0 + wind_strength * 7.0
+		rain_material.initial_velocity_max = 18.0 + wind_strength * 8.0
+	if is_instance_valid(lightning_light) and is_instance_valid(player):
+		lightning_light.global_position = player.global_position + Vector3(0, 9, 0)
+		lightning_flash = maxf(0.0, lightning_flash - delta * 4.8)
+		lightning_light.light_energy = lightning_flash * 5.5
+		if lightning_flash <= 0.0:
+			lightning_light.visible = false
 	if is_instance_valid(player):
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-42.0, 28.0)) < 10.0:
 			GameState.discover_location("lake")
@@ -81,7 +101,7 @@ func _process(delta: float) -> void:
 		return
 	var phase := (GameState.world_time - 6.0) / 24.0 * TAU
 	sun.rotation = Vector3(deg_to_rad(-25.0) - sin(phase) * 0.75, deg_to_rad(-35.0), 0.0)
-	sun.light_energy = clampf(0.12 + maxf(0.0, sin(phase)) * 1.28, 0.08, 1.4)
+	sun.light_energy = clampf(0.12 + maxf(0.0, sin(phase)) * 1.28, 0.08, 1.4) * (1.0 + lightning_flash * 2.2)
 	var daylight := clampf(maxf(0.0, sin(phase)) * 1.15, 0.0, 1.0)
 	var golden_hour := 1.0 - smoothstep(0.08, 0.72, absf(sin(phase)))
 	sun.light_color = Color(0.56, 0.68, 1.0).lerp(Color(1.0, 0.72, 0.48), golden_hour * 0.72).lerp(Color(1.0, 0.94, 0.82), daylight * 0.62)
@@ -112,14 +132,25 @@ func _process(delta: float) -> void:
 				set_quality(mobile_quality + 1)
 				performance_high_fps_timer = 0.0
 	weather_timer += delta
-	if weather_timer > 150.0:
+	if weather_timer > weather_change_interval:
 		weather_timer = 0.0
 		rain_active = not rain_active
-		GameState.notification.emit("Rain is moving in." if rain_active else "The clouds are clearing.")
+		weather_change_interval = randf_range(115.0, 205.0) if rain_active else randf_range(95.0, 175.0)
+		lightning_timer = randf_range(12.0, 24.0)
+		GameState.notification.emit("A rain front is approaching." if rain_active else "The rain is easing and the clouds are breaking.")
 		if is_instance_valid(rain_particles):
 			rain_particles.emitting = rain_active
 		if is_instance_valid(frontier_audio) and frontier_audio.has_method("set_rain_active"):
 			frontier_audio.call("set_rain_active", rain_active)
+	if rain_active:
+		lightning_timer -= delta
+		if lightning_timer <= 0.0:
+			lightning_timer = randf_range(18.0, 36.0)
+			lightning_flash = 1.0
+			if is_instance_valid(lightning_light):
+				lightning_light.visible = true
+			if is_instance_valid(frontier_audio) and frontier_audio.has_method("play_thunder"):
+				frontier_audio.call("play_thunder", player.global_position if is_instance_valid(player) else Vector3.ZERO)
 	weather_blend = lerpf(weather_blend, 1.0 if rain_active else 0.0, clampf(delta * 0.075, 0.0, 1.0))
 	if is_instance_valid(world_environment) and world_environment.environment:
 		world_environment.environment.fog_density = lerpf(0.0018, 0.0032, weather_blend)
@@ -1138,6 +1169,16 @@ func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
 	var water_y := _terrain_height(lake_center.x, lake_center.y) + 0.2
 	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2
+
+func _setup_lightning() -> void:
+	lightning_light = OmniLight3D.new()
+	lightning_light.name = "DistantStormFlash"
+	lightning_light.light_color = Color(0.72, 0.84, 1.0)
+	lightning_light.light_energy = 0.0
+	lightning_light.omni_range = 58.0
+	lightning_light.shadow_enabled = false
+	lightning_light.visible = false
+	add_child(lightning_light)
 
 func _setup_rain() -> void:
 	rain_particles = GPUParticles3D.new()
