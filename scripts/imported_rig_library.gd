@@ -106,6 +106,10 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 
 static func _humanoid_bone_role(bone_name: String) -> String:
 	var name := bone_name.to_lower()
+	if "spine" in name or "chest" in name or "hips" in name or "pelvis" in name:
+		return "torso"
+	if "head" in name or "neck" in name:
+		return "head"
 	var side := ""
 	if "left" in name or name.ends_with("_l") or ".l" in name:
 		side = "left"
