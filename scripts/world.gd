@@ -12,6 +12,7 @@ const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
 const SANCTUM_CONTROLLER_SCRIPT = preload("res://scripts/sunken_sanctum_controller.gd")
 const SANCTUM_RUNE_SCRIPT = preload("res://scripts/sanctum_rune.gd")
 const SANCTUM_CACHE_SCRIPT = preload("res://scripts/sanctum_cache.gd")
+const SANCTUM_ECHO_SCRIPT = preload("res://scripts/sanctum_echo_stone.gd")
 const AUDIO_SCRIPT = preload("res://scripts/frontier_audio.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
@@ -625,6 +626,46 @@ func _build_ancient_dungeon() -> void:
 	cache_shape.position.y = 0.7
 	cache.add_child(cache_shape)
 	dungeon.add_child(cache)
+	# Optional echo-stone puzzle: the wall inscription gives the order.
+	var echo_hint := Label3D.new()
+	echo_hint.text = "ECHO ORDER: TIDE  -  MOON  -  STONE  -  SUN"
+	echo_hint.position = Vector3(0.0, 2.5, 19.0)
+	echo_hint.font_size = 20
+	echo_hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	dungeon.add_child(echo_hint)
+	var echo_names := ["MOON", "SUN", "TIDE", "STONE"]
+	for echo_index in range(4):
+		var echo_stone := StaticBody3D.new()
+		echo_stone.name = "EchoStone_" + echo_names[echo_index]
+		echo_stone.set_script(SANCTUM_ECHO_SCRIPT)
+		echo_stone.set("stone_index", echo_index)
+		echo_stone.set("stone_title", echo_names[echo_index])
+		echo_stone.position = Vector3([-3.0, 3.0, -3.0, 3.0][echo_index], 0.0, 22.0 + (2.0 if echo_index >= 2 else 0.0))
+		var echo_mesh := CylinderMesh.new()
+		echo_mesh.top_radius = 0.42
+		echo_mesh.bottom_radius = 0.52
+		echo_mesh.height = 0.72
+		var echo_visual := MeshInstance3D.new()
+		echo_visual.mesh = echo_mesh
+		echo_visual.position.y = 0.36
+		var echo_material := StandardMaterial3D.new()
+		echo_material.albedo_color = [Color(0.35, 0.46, 0.82), Color(0.82, 0.62, 0.24), Color(0.18, 0.72, 0.68), Color(0.62, 0.42, 0.30)][echo_index]
+		echo_material.emission_enabled = true
+		echo_material.emission = echo_material.albedo_color * 0.35
+		echo_visual.material_override = echo_material
+		echo_stone.add_child(echo_visual)
+		var echo_label := Label3D.new()
+		echo_label.text = echo_names[echo_index]
+		echo_label.position.y = 1.05
+		echo_label.font_size = 18
+		echo_stone.add_child(echo_label)
+		var echo_hit := CollisionShape3D.new()
+		var echo_shape := SphereShape3D.new()
+		echo_shape.radius = 0.78
+		echo_hit.shape = echo_shape
+		echo_hit.position.y = 0.55
+		echo_stone.add_child(echo_hit)
+		dungeon.add_child(echo_stone)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0.0, 2.8, 12.0)
 	glow.light_color = Color(0.10, 0.62, 0.92)
