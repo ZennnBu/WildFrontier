@@ -139,6 +139,8 @@ func _show_tab(tab: String) -> void:
 
 func _craft_backpack() -> void:
 	if GameState.craft_backpack_upgrade():
+		if is_instance_valid(_player) and _player.has_method("refresh_backpack_appearance"):
+			_player.call("refresh_backpack_appearance")
 		_show_tab("INVENTORY")
 
 func _add_heading(value: String) -> void:
