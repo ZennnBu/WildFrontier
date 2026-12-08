@@ -440,7 +440,7 @@ func set_quality(level: int) -> void:
 			_apply_quality(chunk)
 
 func _apply_quality(chunk: Node3D) -> void:
-	var factors := [0.32, 0.55, 0.78, 1.0]
+	var factors := [0.22, 0.42, 0.70, 1.0]
 	var factor: float = factors[quality_level]
 	for child in chunk.get_children():
 		if child is MultiMeshInstance3D and child.multimesh:

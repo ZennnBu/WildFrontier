@@ -34,6 +34,16 @@ jobs:
         run: python tools/fetch_polyhaven_assets.py
       - name: Download rigged Quaternius character and animal models
         run: python tools/fetch_quaternius_rigs.py
+      - name: Report imported asset bundle size
+        run: |
+          set -euo pipefail
+          du -sh assets
+          python - <<'PY'
+          from pathlib import Path
+          total = sum(p.stat().st_size for p in Path("assets").rglob("*") if p.is_file())
+          print(f"Tracked asset candidate size: {total / 1048576:.2f} MiB")
+          print("100 MiB milestone:", "REACHED" if total >= 100 * 1024 * 1024 else "NOT YET REACHED")
+          PY
       - name: Commit imported assets
         run: |
           set -euo pipefail

@@ -4,6 +4,7 @@ var _ambience: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _footstep_streams: Dictionary = {}
 var _wildlife_streams: Dictionary = {}
+var _zone := "wilderness"
 
 func _ready() -> void:
 	add_to_group("frontier_audio")
@@ -148,3 +149,23 @@ func set_rain_active(active: bool) -> void:
 		_rain.play()
 	elif not active and _rain.playing:
 		_rain.stop()
+
+func set_environment_zone(zone: String) -> void:
+	if zone == _zone:
+		return
+	_zone = zone
+	if not is_instance_valid(_ambience):
+		return
+	match zone:
+		"cave":
+			_ambience.volume_db = -34.0
+			if is_instance_valid(_rain):
+				_rain.volume_db = -35.0
+		"village":
+			_ambience.volume_db = -24.0
+			if is_instance_valid(_rain):
+				_rain.volume_db = -29.0
+		_:
+			_ambience.volume_db = -30.0 if is_instance_valid(_rain) and _rain.playing else -27.0
+			if is_instance_valid(_rain):
+				_rain.volume_db = -31.0
