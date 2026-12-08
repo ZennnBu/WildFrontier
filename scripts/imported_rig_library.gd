@@ -20,8 +20,10 @@ static func _load_manifest() -> void:
 
 static func instantiate_character() -> Node3D:
 	_load_manifest()
-	var entry = _manifest.get("character", {})
-	return _instantiate_entry(entry)
+	var model := _instantiate_entry(_manifest.get("character", {}))
+	if model != null and find_animation_player(model) == null:
+		create_humanoid_locomotion_player(model)
+	return model
 
 static func instantiate_animal(species: String) -> Node3D:
 	_load_manifest()
@@ -54,6 +56,83 @@ static func find_animation_player(root: Node) -> AnimationPlayer:
 		if found != null:
 			return found
 	return null
+
+static func _find_skeleton(root: Node) -> Skeleton3D:
+	if root is Skeleton3D:
+		return root
+	for child in root.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
+	var skeleton := _find_skeleton(root)
+	if skeleton == null:
+		return null
+	var player := AnimationPlayer.new()
+	player.name = "WildFrontierLocomotion"
+	player.root_node = NodePath("..")
+	root.add_child(player)
+	var library := AnimationLibrary.new()
+	var states := ["idle", "walk", "run", "jump", "swim"]
+	for state in states:
+		var animation := Animation.new()
+		animation.resource_name = state
+		animation.length = 1.0
+		animation.loop_mode = Animation.LOOP_NONE if state == "jump" else Animation.LOOP_LINEAR
+		for bone_index in range(skeleton.get_bone_count()):
+			var bone_name := skeleton.get_bone_name(bone_index)
+			var role := _humanoid_bone_role(bone_name)
+			if role.is_empty():
+				continue
+			var track := animation.add_track(Animation.TYPE_ROTATION_3D)
+			var skeleton_path := str(root.get_path_to(skeleton))
+			animation.track_set_path(track, NodePath(skeleton_path + ":" + bone_name))
+			var amplitude := _humanoid_pose_angle(state, role)
+			for key_index in range(5):
+				var phase := float(key_index) / 4.0
+				var angle := 0.0
+				if state in ["walk", "run", "swim"]:
+					angle = amplitude * sin(phase * TAU + (PI if role.begins_with("right") else 0.0))
+				elif state == "jump":
+					angle = amplitude * (0.35 if key_index == 0 or key_index == 4 else 1.0)
+				elif state == "idle":
+					angle = amplitude * sin(phase * TAU)
+				animation.track_insert_key(track, phase, Quaternion(Vector3.RIGHT, angle))
+		library.add_animation(state, animation)
+	player.add_animation_library("", library)
+	return player
+
+static func _humanoid_bone_role(bone_name: String) -> String:
+	var name := bone_name.to_lower()
+	var side := ""
+	if "left" in name or name.ends_with("_l") or ".l" in name:
+		side = "left"
+	elif "right" in name or name.ends_with("_r") or ".r" in name:
+		side = "right"
+	else:
+		return ""
+	if "arm" in name or "hand" in name or "shoulder" in name:
+		return side + "_arm"
+	if "leg" in name or "thigh" in name or "calf" in name or "foot" in name:
+		return side + "_leg"
+	return ""
+
+static func _humanoid_pose_angle(state: String, role: String) -> float:
+	var arm := role.ends_with("_arm")
+	match state:
+		"walk":
+			return 0.52 if arm else 0.58
+		"run":
+			return 0.82 if arm else 0.92
+		"jump":
+			return -0.72 if arm else 0.38
+		"swim":
+			return 0.95 if arm else 0.42
+		"idle":
+			return 0.025
+	return 0.0
 
 static func choose_clip(player: AnimationPlayer, state: String) -> String:
 	if player == null:
