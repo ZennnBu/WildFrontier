@@ -29,6 +29,7 @@ var wind_strength := 0.22
 var lightning_timer := 0.0
 var lightning_flash := 0.0
 var lightning_light: OmniLight3D
+var lake_water_material: ShaderMaterial
 var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
 var frontier_audio: Node
@@ -154,6 +155,10 @@ func _process(delta: float) -> void:
 	weather_blend = lerpf(weather_blend, 1.0 if rain_active else 0.0, clampf(delta * 0.075, 0.0, 1.0))
 	if is_instance_valid(terrain_streamer) and terrain_streamer.has_method("set_weather_wetness"):
 		terrain_streamer.call("set_weather_wetness", weather_blend)
+	if is_instance_valid(lake_water_material):
+		lake_water_material.set_shader_parameter("wave_strength", 0.035 + weather_blend * 0.018)
+		lake_water_material.set_shader_parameter("wave_speed", 0.85 + weather_blend * 0.22)
+		lake_water_material.set_shader_parameter("foam_strength", 0.22 + weather_blend * 0.24)
 	if is_instance_valid(world_environment) and world_environment.environment:
 		world_environment.environment.fog_density = lerpf(0.0018, 0.0032, weather_blend)
 		world_environment.environment.fog_height_density = lerpf(0.035, 0.048, weather_blend)
@@ -960,6 +965,7 @@ func _add_lake(at: Vector3) -> void:
 	water.position = at + Vector3(0, 0.2, 0)
 	var water_material := ShaderMaterial.new()
 	water_material.shader = preload("res://shaders/water_surface.gdshader")
+	lake_water_material = water_material
 	water_material.set_shader_parameter("wave_strength", 0.035)
 	water_material.set_shader_parameter("wave_speed", 0.85)
 	water.material_override = water_material
@@ -1147,6 +1153,8 @@ func _setup_streamer() -> void:
 	_restore_saved_structures()
 
 func surface_audio_at(pos: Vector3) -> String:
+	if is_in_water(pos):
+		return "water"
 	if absf(pos.x + 132.0) < 38.0 and absf(pos.z - 18.0) < 34.0:
 		return "wood"
 	if absf(pos.x - 132.0) < 20.0 and absf(pos.z + 78.0) < 42.0:
