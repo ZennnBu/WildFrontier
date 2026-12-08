@@ -545,6 +545,8 @@ func _build_frontier_village() -> void:
 	]
 	var resident_names := ["Mara • Herbalist", "Tomas • Carpenter", "Edda • Trader"]
 	var resident_roles := ["herbalist", "carpenter", "trader"]
+	var resident_homes := [Vector3(-11, 0, -9), Vector3(-10, 0, 10), Vector3(10, 0, -10)]
+	var resident_workspots := [Vector3(-3, 0, -2), Vector3(3, 0, 2), Vector3(0, 0, 1)]
 	for resident_index in range(resident_routes.size()):
 		var resident := CharacterBody3D.new()
 		resident.set_script(VILLAGER_SCRIPT)
@@ -552,6 +554,13 @@ func _build_frontier_village() -> void:
 		resident.set("route", resident_routes[resident_index])
 		resident.set("display_name", resident_names[resident_index])
 		resident.set("role", resident_roles[resident_index])
+		var home: Vector3 = resident_homes[resident_index]
+		var work: Vector3 = resident_workspots[resident_index]
+		var morning_route: Array = [home, home + Vector3(1.5, 0, 1.0), work, work + Vector3(1.2, 0, 0.8)]
+		var work_route: Array = [work, work + Vector3(2.0, 0, 0.5), work + Vector3(1.0, 0, 2.0), work + Vector3(-1.0, 0, 1.0)]
+		var evening_route: Array = [work, Vector3(0, 0, 0), home + Vector3(0, 0, 1.5), home]
+		var night_route: Array = [home, home + Vector3(0.8, 0, 0.4)]
+		resident.set("daily_routes", {"morning": morning_route, "work": work_route, "evening": evening_route, "night": night_route})
 		var start_point: Vector3 = resident_routes[resident_index][0]
 		resident.position = Vector3(start_point.x, _terrain_height(-132.0 + start_point.x, 18.0 + start_point.z), start_point.z)
 		resident.set("walk_speed", 0.82 + float(resident_index) * 0.12)
