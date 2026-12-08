@@ -19,7 +19,8 @@ var hud_label: Label
 var notice_label: Label
 var visual_root: Node3D
 var attack_cooldown := 0.0
-var settings_quality := 1
+var settings_quality := 0
+var hud_refresh_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -161,6 +162,10 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
 
 func _physics_process(delta: float) -> void:
+	hud_refresh_timer += delta
+	if hud_refresh_timer >= 0.25:
+		hud_refresh_timer = 0.0
+		_refresh_hud()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
