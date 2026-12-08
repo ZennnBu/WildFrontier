@@ -15,9 +15,10 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Survival values: health, hunger, thirst and stamina.
 - Collectable wood, stone, berries and herbs.
 - Inventory, food/water/medicine consumption and campfire crafting.
-- Placeable campfires with a light source and a rest interaction.\n- Craftable field shelters that can be placed and used as a rest point.\n- Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
+- Placeable campfires with a light source and a rest interaction.
+- Craftable field shelters (8 wood + 4 stone) that can be placed and used as a rest point.\n- Craftable field shelters that can be placed and used as a rest point.\n- Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
 - Wildlife prototypes: deer, rabbits, boars, wolves and bears with basic wandering, fleeing and chase states.
-- Frontier Guide with a three-stage gathering, shelter and exploration quest.\n- Discoverable lake and cave locations with saved exploration progress.
+- Frontier Guide with a three-stage gathering, campfire and exploration quest.\n- Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
 - Swimming movement in the lake area.
