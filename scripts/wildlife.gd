@@ -402,7 +402,16 @@ func _physics_process(delta: float) -> void:
 	elif global_position.distance_to(destination) > 1.2:
 		direction = (destination - global_position).normalized()
 	if direction.length() > 0.05:
-		var night_speed := 1.18 if GameState.world_time < 6.0 or GameState.world_time > 19.0 else 1.0
+		var hour := fposmod(float(GameState.world_time), 24.0)
+		var night_speed := 1.0
+		if species in ["wolf", "fox", "lynx", "rabbit", "bear"]:
+			night_speed = 1.16 if hour < 6.0 or hour > 19.0 else 0.94
+		elif species in ["deer", "elk", "moose", "mountain_goat"]:
+			var dawn_activity := 1.0 - smoothstep(5.0, 9.0, hour)
+			var dusk_activity := smoothstep(16.0, 20.0, hour)
+			night_speed = 0.92 + maxf(dawn_activity, dusk_activity) * 0.24
+		elif species in ["cow", "horse", "donkey", "alpaca", "bison"]:
+			night_speed = 0.86 if hour < 5.0 or hour > 21.0 else 1.0
 		var behaviour_speed := 1.45 if behaviour != Behaviour.WANDER else 1.0
 		velocity.x = direction.x * move_speed * behaviour_speed * night_speed
 		velocity.z = direction.z * move_speed * behaviour_speed * night_speed
@@ -424,7 +433,15 @@ func _physics_process(delta: float) -> void:
 	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing or _is_drinking else "idle")))
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
-		_grazing = randf() < (0.72 if species in ["cow", "horse", "donkey", "alpaca", "bison"] else 0.52) and species not in ["wolf", "fox", "lynx", "bear"]
+		var hour := fposmod(float(GameState.world_time), 24.0)
+		var grazing_chance := 0.52
+		if species in ["cow", "horse", "donkey", "alpaca", "bison"]:
+			grazing_chance = 0.78 if hour >= 5.0 and hour <= 20.0 else 0.30
+		elif species in ["deer", "elk", "moose", "mountain_goat"]:
+			grazing_chance = 0.76 if (hour < 9.0 or hour > 16.0) else 0.38
+		elif species == "rabbit":
+			grazing_chance = 0.66 if hour < 7.0 or hour > 18.0 else 0.42
+		_grazing = randf() < grazing_chance and species not in ["wolf", "fox", "lynx", "bear"]
 	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
