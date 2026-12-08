@@ -1,0 +1,101 @@
+extends CharacterBody3D
+class_name FrontierVillager
+
+var route: Array[Vector3] = []
+var route_index := 0
+var walk_speed := 1.05
+var pause_timer := 0.0
+var walk_clock := 0.0
+var body_mesh: MeshInstance3D
+var head_mesh: MeshInstance3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var _world: Node
+
+func _material(color: Color, roughness := 0.9) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_value: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.scale = scale_value
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
+func _ready() -> void:
+	_world = get_tree().get_first_node_in_group("world_manager")
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(55.0)
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.27
+	capsule.height = 1.65
+	collision.shape = capsule
+	collision.position.y = 0.82
+	add_child(collision)
+	_build_villager()
+	if route.size() > 1:
+		route_index = 1
+
+func _build_villager() -> void:
+	var skin := _material(Color(0.62, 0.42, 0.29))
+	var tunic := _material(Color(0.34, 0.24, 0.17))
+	var trousers := _material(Color(0.16, 0.20, 0.21))
+	var leather := _material(Color(0.19, 0.12, 0.075))
+	var hair := _material(Color(0.12, 0.085, 0.055))
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	body_mesh = _part(self, sphere, Vector3(0, 1.02, 0), Vector3(0.48, 0.72, 0.31), tunic)
+	head_mesh = _part(self, sphere, Vector3(0, 1.68, -0.015), Vector3(0.29, 0.32, 0.28), skin)
+	_part(self, sphere, Vector3(0, 1.84, 0.01), Vector3(0.30, 0.15, 0.29), hair)
+	left_arm = _part(self, sphere, Vector3(-0.29, 1.05, 0), Vector3(0.16, 0.56, 0.17), tunic)
+	right_arm = _part(self, sphere, Vector3(0.29, 1.05, 0), Vector3(0.16, 0.56, 0.17), tunic)
+	left_leg = _part(self, sphere, Vector3(-0.13, 0.43, 0), Vector3(0.15, 0.54, 0.17), trousers)
+	right_leg = _part(self, sphere, Vector3(0.13, 0.43, 0), Vector3(0.15, 0.54, 0.17), trousers)
+	_part(self, sphere, Vector3(-0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
+	_part(self, sphere, Vector3(0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
+
+func _process(delta: float) -> void:
+	walk_clock += delta
+	if pause_timer > 0.0:
+		pause_timer = maxf(0.0, pause_timer - delta)
+		velocity.x = move_toward(velocity.x, 0.0, delta * 3.0)
+		velocity.z = move_toward(velocity.z, 0.0, delta * 3.0)
+		_animate_walk(0.0)
+		return
+	if route.size() < 2:
+		return
+	var target_local := route[route_index]
+	var target_global := get_parent().to_global(target_local)
+	var flat_target := Vector3(target_global.x, global_position.y, target_global.z)
+	var offset := flat_target - global_position
+	if offset.length() < 0.75:
+		route_index = (route_index + 1) % route.size()
+		pause_timer = randf_range(1.2, 3.4)
+		return
+	var direction := offset.normalized()
+	velocity.x = direction.x * walk_speed
+	velocity.z = direction.z * walk_speed
+	rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), clampf(delta * 5.0, 0.0, 1.0))
+	if is_instance_valid(_world) and _world.has_method("_terrain_height"):
+		var ground_y := float(_world.call("_terrain_height", global_position.x, global_position.z))
+		global_position.y = lerpf(global_position.y, ground_y, clampf(delta * 8.0, 0.0, 1.0))
+	move_and_slide()
+	_animate_walk(1.0)
+
+func _animate_walk(amount: float) -> void:
+	var swing := sin(walk_clock * 7.0) * 0.48 * amount
+	left_arm.rotation.x = swing
+	right_arm.rotation.x = -swing
+	left_leg.rotation.x = -swing * 0.82
+	right_leg.rotation.x = swing * 0.82
+	body_mesh.position.y = 1.02 + absf(swing) * 0.045
+	head_mesh.rotation.z = sin(walk_clock * 1.4) * 0.025
