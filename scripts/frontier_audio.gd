@@ -100,10 +100,32 @@ func _play_at(stream: AudioStream, at: Vector3, volume_db: float, pitch: float) 
 	one_shot.finished.connect(one_shot.queue_free)
 	one_shot.play()
 
-func play_footstep(at: Vector3, sprinting: bool = false) -> void:
-	var key := "run" if sprinting else "walk"
+func play_footstep(at: Vector3, sprinting: bool = false, surface: String = "grass") -> void:
+	var key := surface + ("_run" if sprinting else "_walk")
 	if not _footstep_streams.has(key):
-		_footstep_streams[key] = _make_one_shot(92.0 if sprinting else 76.0, 0.13, 0.72, 501 if sprinting else 302)
+		var base_frequency := 76.0
+		var noise_mix := 0.72
+		match surface:
+			"wood":
+				base_frequency = 118.0
+				noise_mix = 0.38
+			"sand":
+				base_frequency = 58.0
+				noise_mix = 0.92
+			"snow":
+				base_frequency = 64.0
+				noise_mix = 0.88
+			"stone":
+				base_frequency = 150.0
+				noise_mix = 0.30
+			"leaves":
+				base_frequency = 82.0
+				noise_mix = 0.96
+			"mud":
+				base_frequency = 54.0
+				noise_mix = 0.82
+		var run_factor := 1.28 if sprinting else 1.0
+		_footstep_streams[key] = _make_one_shot(base_frequency * run_factor, 0.13, noise_mix, abs(hash(key)) + 302)
 	_play_at(_footstep_streams[key], at, -13.0 if sprinting else -16.0, randf_range(0.92, 1.08))
 
 func play_wildlife_call(at: Vector3, species: String) -> void:
