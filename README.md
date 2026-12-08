@@ -74,3 +74,14 @@ The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SD
 ## Current limitations
 
 This is an evolving prototype, not a finished commercial-scale open-world game. The five biome regions currently use procedural terrain and shader palettes; they still need biome-exclusive vegetation, wildlife, climate hazards, resources and handcrafted traversal. Pinewatch and the Sunken Sanctum are currently visual landmark prototypes: fully enterable interiors, villagers with schedules/dialogue, dungeon puzzles, enemies, loot and boss progression still need implementation. Character and animal visuals are still procedural models rather than imported production rigs; the current animation pass is procedural rather than a full skeletal animation system. Authored high-detail rigs, deeper quests, boss encounters, a modular building-placement system, device-specific performance profiling and actual phone testing still need dedicated work. The latest shader and animation changes have not been build-tested or visually verified in Godot. The expanded Poly Haven asset workflow has not yet been run, so those imported models are not in the repository yet and have not increased the APK size.
+
+
+## Mobile controls and character polish
+- Added circular HIT, EQUIP, and USE action controls with a gold-trimmed survival-game style.
+- HIT performs a short-range wildlife strike; EQUIP toggles a visible trail hatchet; USE prioritizes healing, hydration, food, then nearby interaction.
+- Reworked the virtual joystick to track active screen touches in viewport-to-control coordinates.
+- Restored grass clumps close to the starting area and assigned an explicit MultiMesh visibility AABB to the grass batch.
+- Improved the explorer's face, harness, backpack fittings, utility pouches, and equipment presentation.
+- Added animal idle head/ear motion and extra species-specific silhouette details, plus a subtle guide idle animation and collectible resource glows.
+
+These are procedural Godot models and code changes. The updated game has not yet been run on-device or build-tested; the movement and grass fixes still need visual confirmation in the next permitted build.
