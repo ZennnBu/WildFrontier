@@ -1,0 +1,97 @@
+{
+  "provider": "Quaternius",
+  "license": "CC0-1.0",
+  "character": {
+    "title": "Superhero_Male_FullBody",
+    "scene": "res://assets/imported_models/character/explorer/Explorer.gltf",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "jump",
+      "swim"
+    ],
+    "rigged": true,
+    "license": "CC0-1.0",
+    "source": "https://quaternius.com/packs/universalbasecharacters.html"
+  },
+  "animals": {
+    "deer": {
+      "title": "Deer",
+      "scene": "res://assets/imported_models/animals/deer/Deer.glb",
+      "clips": [
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "fox": {
+      "title": "Fox",
+      "scene": "res://assets/imported_models/animals/fox/Fox.glb",
+      "clips": [
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "wolf": {
+      "title": "Wolf",
+      "scene": "res://assets/imported_models/animals/wolf/Wolf.glb",
+      "clips": [
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "elk": {
+      "title": "Stag",
+      "scene": "res://assets/imported_models/animals/elk/Stag.glb",
+      "clips": [
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    }
+  },
+  "credits": "Quaternius 3D models, CC0 1.0"
+}

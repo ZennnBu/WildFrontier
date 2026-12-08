@@ -1,0 +1,121 @@
+{
+  "provider": "Poly Haven",
+  "license": "CC0",
+  "assets": {
+    "tree_stump_01": {
+      "name": "Tree Stump 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/tree_stump_01/tree_stump_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/tree_stump_01"
+    },
+    "pine_roots": {
+      "name": "Pine Roots",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/pine_roots/pine_roots_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/pine_roots"
+    },
+    "fern_02": {
+      "name": "Fern 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/fern_02/fern_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/fern_02"
+    },
+    "grass_medium_01": {
+      "name": "Grass Medium 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/grass_medium_01/grass_medium_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "Modeling"
+      },
+      "source": "https://polyhaven.com/a/grass_medium_01"
+    },
+    "shrub_01": {
+      "name": "Shrub 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/shrub_01/shrub_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "source": "https://polyhaven.com/a/shrub_01"
+    },
+    "flower_gazania": {
+      "name": "Flower Gazania",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/flower_gazania/flower_gazania_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "modeling",
+        "Jenelle van Heerden": "Photography"
+      },
+      "source": "https://polyhaven.com/a/flower_gazania"
+    }
+  },
+  "textures": {
+    "bark_willow": {
+      "name": "bark_willow",
+      "biome": "forest",
+      "license": "CC0",
+      "maps": {
+        "Diffuse": "res://assets/polyhaven/textures/bark_willow/diffuse.jpg",
+        "Rough": "res://assets/polyhaven/textures/bark_willow/rough.jpg"
+      },
+      "source": "https://polyhaven.com/a/bark_willow"
+    },
+    "coast_sand_04": {
+      "name": "coast_sand_04",
+      "biome": "desert",
+      "license": "CC0",
+      "maps": {
+        "Diffuse": "res://assets/polyhaven/textures/coast_sand_04/diffuse.jpg",
+        "Rough": "res://assets/polyhaven/textures/coast_sand_04/rough.jpg"
+      },
+      "source": "https://polyhaven.com/a/coast_sand_04"
+    },
+    "snow_02": {
+      "name": "snow_02",
+      "biome": "snow",
+      "license": "CC0",
+      "maps": {
+        "Diffuse": "res://assets/polyhaven/textures/snow_02/diffuse.jpg",
+        "Rough": "res://assets/polyhaven/textures/snow_02/rough.jpg"
+      },
+      "source": "https://polyhaven.com/a/snow_02"
+    },
+    "forest_leaves_02": {
+      "name": "forest_leaves_02",
+      "biome": "autumn",
+      "license": "CC0",
+      "maps": {
+        "Diffuse": "res://assets/polyhaven/textures/forest_leaves_02/diffuse.jpg",
+        "Rough": "res://assets/polyhaven/textures/forest_leaves_02/rough.jpg"
+      },
+      "source": "https://polyhaven.com/a/forest_leaves_02"
+    },
+    "aerial_ground_rock": {
+      "name": "aerial_ground_rock",
+      "biome": "swamp",
+      "license": "CC0",
+      "maps": {
+        "Diffuse": "res://assets/polyhaven/textures/aerial_ground_rock/diffuse.jpg",
+        "Rough": "res://assets/polyhaven/textures/aerial_ground_rock/rough.jpg"
+      },
+      "source": "https://polyhaven.com/a/aerial_ground_rock"
+    }
+  }
+}
