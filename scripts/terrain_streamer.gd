@@ -231,7 +231,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 83492791 + key.y * 297121507) + 9187
 	var blade := QuadMesh.new()
-	blade.size = Vector2(0.16, 0.48)
+	blade.size = Vector2(0.20, 0.62)
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	for i in range(GRASS_CLUMPS_PER_CHUNK):
@@ -241,7 +241,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		var wz := chunk.position.z + pz
 		if Vector2(wx, wz).length() < 1.8:
 			continue
-		var base := Vector3(px, _height(wx, wz) + 0.17, pz)
+		var base := Vector3(px, _height(wx, wz) + 0.24, pz)
 		for blade_index in range(2):
 			var yaw := rng.randf_range(0.0, TAU)
 			var scale_factor := rng.randf_range(0.65, 1.35)
@@ -262,8 +262,8 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	grass.multimesh = multi
 	var grass_material := ShaderMaterial.new()
 	grass_material.shader = GRASS_WIND_SHADER
-	grass_material.set_shader_parameter("wind_strength", 0.12)
-	grass_material.set_shader_parameter("wind_speed", 1.35)
+	grass_material.set_shader_parameter("wind_strength", 0.16)
+	grass_material.set_shader_parameter("wind_speed", 1.12)
 	grass.material_override = grass_material
 	chunk.add_child(grass)
 
