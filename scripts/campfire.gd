@@ -42,6 +42,9 @@ func _ready() -> void:
 	sign.font_size = 22
 	add_child(sign)
 
+func get_interaction_prompt() -> String:
+	return "REST  •  CAMPFIRE"
+
 func interact() -> void:
 	GameState.health = minf(100.0, GameState.health + 12.0)
 	GameState.stamina = 100.0
