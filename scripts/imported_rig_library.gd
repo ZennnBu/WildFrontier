@@ -99,6 +99,10 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 					angle = amplitude * (0.35 if key_index == 0 or key_index == 4 else 1.0)
 				elif state == "idle":
 					angle = amplitude * sin(phase * TAU)
+				else:
+					var action_curve := [0.0, 0.72, 1.0, 0.62, 0.0]
+					var action_weight: float = action_curve[key_index]
+					angle = amplitude * action_weight
 				animation.track_insert_key(track, phase, Quaternion(Vector3.RIGHT, angle))
 		library.add_animation(state, animation)
 	player.add_animation_library("", library)
@@ -130,21 +134,27 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 			"run": return 0.09
 			"jump": return -0.08
 			"swim": return 0.12
+			"attack": return -0.20
+			"interact": return 0.09
+			"land": return 0.18
 			_: return 0.015
 	if role == "head":
 		return 0.018 if state == "idle" else 0.035
 	var arm := role.ends_with("_arm")
 	match state:
-		"walk":
-			return 0.52 if arm else 0.58
-		"run":
-			return 0.82 if arm else 0.92
-		"jump":
-			return -0.72 if arm else 0.38
-		"swim":
-			return 0.95 if arm else 0.42
-		"idle":
-			return 0.025
+		"walk": return 0.52 if arm else 0.58
+		"run": return 0.82 if arm else 0.92
+		"jump": return -0.72 if arm else 0.38
+		"swim": return 0.95 if arm else 0.42
+		"attack":
+			if role == "right_arm": return -1.28
+			if role == "left_arm": return 0.22
+			return -0.12
+		"equip": return -0.62 if arm else -0.06
+		"use": return -0.78 if role == "right_arm" else (0.12 if role == "left_arm" else -0.04)
+		"interact": return -0.72 if role == "right_arm" else (0.08 if role == "torso" else 0.0)
+		"land": return -0.24 if role.ends_with("_leg") else 0.10
+		"idle": return 0.025
 	return 0.0
 
 static func choose_clip(player: AnimationPlayer, state: String) -> String:
@@ -158,6 +168,10 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 		"swim": ["swim"],
 		"fall": ["fall", "jump", "land"],
 		"land": ["land"],
+		"attack": ["attack", "hit", "strike", "punch"],
+		"equip": ["equip", "draw", "ready"],
+		"use": ["use", "drink", "consume"],
+		"interact": ["interact", "gather", "pick"],
 		"sit": ["sit"],
 		"crouch": ["crouch", "crawl"]
 	}
