@@ -1049,7 +1049,7 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.set_script(PLAYER_SCRIPT)
 	player.name = "Player"
-	player.position = Vector3(0, 5, 0)
+	player.position = Vector3(0, _terrain_height(0.0, 0.0) + 0.12, 0)
 	add_child(player)
 
 func _spawn_wildlife() -> void:
