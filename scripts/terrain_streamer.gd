@@ -7,6 +7,9 @@ const TREES_PER_CHUNK := 58
 const GRASS_CLUMPS_PER_CHUNK := 700
 const SHRUBS_PER_CHUNK := 72
 const FLOWER_PATCHES_PER_CHUNK := 54
+const ROCKS_PER_CHUNK := 34
+const FALLEN_LOGS_PER_CHUNK := 10
+const MUSHROOM_CLUSTERS_PER_CHUNK := 18
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 
@@ -88,6 +91,7 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	_add_trees(chunk, key)
 	_add_grass(chunk, key)
 	_add_undergrowth(chunk, key)
+	_add_forest_floor_details(chunk, key)
 	_apply_quality(chunk)
 	return chunk
 
@@ -248,6 +252,118 @@ func _add_undergrowth(chunk: Node3D, key: Vector2i) -> void:
 	flower_material.roughness = 0.72
 	flowers.material_override = flower_material
 	chunk.add_child(flowers)
+
+
+func _add_forest_floor_details(chunk: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(key.x * 92837111 + key.y * 689287499) + 44119
+
+	# Irregular mossy stones, rendered as one batched mesh.
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.5
+	rock_mesh.height = 1.0
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.use_colors = true
+	rocks.mesh = rock_mesh
+	rocks.instance_count = ROCKS_PER_CHUNK
+	for i in range(ROCKS_PER_CHUNK):
+		var px := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		var sx := rng.randf_range(0.22, 0.85)
+		var sy := rng.randf_range(0.18, 0.58)
+		var sz := rng.randf_range(0.24, 0.78)
+		var at := Vector3(px, _height(wx, wz) + sy * 0.32, pz)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sx, sy, sz))
+		rocks.set_instance_transform(i, Transform3D(basis, at))
+		var shade := rng.randf_range(0.25, 0.48)
+		rocks.set_instance_color(i, Color(shade * 0.88, shade, shade * 0.91))
+	var rock_node := MultiMeshInstance3D.new()
+	rock_node.name = "MossyFieldStones"
+	rock_node.multimesh = rocks
+	var rock_material := StandardMaterial3D.new()
+	rock_material.vertex_color_use_as_albedo = true
+	rock_material.roughness = 1.0
+	rock_node.material_override = rock_material
+	chunk.add_child(rock_node)
+
+	# Fallen timber with tapered-looking ends and varied lengths.
+	var log_mesh := CylinderMesh.new()
+	log_mesh.top_radius = 0.19
+	log_mesh.bottom_radius = 0.25
+	log_mesh.height = 1.0
+	var logs := MultiMesh.new()
+	logs.transform_format = MultiMesh.TRANSFORM_3D
+	logs.mesh = log_mesh
+	logs.instance_count = FALLEN_LOGS_PER_CHUNK
+	for i in range(FALLEN_LOGS_PER_CHUNK):
+		var px := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
+		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		var length := rng.randf_range(1.5, 3.8)
+		var yaw := rng.randf_range(0.0, TAU)
+		var axis := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, PI * 0.5)
+		var basis := axis.scaled(Vector3(1.0, length, 1.0))
+		var at := Vector3(px, _height(wx, wz) + 0.22, pz)
+		logs.set_instance_transform(i, Transform3D(basis, at))
+	var log_node := MultiMeshInstance3D.new()
+	log_node.name = "FallenForestTimber"
+	log_node.multimesh = logs
+	var log_material := StandardMaterial3D.new()
+	log_material.albedo_color = Color(0.24, 0.13, 0.075)
+	log_material.roughness = 0.98
+	log_node.material_override = log_material
+	chunk.add_child(log_node)
+
+	# Small mushroom groups add readable ground-level detail.
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.035
+	stem_mesh.bottom_radius = 0.05
+	stem_mesh.height = 0.18
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.12
+	cap_mesh.height = 0.11
+	var stems := MultiMesh.new()
+	stems.transform_format = MultiMesh.TRANSFORM_3D
+	stems.mesh = stem_mesh
+	var caps := MultiMesh.new()
+	caps.transform_format = MultiMesh.TRANSFORM_3D
+	caps.use_colors = true
+	caps.mesh = cap_mesh
+	var mushroom_count := MUSHROOM_CLUSTERS_PER_CHUNK * 3
+	stems.instance_count = mushroom_count
+	caps.instance_count = mushroom_count
+	for i in range(mushroom_count):
+		var px := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		var scale_factor := rng.randf_range(0.65, 1.25)
+		var ground_y := _height(wx, wz)
+		var at := Vector3(px, ground_y + 0.09 * scale_factor, pz)
+		stems.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale_factor), at))
+		var cap_at := at + Vector3(0.0, 0.12 * scale_factor, 0.0)
+		caps.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale_factor), cap_at))
+		var cap_color := Color(0.62, 0.24, 0.16) if rng.randf() > 0.42 else Color(0.72, 0.63, 0.43)
+		caps.set_instance_color(i, cap_color)
+	var mushroom_stems := MultiMeshInstance3D.new()
+	mushroom_stems.name = "MushroomStems"
+	mushroom_stems.multimesh = stems
+	var stem_material := StandardMaterial3D.new()
+	stem_material.albedo_color = Color(0.78, 0.72, 0.58)
+	mushroom_stems.material_override = stem_material
+	chunk.add_child(mushroom_stems)
+	var mushroom_caps := MultiMeshInstance3D.new()
+	mushroom_caps.name = "MushroomCaps"
+	mushroom_caps.multimesh = caps
+	var cap_material := StandardMaterial3D.new()
+	cap_material.vertex_color_use_as_albedo = true
+	cap_material.roughness = 0.78
+	mushroom_caps.material_override = cap_material
+	chunk.add_child(mushroom_caps)
 
 func set_quality(level: int) -> void:
 	quality_level = clampi(level, 0, 3)
