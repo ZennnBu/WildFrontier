@@ -1,31 +1,50 @@
-# WildFrontier — Imported Models, Animation and Mobile Test Status
+# WildFrontier — Asset and Device Status
 
-## Imported character and wildlife
+## Imported playable character
 
-- Imported one rigged full-body Quaternius explorer model (CC0 1.0).
-- Imported four rigged wildlife models: deer, fox, wolf and stag (used for the elk species).
-- Animal GLB files retain idle, eating, walking, galloping and jumping/transition clips. Only calm idle and locomotion clips are kept in the project.
-- The explorer uses a runtime Skeleton3D rig with generated AnimationPlayer clips for idle, walk, run, jump and swim.
-- Imported model scale is normalized before it is attached to the player or wildlife actor.
-- Other wildlife species keep the existing procedural model fallback until matching imported models are added.
+- The explorer model is stored at `assets/imported_models/character/explorer/Explorer.gltf`.
+- The player controller loads the imported model at runtime and hides its procedural visual fallback when the imported scene and animation player are available.
+- The imported-rig library generates fallback locomotion clips only when an imported character has a skeleton but no animation player.
+- The rig validation checks the explorer skeleton and idle, walk, run, jump and swim animation selection.
 
-## Environment assets
+## Imported wildlife roster
 
-- Six verified CC0 Poly Haven GLTF props are included: tree stump, pine roots, fern, grass, shrub and flower.
-- Five 1K biome texture sets are included for Forest, Desert, Snow, Autumn and Swamp.
-- Terrain shaders blend imported diffuse maps with the procedural biome palette and now use the matching roughness and OpenGL normal maps.
-- Procedural terrain and scenery remain as fallback when an imported asset is unavailable.
+The current manifest contains 11 rigged animal scenes:
 
-## Validation
+- Alpaca
+- Bull
+- Cow
+- Deer
+- Donkey
+- Elk (Stag model)
+- Fox
+- Horse
+- Husky
+- Shiba Inu
+- Wolf
 
-- The isolated Godot 4.4.1 imported-rig smoke test passed for the explorer and all four imported animal models.
-- The imported-rig workflow's biome ground shader compilation check also passed.
-- A separate full-project parse still reports a pre-existing parser error in another gameplay script. That unrelated section has not been changed as part of this asset task.
-- The imported-rig workflow also checks the biome ground shaders for compilation errors.
+The world spawn roster includes the imported species. Species without a matching imported scene continue to use the procedural creature fallback. The validation workflow now iterates the manifest instead of checking only the original four models, and verifies a skeleton plus idle, walk and run clip selection for every imported animal.
 
-## Android device testing
+All listed Quaternius models are recorded as CC0-1.0 in the manifest. Review the source URLs and manifest before redistributing the project.
 
-- A small FPS button has been added to the player HUD code. It toggles a diagnostics panel showing FPS, frame time, draw calls and video memory.
-- The Galaxy A55 has not been physically tested from this workflow. Real FPS, touch response, thermals and visual quality still require running the game on the phone.
-- No Android APK has been exported in this pass. The imported source assets currently add about 48.7 MiB in total; this is not an APK-size measurement.
-- The Android build remains held until the agreed APK-size milestone is reached.
+## Environment and world content
+
+- The five biome ground-material sets use imported Poly Haven PBR maps when the asset importer has populated them.
+- Imported forest props are optional; procedural foliage and scenery remain fallback content.
+- Pinewatch Village has five walk-in cottages with basic furniture, lighting and interactive doors.
+- The Sunken Sanctum has a walkable corridor, rune sequence, vault cache and a second four-stone echo sequence.
+- Procedural terrain streaming remains the fallback for the wider wilderness.
+
+## Automated validation
+
+- Godot 4.4.1 headless project import and script/shader parsing run in GitHub Actions.
+- Imported-rig validation checks the explorer and every animal in the manifest.
+- The imported-rig workflow now runs for matching pull-request changes as well as pushes and manual dispatches.
+- A green headless validation means resources and scripts passed the automated checks. It does not prove that animation looks correct in real-time gameplay or that the Android build runs on a physical device.
+
+## Android and size status
+
+- No physical Android device test has been performed by GitHub Actions.
+- FPS, touch layout, heat, memory pressure, long-session stability and visual quality still require a real-device play test.
+- The 100 MB source/asset milestone is not confirmed by this validation workflow. Check the repository's current size separately; GitHub's repository size value is reported in KiB and is not the exported APK size.
+- The Android APK workflow remains manual. Do not treat a headless project validation as an APK build or a device test.
