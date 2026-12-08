@@ -5,6 +5,8 @@ const VIEW_RADIUS := 2
 const RESOLUTION := 16
 const TREES_PER_CHUNK := 58
 const GRASS_CLUMPS_PER_CHUNK := 700
+const SHRUBS_PER_CHUNK := 72
+const FLOWER_PATCHES_PER_CHUNK := 54
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 
@@ -85,6 +87,7 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	chunk.add_child(collision)
 	_add_trees(chunk, key)
 	_add_grass(chunk, key)
+	_add_undergrowth(chunk, key)
 	_apply_quality(chunk)
 	return chunk
 
@@ -187,6 +190,64 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	grass_material.set_shader_parameter("wind_speed", 1.35)
 	grass.material_override = grass_material
 	chunk.add_child(grass)
+
+
+func _add_undergrowth(chunk: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(key.x * 19349663 + key.y * 83492791) + 6317
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 0.5
+	shrub_mesh.height = 1.0
+	var shrub_multi := MultiMesh.new()
+	shrub_multi.transform_format = MultiMesh.TRANSFORM_3D
+	shrub_multi.use_colors = true
+	shrub_multi.mesh = shrub_mesh
+	shrub_multi.instance_count = SHRUBS_PER_CHUNK
+	for i in range(SHRUBS_PER_CHUNK):
+		var px := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		var scale_xz := rng.randf_range(0.38, 0.82)
+		var scale_y := rng.randf_range(0.30, 0.68)
+		var at := Vector3(px, _height(wx, wz) + scale_y * 0.42, pz)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale_xz, scale_y, scale_xz))
+		shrub_multi.set_instance_transform(i, Transform3D(basis, at))
+		shrub_multi.set_instance_color(i, Color(rng.randf_range(0.08, 0.18), rng.randf_range(0.22, 0.38), rng.randf_range(0.07, 0.16)))
+	var shrubs := MultiMeshInstance3D.new()
+	shrubs.name = "ForestUndergrowth"
+	shrubs.multimesh = shrub_multi
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.vertex_color_use_as_albedo = true
+	shrub_material.roughness = 0.96
+	shrubs.material_override = shrub_material
+	chunk.add_child(shrubs)
+	var flower_mesh := SphereMesh.new()
+	flower_mesh.radius = 0.12
+	flower_mesh.height = 0.22
+	var flower_multi := MultiMesh.new()
+	flower_multi.transform_format = MultiMesh.TRANSFORM_3D
+	flower_multi.use_colors = true
+	flower_multi.mesh = flower_mesh
+	flower_multi.instance_count = FLOWER_PATCHES_PER_CHUNK
+	var flower_colors := [Color(0.94, 0.78, 0.32), Color(0.86, 0.83, 0.76), Color(0.82, 0.48, 0.60), Color(0.72, 0.67, 0.88)]
+	for i in range(FLOWER_PATCHES_PER_CHUNK):
+		var px := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		var scale_factor := rng.randf_range(0.55, 1.25)
+		var at := Vector3(px, _height(wx, wz) + 0.13, pz)
+		flower_multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale_factor, scale_factor, scale_factor)), at))
+		flower_multi.set_instance_color(i, flower_colors[rng.randi_range(0, flower_colors.size() - 1)])
+	var flowers := MultiMeshInstance3D.new()
+	flowers.name = "WildflowerPatches"
+	flowers.multimesh = flower_multi
+	var flower_material := StandardMaterial3D.new()
+	flower_material.vertex_color_use_as_albedo = true
+	flower_material.roughness = 0.72
+	flowers.material_override = flower_material
+	chunk.add_child(flowers)
 
 func set_quality(level: int) -> void:
 	quality_level = clampi(level, 0, 3)
