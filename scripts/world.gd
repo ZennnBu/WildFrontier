@@ -9,6 +9,9 @@ const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.g
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
 const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
 const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
+const SANCTUM_CONTROLLER_SCRIPT = preload("res://scripts/sunken_sanctum_controller.gd")
+const SANCTUM_RUNE_SCRIPT = preload("res://scripts/sanctum_rune.gd")
+const SANCTUM_CACHE_SCRIPT = preload("res://scripts/sanctum_cache.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
 const TREE_COUNT := 165
@@ -381,6 +384,7 @@ func _build_ancient_dungeon() -> void:
 	var dungeon := Node3D.new()
 	dungeon.name = "AncientStoneDungeon"
 	dungeon.position = Vector3(132.0, 0.0, -78.0)
+	dungeon.set_script(SANCTUM_CONTROLLER_SCRIPT)
 	add_child(dungeon)
 	var stone := stone_material()
 	var dark := StandardMaterial3D.new()
@@ -390,7 +394,7 @@ func _build_ancient_dungeon() -> void:
 	crystal.albedo_color = Color(0.12, 0.72, 0.82)
 	crystal.emission_enabled = true
 	crystal.emission = Color(0.04, 0.55, 0.85)
-	crystal.emission_energy_multiplier = 1.4
+	crystal.emission_energy_multiplier = 1.1
 	var entrance := MeshInstance3D.new()
 	var arch_mesh := BoxMesh.new()
 	arch_mesh.size = Vector3(8.0, 7.0, 1.2)
@@ -398,13 +402,18 @@ func _build_ancient_dungeon() -> void:
 	entrance.position = Vector3(0.0, 3.5, 0.0)
 	entrance.material_override = stone
 	dungeon.add_child(entrance)
-	var void_gate := MeshInstance3D.new()
-	var gate_mesh := BoxMesh.new()
-	gate_mesh.size = Vector3(4.6, 4.8, 0.12)
-	void_gate.mesh = gate_mesh
-	void_gate.position = Vector3(0.0, 2.8, 0.66)
-	void_gate.material_override = dark
-	dungeon.add_child(void_gate)
+	var entry_pivot := Node3D.new()
+	entry_pivot.name = "EntryGate"
+	entry_pivot.set_script(FRONTIER_DOOR_SCRIPT)
+	entry_pivot.position = Vector3(-2.3, 0.0, 0.72)
+	dungeon.add_child(entry_pivot)
+	var entry_panel := MeshInstance3D.new()
+	var entry_mesh := BoxMesh.new()
+	entry_mesh.size = Vector3(4.6, 4.8, 0.12)
+	entry_panel.mesh = entry_mesh
+	entry_panel.position = Vector3(2.3, 2.8, 0.0)
+	entry_panel.material_override = dark
+	entry_pivot.add_child(entry_panel)
 	for side in [-1.0, 1.0]:
 		var pillar := MeshInstance3D.new()
 		var pillar_mesh := CylinderMesh.new()
@@ -415,13 +424,36 @@ func _build_ancient_dungeon() -> void:
 		pillar.position = Vector3(side * 4.4, 3.1, 0.0)
 		pillar.material_override = stone
 		dungeon.add_child(pillar)
-		var rune := MeshInstance3D.new()
+		var rune_mark := MeshInstance3D.new()
 		var rune_mesh := BoxMesh.new()
 		rune_mesh.size = Vector3(0.18, 2.4, 0.08)
-		rune.mesh = rune_mesh
-		rune.position = Vector3(side * 4.4, 3.1, 0.75)
-		rune.material_override = crystal
-		dungeon.add_child(rune)
+		rune_mark.mesh = rune_mesh
+		rune_mark.position = Vector3(side * 4.4, 3.1, 0.75)
+		rune_mark.material_override = crystal
+		dungeon.add_child(rune_mark)
+	# Walkable underground corridor and vault chamber.
+	var floor_node := MeshInstance3D.new()
+	var floor_mesh := BoxMesh.new()
+	floor_mesh.size = Vector3(12.0, 0.45, 38.0)
+	floor_node.mesh = floor_mesh
+	floor_node.position = Vector3(0.0, -0.28, 19.0)
+	floor_node.material_override = stone
+	dungeon.add_child(floor_node)
+	for side in [-1.0, 1.0]:
+		var wall := MeshInstance3D.new()
+		var wall_mesh := BoxMesh.new()
+		wall_mesh.size = Vector3(0.55, 7.0, 38.0)
+		wall.mesh = wall_mesh
+		wall.position = Vector3(side * 6.0, 3.3, 19.0)
+		wall.material_override = stone
+		dungeon.add_child(wall)
+	var back_wall := MeshInstance3D.new()
+	var back_mesh := BoxMesh.new()
+	back_mesh.size = Vector3(12.0, 7.0, 0.55)
+	back_wall.mesh = back_mesh
+	back_wall.position = Vector3(0.0, 3.3, 38.0)
+	back_wall.material_override = stone
+	dungeon.add_child(back_wall)
 	for i in range(8):
 		var step := MeshInstance3D.new()
 		var step_mesh := BoxMesh.new()
@@ -435,15 +467,73 @@ func _build_ancient_dungeon() -> void:
 		var crystal_mesh := PrismMesh.new()
 		crystal_mesh.size = Vector3(0.45, 1.3 + float(i % 3) * 0.35, 0.45)
 		crystal_node.mesh = crystal_mesh
-		crystal_node.position = Vector3(-3.0 if i % 2 == 0 else 3.0, 0.8, 2.0 + float(i) * 2.0)
+		crystal_node.position = Vector3(-4.7 if i % 2 == 0 else 4.7, 0.8, 5.0 + float(i) * 4.0)
 		crystal_node.rotation.z = deg_to_rad(8.0 if i % 2 == 0 else -8.0)
 		crystal_node.material_override = crystal
 		dungeon.add_child(crystal_node)
+	# Three numbered interactable rune plinths. Correct order: 3 -> 1 -> 2.
+	for index in range(3):
+		var plinth := StaticBody3D.new()
+		plinth.name = "RunePlinth_%d" % (index + 1)
+		plinth.set_script(SANCTUM_RUNE_SCRIPT)
+		plinth.set("rune_index", index)
+		plinth.position = Vector3([-3.4, 0.0, 3.4][index], 0.0, 13.0 + (2.0 if index == 1 else 0.0))
+		var plinth_mesh := CylinderMesh.new()
+		plinth_mesh.top_radius = 0.48
+		plinth_mesh.bottom_radius = 0.62
+		plinth_mesh.height = 1.0
+		var plinth_visual := MeshInstance3D.new()
+		plinth_visual.mesh = plinth_mesh
+		plinth_visual.position.y = 0.5
+		plinth_visual.material_override = stone
+		plinth.add_child(plinth_visual)
+		var rune_visual := MeshInstance3D.new()
+		var rune_visual_mesh := BoxMesh.new()
+		rune_visual_mesh.size = Vector3(0.22, 0.78, 0.10)
+		rune_visual.mesh = rune_visual_mesh
+		rune_visual.position = Vector3(0.0, 1.25, -0.43)
+		rune_visual.material_override = crystal
+		plinth.add_child(rune_visual)
+		var hit_shape := CollisionShape3D.new()
+		var hit_sphere := SphereShape3D.new()
+		hit_sphere.radius = 0.85
+		hit_shape.shape = hit_sphere
+		hit_shape.position.y = 0.75
+		plinth.add_child(hit_shape)
+		dungeon.add_child(plinth)
+	var vault_gate := Node3D.new()
+	vault_gate.name = "VaultGate"
+	vault_gate.position = Vector3(0.0, 2.5, 29.0)
+	dungeon.add_child(vault_gate)
+	var vault_panel := MeshInstance3D.new()
+	var vault_mesh := BoxMesh.new()
+	vault_mesh.size = Vector3(5.0, 5.0, 0.28)
+	vault_panel.mesh = vault_mesh
+	vault_panel.material_override = dark
+	vault_gate.add_child(vault_panel)
+	var cache := StaticBody3D.new()
+	cache.name = "AncientSupplyCache"
+	cache.set_script(SANCTUM_CACHE_SCRIPT)
+	cache.position = Vector3(0.0, 0.0, 34.0)
+	var chest := MeshInstance3D.new()
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(1.5, 0.9, 0.9)
+	chest.mesh = chest_mesh
+	chest.position.y = 0.48
+	chest.material_override = timber_material()
+	cache.add_child(chest)
+	var cache_shape := CollisionShape3D.new()
+	var cache_box := BoxShape3D.new()
+	cache_box.size = Vector3(1.8, 1.4, 1.2)
+	cache_shape.shape = cache_box
+	cache_shape.position.y = 0.7
+	cache.add_child(cache_shape)
+	dungeon.add_child(cache)
 	var glow := OmniLight3D.new()
-	glow.position = Vector3(0.0, 2.8, 5.0)
+	glow.position = Vector3(0.0, 2.8, 12.0)
 	glow.light_color = Color(0.10, 0.62, 0.92)
-	glow.light_energy = 1.5
-	glow.omni_range = 18.0
+	glow.light_energy = 0.8
+	glow.omni_range = 12.0
 	dungeon.add_child(glow)
 	var title := Label3D.new()
 	title.text = "THE SUNKEN SANCTUM"
@@ -451,6 +541,12 @@ func _build_ancient_dungeon() -> void:
 	title.font_size = 28
 	title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	dungeon.add_child(title)
+
+func timber_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.30, 0.18, 0.09)
+	material.roughness = 0.92
+	return material
 
 func _add_rock(at: Vector3, dimensions: Vector3) -> void:
 	var rock := MeshInstance3D.new()
