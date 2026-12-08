@@ -15,7 +15,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Survival values: health, hunger, thirst and stamina.
 - Collectable wood, stone, berries and herbs.
 - Inventory, food/water/medicine consumption and campfire crafting.
-- Placeable campfires with a light source and a rest interaction.
+- Placeable campfires with a light source and a rest interaction.\n- Craftable field shelters that can be placed and used as a rest point.\n- Version 3 saves retain player-built campfires and shelters across reloads.
 - Wildlife prototypes: deer, rabbits, boars, wolves and bears with basic wandering, fleeing and chase states.
 - Frontier Guide with a two-stage gathering and campfire quest.
 - Achievement notifications for gathering, quest progress and first campfire.
@@ -27,7 +27,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 
 ## Controls
 
-**Touch:** left virtual joystick to move; drag the right side to look. On-screen buttons provide jump, sprint, view, interact, eat, drink, craft, place campfire, save/load and graphics controls. Swimming activates automatically in the lake; use jump to rise.
+**Touch:** left virtual joystick to move; drag the right side to look. On-screen buttons provide jump, sprint, view, interact, eat, drink, craft campfire, craft shelter, place campfire/shelter, save/load and graphics controls. Swimming activates automatically in the lake; use jump to rise.
 
 **Keyboard:** WASD / arrow keys to move, Space to jump or rise in water, V to switch camera, E to interact and F5 to save. Click to capture the mouse and right-click to release it on desktop.
 
@@ -42,4 +42,4 @@ The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SD
 
 ## Current limitations
 
-This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals remain procedural placeholders; production-quality rigged models, authored animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
+This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals remain procedural placeholders; production-quality rigged models, authored animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
