@@ -6,6 +6,12 @@ var nearby := false
 var _label: Label3D
 var _model: Node3D
 var _idle_clock := 0.0
+var _greeting_timer := 0.0
+var _head_mesh: MeshInstance3D
+var _left_sleeve: MeshInstance3D
+var _right_sleeve: MeshInstance3D
+var _left_leg: MeshInstance3D
+var _right_leg: MeshInstance3D
 
 func _material(color: Color, roughness := 0.86) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -58,7 +64,7 @@ func _build_ranger() -> void:
 	sphere.radius = 0.5
 	sphere.height = 1.0
 	_piece(model, sphere, Vector3(0, 1.18, 0), Vector3(0.58, 0.78, 0.34), shirt, "Jacket")
-	_piece(model, sphere, Vector3(0, 1.82, -0.015), Vector3(0.34, 0.38, 0.32), skin, "Head")
+	_head_mesh = _piece(model, sphere, Vector3(0, 1.82, -0.015), Vector3(0.34, 0.38, 0.32), skin, "Head")
 	for side in [-1.0, 1.0]:
 		_piece(model, sphere, Vector3(side * 0.105, 1.86, -0.165), Vector3(0.045, 0.055, 0.035), eye, "Eye")
 		_piece(model, sphere, Vector3(side * 0.105 - 0.012, 1.88, -0.194), Vector3(0.014, 0.018, 0.01), metal, "EyeGlint")
@@ -75,9 +81,17 @@ func _build_ranger() -> void:
 	brim.height = 0.045
 	_piece(model, brim, Vector3(0, 2.08, -0.015), Vector3.ONE, leather, "HatBrim")
 	for side in [-1.0, 1.0]:
-		_piece(model, sphere, Vector3(side * 0.31, 1.25, 0), Vector3(0.20, 0.66, 0.22), shirt, "Sleeve")
+		var sleeve := _piece(model, sphere, Vector3(side * 0.31, 1.25, 0), Vector3(0.20, 0.66, 0.22), shirt, "Sleeve")
+		if side < 0.0:
+			_left_sleeve = sleeve
+		else:
+			_right_sleeve = sleeve
 		_piece(model, sphere, Vector3(side * 0.31, 0.89, -0.015), Vector3(0.15, 0.16, 0.15), skin, "Hand")
-		_piece(model, sphere, Vector3(side * 0.16, 0.48, 0), Vector3(0.19, 0.68, 0.22), trousers, "Leg")
+		var leg := _piece(model, sphere, Vector3(side * 0.16, 0.48, 0), Vector3(0.19, 0.68, 0.22), trousers, "Leg")
+		if side < 0.0:
+			_left_leg = leg
+		else:
+			_right_leg = leg
 		_piece(model, sphere, Vector3(side * 0.16, 0.12, -0.07), Vector3(0.22, 0.20, 0.34), leather, "Boot")
 	_piece(model, sphere, Vector3(0.22, 1.30, 0.19), Vector3(0.24, 0.42, 0.16), leather, "Backpack")
 	_piece(model, sphere, Vector3(0.22, 1.30, 0.285), Vector3(0.19, 0.20, 0.045), canvas, "PackFlap")
@@ -93,6 +107,7 @@ func get_interaction_prompt() -> String:
 	return "TALK  •  GUIDE"
 
 func interact() -> void:
+	_greeting_timer = 1.15
 	if not is_instance_valid(player):
 		return
 	if GameState.quest_stage == 0:
@@ -140,9 +155,23 @@ func interact() -> void:
 
 func _process(delta: float) -> void:
 	_idle_clock += delta
+	_greeting_timer = maxf(0.0, _greeting_timer - delta)
 	if is_instance_valid(_model):
 		_model.position.y = sin(_idle_clock * 1.7) * 0.018
 		_model.rotation.z = sin(_idle_clock * 0.85) * 0.012
+		var idle_sway := sin(_idle_clock * 1.35) * 0.035
+		var greeting_wave := sin((1.15 - _greeting_timer) * 13.0) * clampf(_greeting_timer / 0.22, 0.0, 1.0) if _greeting_timer > 0.0 else 0.0
+		if is_instance_valid(_head_mesh):
+			_head_mesh.rotation.x = sin(_idle_clock * 0.9) * 0.025
+			_head_mesh.rotation.y = sin(_idle_clock * 0.62) * 0.035
+		if is_instance_valid(_left_sleeve):
+			_left_sleeve.rotation.z = idle_sway * 0.55
+		if is_instance_valid(_right_sleeve):
+			_right_sleeve.rotation.z = -idle_sway - greeting_wave * 0.95
+		if is_instance_valid(_left_leg):
+			_left_leg.rotation.x = sin(_idle_clock * 1.1) * 0.012
+		if is_instance_valid(_right_leg):
+			_right_leg.rotation.x = -sin(_idle_clock * 1.1) * 0.012
 	if is_instance_valid(player):
 		var offset := player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() > 0.2:
