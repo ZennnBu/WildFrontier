@@ -255,7 +255,7 @@ func _build_frontier_village() -> void:
 	window_mat.emission = Color(1.0, 0.25, 0.06)
 	window_mat.emission_energy_multiplier = 0.7
 	for i in range(5):
-		var house := Node3D.new()
+		var house := StaticBody3D.new()
 		house.name = "VillageHouse_%02d" % i
 		var angle := TAU * float(i) / 5.0
 		house.position = Vector3(cos(angle) * 17.0, _terrain_height(-132.0 + cos(angle) * 17.0, 18.0 + sin(angle) * 17.0), sin(angle) * 17.0)
@@ -269,6 +269,12 @@ func _build_frontier_village() -> void:
 		interior_floor.position.y = 0.11
 		interior_floor.material_override = timber
 		house.add_child(interior_floor)
+		var floor_collision := CollisionShape3D.new()
+		var floor_shape := BoxShape3D.new()
+		floor_shape.size = Vector3(5.0, 0.22, 4.2)
+		floor_collision.shape = floor_shape
+		floor_collision.position = Vector3(0.0, 0.11, 0.0)
+		house.add_child(floor_collision)
 		var wall_specs := [
 			[Vector3(0.0, 1.4, -2.02), Vector3(5.0, 2.8, 0.16)],
 			[Vector3(-2.42, 1.4, 0.0), Vector3(0.16, 2.8, 4.2)],
@@ -284,6 +290,12 @@ func _build_frontier_village() -> void:
 			wall.position = wall_spec[0]
 			wall.material_override = plaster
 			house.add_child(wall)
+			var wall_collision := CollisionShape3D.new()
+			var wall_shape := BoxShape3D.new()
+			wall_shape.size = wall_spec[1]
+			wall_collision.shape = wall_shape
+			wall_collision.position = wall_spec[0]
+			house.add_child(wall_collision)
 		# Interior furniture is deliberately low-poly and shares materials.
 		var bed := MeshInstance3D.new()
 		var bed_mesh := BoxMesh.new()
