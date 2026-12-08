@@ -12,6 +12,7 @@ const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
 const SANCTUM_CONTROLLER_SCRIPT = preload("res://scripts/sunken_sanctum_controller.gd")
 const SANCTUM_RUNE_SCRIPT = preload("res://scripts/sanctum_rune.gd")
 const SANCTUM_CACHE_SCRIPT = preload("res://scripts/sanctum_cache.gd")
+const AUDIO_SCRIPT = preload("res://scripts/frontier_audio.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
 const TREE_COUNT := 165
@@ -22,11 +23,16 @@ var weather_timer := 0.0
 var rain_active := false
 var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
+var frontier_audio: Node
 
 func _ready() -> void:
 	add_to_group("world_manager")
 	randomize()
 	_setup_environment()
+	frontier_audio = Node.new()
+	frontier_audio.set_script(AUDIO_SCRIPT)
+	frontier_audio.name = "FrontierAudio"
+	add_child(frontier_audio)
 	_setup_rain()
 	_build_landmarks()
 	_build_frontier_village()
@@ -67,6 +73,8 @@ func _process(delta: float) -> void:
 			world_environment.environment.fog_density = 0.003 if rain_active else 0.0018
 		if is_instance_valid(rain_particles):
 			rain_particles.emitting = rain_active
+		if is_instance_valid(frontier_audio) and frontier_audio.has_method("set_rain_active"):
+			frontier_audio.call("set_rain_active", rain_active)
 
 func _setup_environment() -> void:
 	world_environment = WorldEnvironment.new()
