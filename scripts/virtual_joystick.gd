@@ -8,8 +8,11 @@ var _knob := Vector2.ZERO
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(170, 170)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = Vector2(170, 170)
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_process_input(true)
+	_knob = size * 0.5
+	queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	var inverse := get_global_transform_with_canvas().affine_inverse()
