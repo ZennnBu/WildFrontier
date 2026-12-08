@@ -215,7 +215,58 @@ func _load_imported_character() -> void:
 	IMPORTED_RIG_LIBRARY.fit_model(model, 1.72)
 	imported_character.add_child(model)
 	imported_animation_player = animation_player
+	_dress_imported_explorer(model)
 	_update_imported_animation("idle")
+
+
+func _dress_imported_explorer(model: Node3D) -> void:
+	# Attach clothing to the imported rig so the outfit follows authored animations.
+	var skeleton := _find_character_skeleton(model)
+	if skeleton == null:
+		return
+	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "FieldJacket", Vector3(0.0, 0.08, 0.0), Vector3(0.48, 0.58, 0.27), Color(0.105, 0.19, 0.19))
+	_attach_rigged_clothing(skeleton, ["pelvis", "hips"], "UtilityWaist", Vector3(0.0, 0.0, 0.0), Vector3(0.43, 0.25, 0.25), Color(0.105, 0.13, 0.14))
+	_attach_rigged_clothing(skeleton, ["upperarm_l", "upper_arm_l"], "LeftSleeve", Vector3(0.0, -0.12, 0.0), Vector3(0.19, 0.40, 0.20), Color(0.12, 0.22, 0.21))
+	_attach_rigged_clothing(skeleton, ["upperarm_r", "upper_arm_r"], "RightSleeve", Vector3(0.0, -0.12, 0.0), Vector3(0.19, 0.40, 0.20), Color(0.12, 0.22, 0.21))
+	_attach_rigged_clothing(skeleton, ["thigh_l", "upperleg_l"], "LeftFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
+	_attach_rigged_clothing(skeleton, ["thigh_r", "upperleg_r"], "RightFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
+	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "ExplorerBackpack", Vector3(0.0, 0.08, 0.19), Vector3(0.34, 0.46, 0.16), Color(0.075, 0.095, 0.075))
+
+
+func _find_character_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_character_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_name: String, local_position: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var bone_name := ""
+	for candidate in bone_candidates:
+		if skeleton.find_bone(str(candidate)) >= 0:
+			bone_name = str(candidate)
+			break
+	if bone_name.is_empty():
+		return
+	var attachment := BoneAttachment3D.new()
+	attachment.name = part_name + "Attachment"
+	attachment.bone_name = bone_name
+	skeleton.add_child(attachment)
+	var clothing := MeshInstance3D.new()
+	clothing.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	clothing.mesh = mesh
+	clothing.position = local_position
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.92
+	material.metallic = 0.02
+	clothing.material_override = material
+	attachment.add_child(clothing)
 
 func _update_imported_animation(state: String) -> void:
 	if not is_instance_valid(imported_animation_player):
