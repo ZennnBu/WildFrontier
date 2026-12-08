@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name FrontierJournal
 
+const MAP_SCRIPT = preload("res://scripts/frontier_map_view.gd")
+
 var _content: VBoxContainer
 var _title: Label
 var _player: Node3D
@@ -103,6 +105,12 @@ func _show_tab(tab: String) -> void:
 			_add_line("Quest progress", "%d / 4" % GameState.quest_stage)
 			_add_paragraph("Tip: The guide is marked by a floating interaction prompt when you are nearby.")
 		"MAP":
+			_add_heading("VALLEY EXPLORATION MAP")
+			var map_view := Control.new()
+			map_view.set_script(MAP_SCRIPT)
+			map_view.set("player_position", Vector2(_player.global_position.x, _player.global_position.z) if is_instance_valid(_player) else Vector2.ZERO)
+			map_view.set("discovered", GameState.discovered_locations.duplicate())
+			_content.add_child(map_view)
 			_add_heading("DISCOVERED LOCATIONS")
 			var places := {"lake":"Western lake","cave":"Eastern ridge cave","village":"Frontier village","sanctum":"Sunken sanctum"}
 			for key in places:
