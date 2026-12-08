@@ -12,6 +12,10 @@ var _left_sleeve: MeshInstance3D
 var _right_sleeve: MeshInstance3D
 var _left_leg: MeshInstance3D
 var _right_leg: MeshInstance3D
+var _lantern_light: OmniLight3D
+var _lantern_mesh: MeshInstance3D
+var _schedule_state := "day"
+var _schedule_clock := 0.0
 
 func _material(color: Color, roughness := 0.86) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -102,6 +106,22 @@ func _build_ranger() -> void:
 	_piece(model, sphere, Vector3(0.20, 1.06, -0.17), Vector3(0.15, 0.20, 0.08), leather, "UtilityPouch")
 	_piece(model, sphere, Vector3(0, 1.40, -0.19), Vector3(0.055, 0.36, 0.04), canvas, "JacketSeam")
 	_piece(model, sphere, Vector3(0, 0.78, -0.015), Vector3(0.38, 0.10, 0.25), leather, "Belt")
+	var lantern_frame := SphereMesh.new()
+	_lantern_mesh = _piece(model, lantern_frame, Vector3(-0.43, 0.98, -0.10), Vector3(0.105, 0.16, 0.105), _material(Color(1.0, 0.58, 0.19), 0.28), "GuideLantern")
+	var lantern_emission := StandardMaterial3D.new()
+	lantern_emission.albedo_color = Color(1.0, 0.55, 0.16)
+	lantern_emission.emission_enabled = true
+	lantern_emission.emission = Color(1.0, 0.34, 0.08)
+	lantern_emission.emission_energy_multiplier = 1.8
+	_lantern_mesh.material_override = lantern_emission
+	_lantern_light = OmniLight3D.new()
+	_lantern_light.name = "GuideLanternLight"
+	_lantern_light.position = Vector3(-0.43, 0.98, -0.10)
+	_lantern_light.light_color = Color(1.0, 0.58, 0.27)
+	_lantern_light.light_energy = 0.75
+	_lantern_light.omni_range = 5.5
+	_lantern_light.shadow_enabled = false
+	_model.add_child(_lantern_light)
 
 func get_interaction_prompt() -> String:
 	return "TALK  •  GUIDE"
@@ -155,7 +175,21 @@ func interact() -> void:
 
 func _process(delta: float) -> void:
 	_idle_clock += delta
+	_schedule_clock += delta
 	_greeting_timer = maxf(0.0, _greeting_timer - delta)
+	var hour := fposmod(float(GameState.world_time), 24.0)
+	var next_schedule := "night_watch" if hour < 5.5 or hour >= 20.0 else ("morning_patrol" if hour < 9.0 else ("village_trade" if hour < 17.0 else "evening_rest"))
+	if next_schedule != _schedule_state:
+		_schedule_state = next_schedule
+		_schedule_clock = 0.0
+		if is_instance_valid(_label):
+			_label.text = "FRONTIER GUIDE\n" + _schedule_state.replace("_", " ").to_upper() + "\nTap INTERACT"
+	if is_instance_valid(_lantern_light):
+		var night_amount := 1.0 if hour < 5.5 or hour >= 20.0 else (0.35 if hour >= 17.0 else 0.0)
+		_lantern_light.light_energy = lerpf(_lantern_light.light_energy, night_amount * 0.85, clampf(delta * 1.8, 0.0, 1.0))
+		_lantern_light.visible = night_amount > 0.02
+	if is_instance_valid(_lantern_mesh):
+		_lantern_mesh.visible = hour < 5.5 or hour >= 17.0
 	if is_instance_valid(_model):
 		_model.position.y = sin(_idle_clock * 1.7) * 0.018
 		_model.rotation.z = sin(_idle_clock * 0.85) * 0.012
