@@ -16,6 +16,8 @@ var _leg_phase := 0.0
 var _body_root: Node3D
 var _tail_visual: MeshInstance3D
 var _body_bob := 0.0
+var _ears: Array[MeshInstance3D] = []
+var _head_visual: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -133,7 +135,7 @@ func _build_creature() -> void:
 	_sphere(_body_root, Vector3(0, leg_height + 0.38, 0.08), body_size, fur, "Torso")
 	_sphere(_body_root, Vector3(0, leg_height + 0.48, -0.22), Vector3(body_size.x * 0.78, body_size.y * 0.72, body_size.z * 0.45), light_fur, "Chest")
 	var head_y := leg_height + (1.03 if species != "bear" else 1.18)
-	_sphere(_body_root, Vector3(0, head_y, -0.57), head_size, fur, "Head")
+	_head_visual = _sphere(_body_root, Vector3(0, head_y, -0.57), head_size, fur, "Head")
 	_sphere(_body_root, Vector3(0, head_y - 0.13, -0.82), Vector3(head_size.x * 0.62, head_size.y * 0.42, head_size.z * 0.62), light_fur, "Muzzle")
 	_sphere(_body_root, Vector3(0, head_y - 0.10, -1.00), Vector3(0.16, 0.12, 0.12), nose, "Nose")
 	for side in [-1.0, 1.0]:
@@ -141,6 +143,7 @@ func _build_creature() -> void:
 		_sphere(_body_root, Vector3(side * head_size.x * 0.43 - 0.012, head_y + 0.105, -0.748), Vector3(0.025, 0.026, 0.012), eye_glint, "EyeCatchlight")
 		var ear := _sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.32, -0.48), Vector3(0.14, 0.34 if species == "rabbit" else 0.18, 0.10), fur, "Ear")
 		ear.rotation.z = side * -0.22
+		_ears.append(ear)
 		if species == "rabbit":
 			_sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.33, -0.535), Vector3(0.07, 0.24, 0.025), light_fur, "InnerEar")
 	if species in ["deer", "elk", "moose"]:
@@ -166,10 +169,18 @@ func _build_creature() -> void:
 				_sphere(_body_root, Vector3(side * (0.24 + float(spot % 2) * 0.10), leg_height + 0.67 + float(spot / 2) * 0.13, 0.43 + float(spot % 2) * 0.18), Vector3(0.045, 0.035, 0.045), light_fur, "CoatSpot")
 	if species == "wolf":
 		_sphere(_body_root, Vector3(0.0, leg_height + 0.76, 0.30), Vector3(0.78, 0.34, 0.76), dark_fur, "BackSaddle")
+		_sphere(_body_root, Vector3(0.0, leg_height + 0.92, -0.35), Vector3(0.72, 0.48, 0.52), fur, "NeckRuff")
 		for side in [-1.0, 1.0]:
 			_sphere(_body_root, Vector3(side * 0.18, head_y - 0.24, -0.76), Vector3(0.11, 0.09, 0.10), light_fur, "CheekMark")
 	if species == "bear":
 		_sphere(_body_root, Vector3(0.0, leg_height + 0.73, -0.20), Vector3(0.66, 0.50, 0.38), light_fur, "ChestPatch")
+		for side in [-1.0, 1.0]:
+			for claw in range(3):
+				var claw_mesh := CylinderMesh.new()
+				claw_mesh.top_radius = 0.008
+				claw_mesh.bottom_radius = 0.045
+				var claw_part := _part(_body_root, claw_mesh, Vector3(side * (0.34 + float(claw) * 0.10), 0.07, -0.28), Vector3(0.7, 0.34, 0.7), nose, "Claw")
+				claw_part.rotation.x = deg_to_rad(72.0)
 		for side in [-1.0, 1.0]:
 			_sphere(_body_root, Vector3(side * 0.27, head_y + 0.31, -0.48), Vector3(0.20, 0.20, 0.15), dark_fur, "RoundEar")
 	if species == "fox":
@@ -184,6 +195,9 @@ func _build_creature() -> void:
 	if species == "fox":
 		_sphere(_body_root, Vector3(0, leg_height + 0.54, 0.92), Vector3(0.30, 0.34, 0.62), light_fur, "TailTip")
 	if species == "boar":
+		for bristle in range(7):
+			var spine := _part(_body_root, CylinderMesh.new(), Vector3(0.0, leg_height + 0.80, -0.25 + float(bristle) * 0.16), Vector3(0.035, 0.24, 0.035), dark_fur, "BackBristle")
+			spine.rotation.z = deg_to_rad(-12.0)
 		for side in [-1.0, 1.0]:
 			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), light_fur, "Tusk")
 			tusk.rotation.z = side * 0.25
@@ -246,6 +260,11 @@ func _physics_process(delta: float) -> void:
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
 	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)
+	if is_instance_valid(_head_visual):
+		_head_visual.rotation.y = sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
+	for ear_index in range(_ears.size()):
+		var ear_target := sin(Time.get_ticks_msec() * 0.0021 + float(ear_index) * 2.4) * 0.045
+		_ears[ear_index].rotation.x = lerpf(_ears[ear_index].rotation.x, ear_target, delta * 3.0)
 	if is_instance_valid(_tail_visual):
 		_tail_visual.rotation.x = sin(Time.get_ticks_msec() * 0.004 + global_position.x) * 0.16
 		_tail_visual.rotation.y = sin(Time.get_ticks_msec() * 0.003 + global_position.z) * 0.12
