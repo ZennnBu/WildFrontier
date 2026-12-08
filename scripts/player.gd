@@ -309,9 +309,12 @@ func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_
 
 func _update_imported_animation(state: String) -> void:
 	if not is_instance_valid(imported_animation_player):
+		imported_animation_state = ""
 		return
 	var clip := IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state)
 	if clip.is_empty():
+		imported_animation_player.stop()
+		imported_animation_state = ""
 		return
 	if clip == imported_animation_state:
 		return
@@ -319,8 +322,6 @@ func _update_imported_animation(state: String) -> void:
 	imported_animation_player.play(clip, 0.10 if state in ["attack", "equip", "use", "interact", "land"] else 0.22, 1.0 if state != "run" else 1.08)
 
 func _play_action_animation(state: String, duration: float) -> void:
-	if not is_instance_valid(imported_animation_player):
-		return
 	action_animation_state = state
 	action_animation_timer = duration
 	action_animation_duration = duration
@@ -599,6 +600,7 @@ func _hit_nearby() -> void:
 		GameState.notification.emit("No animal in melee range.")
 
 func _toggle_equipment() -> void:
+	_play_action_animation("equip", 0.58)
 	weapon_equipped = not weapon_equipped
 	if weapon_equipped:
 		if not is_instance_valid(equipped_tool):
@@ -804,11 +806,11 @@ func _physics_process(delta: float) -> void:
 			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(walk_clock) * animation_blend * 0.025, delta * 6.0)
 
 func _animate_imported_fallback(state: String, delta: float) -> void:
-	if not is_instance_valid(imported_skeleton) or not is_instance_valid(imported_animation_player):
+	if not is_instance_valid(imported_skeleton):
 		return
 	# Prefer authored clips. These bone poses are a smooth fallback for states
 	# that the imported model does not contain.
-	if not IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state).is_empty():
+	if is_instance_valid(imported_animation_player) and not IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state).is_empty():
 		return
 	var phase := walk_clock
 	var swing := sin(phase) * (0.72 if state == "run" else 0.48)
