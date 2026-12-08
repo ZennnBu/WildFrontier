@@ -15,7 +15,7 @@ USER_AGENT = "WildFrontier-AssetPipeline/1.2 (Godot Android)"
 ROOT = Path("assets/polyhaven")
 MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania"]
 MAX_SINGLE_FILE_BYTES = 8 * 1024 * 1024
-MAX_ENVIRONMENT_PACK_BYTES = 72 * 1024 * 1024
+MAX_ENVIRONMENT_PACK_BYTES = 90 * 1024 * 1024
 BIOME_TERMS = {
     "forest": ("forest", "moss", "woodland"),
     "desert": ("sand", "desert", "sandstone", "drysoil"),
@@ -116,8 +116,8 @@ def choose_texture_assets():
                 ranked.append((score, str(asset_id)))
         ranked.sort(key=lambda item: (-item[0], item[1]))
         if ranked:
-            chosen[biome] = ranked[0][1]
-            used.add(ranked[0][1])
+            chosen[biome] = [asset_id for _, asset_id in ranked[:2]]
+            used.update(chosen[biome])
     return chosen
 
 def main():
@@ -158,35 +158,36 @@ def main():
             print(f"Skipping model {slug}: {error}")
 
     try:
-        for biome, slug in choose_texture_assets().items():
-            if total >= MAX_ENVIRONMENT_PACK_BYTES:
-                break
-            try:
-                files = request_json(f"{API}/files/{slug}")
-                maps = pick_texture_maps(files)
-                if "Diffuse" not in maps:
-                    continue
-                entry = {"name": slug, "biome": biome, "license": "CC0", "maps": {}, "source": f"https://polyhaven.com/a/{slug}"}
-                for map_name, (fmt, record) in maps.items():
-                    if total >= MAX_ENVIRONMENT_PACK_BYTES:
-                        break
-                    suffix = "normal" if map_name == "Normal" else map_name.lower()
-                    destination = ROOT / "textures" / slug / f"{suffix}.{fmt}"
-                    try:
-                        size = download_file(record, destination)
-                    except RuntimeError as error:
-                        print(f"Skipping {map_name} map for {slug}: {error}")
+        for biome, slugs in choose_texture_assets().items():
+            for slug in slugs:
+                if total >= MAX_ENVIRONMENT_PACK_BYTES:
+                    break
+                try:
+                    files = request_json(f"{API}/files/{slug}")
+                    maps = pick_texture_maps(files)
+                    if "Diffuse" not in maps:
                         continue
-                    if total + size > MAX_ENVIRONMENT_PACK_BYTES:
-                        destination.unlink(missing_ok=True)
-                        continue
-                    total += size
-                    entry["maps"][map_name] = f"res://{destination.as_posix()}"
-                if entry["maps"].get("Diffuse"):
-                    manifest["textures"][slug] = entry
-                    print(f"Downloaded {biome} texture set {slug}")
-            except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, KeyError, ValueError) as error:
-                print(f"Skipping {biome} texture {slug}: {error}")
+                    entry = {"name": slug, "biome": biome, "license": "CC0", "maps": {}, "source": f"https://polyhaven.com/a/{slug}"}
+                    for map_name, (fmt, record) in maps.items():
+                        if total >= MAX_ENVIRONMENT_PACK_BYTES:
+                            break
+                        suffix = "normal" if map_name == "Normal" else map_name.lower()
+                        destination = ROOT / "textures" / slug / f"{suffix}.{fmt}"
+                        try:
+                            size = download_file(record, destination)
+                        except RuntimeError as error:
+                            print(f"Skipping {map_name} map for {slug}: {error}")
+                            continue
+                        if total + size > MAX_ENVIRONMENT_PACK_BYTES:
+                            destination.unlink(missing_ok=True)
+                            continue
+                        total += size
+                        entry["maps"][map_name] = f"res://{destination.as_posix()}"
+                    if entry["maps"].get("Diffuse"):
+                        manifest["textures"][slug] = entry
+                        print(f"Downloaded {biome} texture set {slug}")
+                except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, KeyError, ValueError) as error:
+                    print(f"Skipping {biome} texture {slug}: {error}")
     except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, ValueError) as error:
         print(f"Texture catalog unavailable: {error}")
 
