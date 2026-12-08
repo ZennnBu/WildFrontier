@@ -169,6 +169,36 @@ func _spawn_imported_forest_props() -> void:
 		instance.scale = Vector3.ONE * float(placement[2])
 		add_child(instance)
 
+	# Dense authored-looking undergrowth around the starting forest. Assets are
+	# reused from the verified CC0 Poly Haven pack and placed deterministically.
+	var scatter_rng := RandomNumberGenerator.new()
+	scatter_rng.seed = 918273
+	var forest_assets := [
+		"fern_02", "grass_medium_01", "shrub_01", "shrub_02",
+		"shrub_03", "shrub_04", "pine_sapling_medium",
+		"fir_sapling_medium", "tree_small_02", "flower_gazania",
+		"flower_ursinia", "tree_stump_01", "tree_stump_02",
+		"pine_roots", "dead_tree_trunk_02", "dead_quiver_trunk"
+	]
+	for index in range(72):
+		var x := scatter_rng.randf_range(-78.0, 78.0)
+		var z := scatter_rng.randf_range(-78.0, 78.0)
+		var distance := Vector2(x, z).length()
+		if distance < 13.0 or Vector2(x + 42.0, z - 28.0).length() < 20.0:
+			continue
+		var asset_id: String = forest_assets[scatter_rng.randi_range(0, forest_assets.size() - 1)]
+		var instance: Node3D = POLYHAVEN_ASSET_LIBRARY.instantiate_asset(asset_id)
+		if instance == null:
+			continue
+		instance.name = "ForestScatter_%03d_%s" % [index, asset_id]
+		instance.position = Vector3(x, _terrain_height(x, z), z)
+		instance.rotation.y = scatter_rng.randf_range(0.0, TAU)
+		var scale_factor := scatter_rng.randf_range(0.68, 1.24)
+		if asset_id in ["pine_sapling_medium", "fir_sapling_medium", "tree_small_02"]:
+			scale_factor = scatter_rng.randf_range(0.82, 1.32)
+		instance.scale = Vector3.ONE * scale_factor
+		add_child(instance)
+
 func _build_terrain() -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "RollingTerrain"
