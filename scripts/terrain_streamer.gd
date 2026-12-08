@@ -35,6 +35,7 @@ var noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var refresh_timer := 0.0
 var quality_level := 0
+var weather_wetness := 0.0
 
 func _ready() -> void:
 	noise.seed = 73291
@@ -111,6 +112,7 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	var biome_name := _biome_at(chunk.position.x + CHUNK_SIZE * 0.5, chunk.position.z + CHUNK_SIZE * 0.5)
 	var ground_mat := ShaderMaterial.new()
 	ground_mat.shader = BIOME_GROUND_SHADERS[biome_name]
+	ground_mat.set_shader_parameter("rain_wetness", weather_wetness)
 	var imported_ground: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Diffuse", 0)
 	var secondary_ground: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Diffuse", 1)
 	var imported_roughness: Texture2D = POLYHAVEN_ASSET_LIBRARY.texture_for_biome(biome_name, "Rough", 0)
@@ -461,6 +463,16 @@ func set_quality(level: int) -> void:
 	for chunk in chunks.values():
 		if is_instance_valid(chunk):
 			_apply_quality(chunk)
+
+func set_weather_wetness(amount: float) -> void:
+	weather_wetness = clampf(amount, 0.0, 1.0)
+	for chunk in chunks.values():
+		if not is_instance_valid(chunk):
+			continue
+		for child in chunk.get_children():
+			if child is MeshInstance3D and child.material_override is ShaderMaterial:
+				var material := child.material_override as ShaderMaterial
+				material.set_shader_parameter("rain_wetness", weather_wetness)
 
 func _apply_quality(chunk: Node3D) -> void:
 	var factors := [0.42, 0.62, 0.82, 1.0]
