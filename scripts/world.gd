@@ -5,6 +5,7 @@ const WILDLIFE_SCRIPT = preload("res://scripts/wildlife.gd")
 const NPC_SCRIPT = preload("res://scripts/frontier_npc.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/resource_node.gd")
 const STREAMER_SCRIPT = preload("res://scripts/terrain_streamer.gd")
+const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
 const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
 const WORLD_SIZE := 220.0
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_setup_environment()
 	_setup_rain()
 	_build_landmarks()
+	_spawn_imported_forest_props()
 	_build_trails()
 	_spawn_resources()
 	_spawn_player()
@@ -81,6 +83,32 @@ func _setup_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
+
+
+func _spawn_imported_forest_props() -> void:
+	# Imported CC0 GLTF scenes are optional until the asset workflow has populated
+	# the manifest. Procedural scenery remains as a safe fallback.
+	var placements := [
+		["tree_stump_01", Vector2(-18.0, 8.0), 0.72, 0.35],
+		["tree_stump_02", Vector2(24.0, 18.0), 0.62, 2.10],
+		["pine_roots", Vector2(-34.0, 42.0), 0.78, 1.25],
+		["fern_02", Vector2(16.0, -22.0), 0.82, 0.45],
+		["grass_medium_01", Vector2(-8.0, -31.0), 0.72, 2.70],
+		["pine_sapling_medium", Vector2(38.0, 12.0), 0.58, 0.90],
+		["fir_sapling_medium", Vector2(-48.0, -12.0), 0.64, 1.80]
+	]
+	for placement in placements:
+		var asset_id: String = placement[0]
+		var x: float = placement[1].x
+		var z: float = placement[1].y
+		var instance: Node3D = POLYHAVEN_ASSET_LIBRARY.instantiate_asset(asset_id)
+		if instance == null:
+			continue
+		instance.name = "PolyHaven_" + asset_id
+		instance.position = Vector3(x, _terrain_height(x, z), z)
+		instance.rotation.y = float(placement[3])
+		instance.scale = Vector3.ONE * float(placement[2])
+		add_child(instance)
 
 func _build_terrain() -> void:
 	var ground := StaticBody3D.new()
