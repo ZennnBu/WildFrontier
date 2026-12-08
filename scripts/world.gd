@@ -34,6 +34,7 @@ var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
 var frontier_audio: Node
 var _audio_zone := "wilderness"
+var village_lighting_timer := 0.0
 var mobile_quality := 0
 var performance_sample_timer := 0.0
 var performance_low_fps_timer := 0.0
@@ -64,6 +65,10 @@ func _ready() -> void:
 	set_quality(3)
 
 func _process(delta: float) -> void:
+	village_lighting_timer += delta
+	if village_lighting_timer >= 1.0:
+		village_lighting_timer = 0.0
+		_update_village_lighting()
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
 		rain_particles.global_position = player.global_position + Vector3(0, 12, 0)
 	wind_clock += delta
@@ -485,6 +490,7 @@ func _build_frontier_village() -> void:
 		lantern.light_energy = 0.42
 		lantern.omni_range = 5.5
 		lantern.shadow_enabled = false
+		lantern.add_to_group("village_lanterns")
 		house.add_child(lantern)
 		for leg_x in [-0.48, 0.48]:
 			for leg_z in [-0.27, 0.27]:
@@ -516,6 +522,7 @@ func _build_frontier_village() -> void:
 			window.mesh = window_mesh
 			window.position = Vector3(side * 1.35, 1.85, 2.12)
 			window.material_override = window_mat
+			window.add_to_group("village_windows")
 			house.add_child(window)
 		var door_pivot := Node3D.new()
 		door_pivot.name = "InteractiveCottageDoor"
@@ -561,6 +568,20 @@ func _build_frontier_village() -> void:
 		lamp.light_energy = 0.6
 		lamp.omni_range = 9.0
 		village.add_child(lamp)
+
+func _update_village_lighting() -> void:
+	var hour := fposmod(float(GameState.world_time), 24.0)
+	var night := hour < 5.5 or hour >= 19.0
+	var dusk := hour >= 17.0 and hour < 19.0
+	for node in get_tree().get_nodes_in_group("village_windows"):
+		if node is MeshInstance3D and node.material_override is StandardMaterial3D:
+			var mat := node.material_override as StandardMaterial3D
+			mat.emission_energy_multiplier = 0.85 if night else (0.28 if dusk else 0.0)
+	for node in get_tree().get_nodes_in_group("village_lanterns"):
+		if node is OmniLight3D:
+			var lamp := node as OmniLight3D
+			lamp.light_energy = 0.72 if night else (0.24 if dusk else 0.0)
+			lamp.visible = night or dusk
 
 func stone_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
