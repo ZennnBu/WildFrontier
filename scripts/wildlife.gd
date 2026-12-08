@@ -36,6 +36,11 @@ var _alert_timer := 0.0
 var _lod_timer := 0.0
 var _sense_timer := 0.0
 var _alarm_cooldown := 0.0
+var _water_need_timer := 0.0
+var _drinking_timer := 0.0
+var _needs_water := false
+var _is_drinking := false
+var _water_target := Vector3(-42.0, 0.0, 14.0)
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -43,6 +48,9 @@ func _ready() -> void:
 	_pick_destination()
 	_idle_action_timer = randf_range(2.0, 6.0)
 	_wildlife_call_timer = randf_range(9.0, 18.0)
+	_water_need_timer = randf_range(24.0, 52.0)
+	var shore_angle := randf_range(0.0, TAU)
+	_water_target = Vector3(-42.0 + cos(shore_angle) * 13.5, 0.0, 28.0 + sin(shore_angle) * 13.5)
 
 func _mat(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -329,6 +337,13 @@ func _physics_process(delta: float) -> void:
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_attack_animation_timer = maxf(0.0, _attack_animation_timer - delta)
 	_alarm_cooldown = maxf(0.0, _alarm_cooldown - delta)
+	_water_need_timer -= delta
+	_drinking_timer = maxf(0.0, _drinking_timer - delta)
+	if _water_need_timer <= 0.0 and not _needs_water:
+		_needs_water = true
+		_is_drinking = false
+		var shore_angle := randf_range(0.0, TAU)
+		_water_target = Vector3(-42.0 + cos(shore_angle) * randf_range(12.0, 15.0), 0.0, 28.0 + sin(shore_angle) * randf_range(12.0, 15.0))
 	_sense_timer -= delta
 	_alert_timer = maxf(0.0, _alert_timer - delta)
 	_wildlife_call_timer -= delta
@@ -358,12 +373,26 @@ func _physics_process(delta: float) -> void:
 		_scan_for_predators()
 	if think_timer <= 0.0:
 		think_timer = randf_range(2.0, 4.0)
-		if behaviour == Behaviour.WANDER:
+		if _needs_water and behaviour == Behaviour.WANDER:
+			destination = _water_target
+		elif behaviour == Behaviour.WANDER:
 			_pick_destination()
 		elif behaviour == Behaviour.FLEE and is_instance_valid(player):
 			destination = global_position + (global_position - player.global_position).normalized() * 12.0
+	if _needs_water and behaviour == Behaviour.WANDER and global_position.distance_to(_water_target) < 2.0:
+		_is_drinking = true
+		_drinking_timer = maxf(_drinking_timer, 5.0)
+		velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 3.0)
+		velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 3.0)
+		if _drinking_timer <= 0.05:
+			_needs_water = false
+			_is_drinking = false
+			_water_need_timer = randf_range(38.0, 68.0)
+			_pick_destination()
 	var direction := Vector3.ZERO
-	if behaviour == Behaviour.CHASE and is_instance_valid(player):
+	if _is_drinking:
+		direction = Vector3.ZERO
+	elif behaviour == Behaviour.CHASE and is_instance_valid(player):
 		direction = (player.global_position - global_position).normalized()
 	elif behaviour == Behaviour.FLEE and is_instance_valid(player):
 		direction = (global_position - player.global_position).normalized()
@@ -389,7 +418,7 @@ func _physics_process(delta: float) -> void:
 		var target_pose := Quaternion(Vector3.RIGHT, target_leg_angle)
 		_skeleton.set_bone_pose_rotation(bone_index, current_pose.slerp(target_pose, clampf(delta * 9.0, 0.0, 1.0)))
 	var moving := direction.length() > 0.05
-	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing else "idle")))
+	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing or _is_drinking else "idle")))
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
 		_grazing = randf() < (0.72 if species in ["cow", "horse", "donkey", "alpaca", "bison"] else 0.52) and species not in ["wolf", "fox", "lynx", "bear"]
@@ -400,7 +429,7 @@ func _physics_process(delta: float) -> void:
 	var attack_pose := sin((1.0 - _attack_animation_timer / 0.36) * PI) if _attack_animation_timer > 0.0 else 0.0
 	_body_root.rotation.x = lerpf(_body_root.rotation.x, -0.16 * attack_pose, delta * 12.0)
 	if _head_bone_index >= 0:
-		var head_pitch := 0.32 if _grazing else (0.12 if _alert_timer > 0.0 else 0.0)
+		var head_pitch := 0.58 if _is_drinking else (0.32 if _grazing else (0.12 if _alert_timer > 0.0 else 0.0))
 		var head_yaw := sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
 		var head_target := Quaternion(Vector3.UP, head_yaw) * Quaternion(Vector3.RIGHT, head_pitch)
 		var head_current := _skeleton.get_bone_pose_rotation(_head_bone_index)
