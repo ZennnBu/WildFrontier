@@ -1,15 +1,15 @@
 extends Node3D
 
 const CHUNK_SIZE := 64.0
-const VIEW_RADIUS := 2
+const VIEW_RADIUS := 1
 const RESOLUTION := 16
-const TREES_PER_CHUNK := 58
-const GRASS_CLUMPS_PER_CHUNK := 700
-const SHRUBS_PER_CHUNK := 72
-const FLOWER_PATCHES_PER_CHUNK := 54
-const ROCKS_PER_CHUNK := 34
-const FALLEN_LOGS_PER_CHUNK := 10
-const MUSHROOM_CLUSTERS_PER_CHUNK := 18
+const TREES_PER_CHUNK := 30
+const GRASS_CLUMPS_PER_CHUNK := 320
+const SHRUBS_PER_CHUNK := 30
+const FLOWER_PATCHES_PER_CHUNK := 22
+const ROCKS_PER_CHUNK := 14
+const FALLEN_LOGS_PER_CHUNK := 5
+const MUSHROOM_CLUSTERS_PER_CHUNK := 8
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
@@ -34,7 +34,7 @@ var player: Node3D
 var noise := FastNoiseLite.new()
 var chunks: Dictionary = {}
 var refresh_timer := 0.0
-var quality_level := 3
+var quality_level := 0
 
 func _ready() -> void:
 	noise.seed = 73291
@@ -134,7 +134,7 @@ func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
 	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "grass_medium_02", "pine_sapling_medium", "pine_sapling_small", "fir_sapling_medium", "tree_small_02", "jacaranda_tree", "shrub_01", "shrub_02", "flower_gazania", "flower_ursinia", "flower_heliophila"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 15485863 + key.y * 32452843) + 8123
-	for index in range(5):
+	for index in range(2):
 		var asset_id: String = candidates[rng.randi_range(0, candidates.size() - 1)]
 		if not available.has(asset_id):
 			continue
@@ -177,7 +177,7 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		var yaw := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
 		trunk_transforms.append(Transform3D(basis, base + Vector3(0, 1.6 * scale_factor, 0)))
-		for cluster in range(4):
+		for cluster in range(3):
 			var offset := Vector3(rng.randf_range(-0.60, 0.60), rng.randf_range(2.65, 3.65), rng.randf_range(-0.60, 0.60)) * scale_factor
 			var crown_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.72, 1.18), rng.randf_range(0.78, 1.20), rng.randf_range(0.72, 1.18)) * scale_factor)
 			crown_transforms.append(Transform3D(crown_basis, base + offset))
@@ -228,7 +228,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		if Vector2(wx, wz).length() < 1.8:
 			continue
 		var base := Vector3(px, _height(wx, wz) + 0.17, pz)
-		for blade_index in range(3):
+		for blade_index in range(2):
 			var yaw := rng.randf_range(0.0, TAU)
 			var scale_factor := rng.randf_range(0.65, 1.35)
 			var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
@@ -430,7 +430,7 @@ func set_quality(level: int) -> void:
 			_apply_quality(chunk)
 
 func _apply_quality(chunk: Node3D) -> void:
-	var factors := [0.35, 0.60, 0.82, 1.0]
+	var factors := [0.32, 0.55, 0.78, 1.0]
 	var factor: float = factors[quality_level]
 	for child in chunk.get_children():
 		if child is MultiMeshInstance3D and child.multimesh:
