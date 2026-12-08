@@ -23,6 +23,7 @@ func _ready() -> void:
 	_setup_environment()
 	_setup_rain()
 	_build_landmarks()
+	_build_trails()
 	_spawn_resources()
 	_spawn_player()
 	_spawn_wildlife()
@@ -367,3 +368,40 @@ func _restore_saved_structures() -> void:
 
 func restore_saved_structures() -> void:
 	_restore_saved_structures()
+
+func _build_trails() -> void:
+	var routes := [
+		[Vector3(0, 0, 0), Vector3(12, 0, 16), Vector3(9, 0, 13)],
+		[Vector3(0, 0, 0), Vector3(-42, 0, 28)],
+		[Vector3(12, 0, 16), Vector3(55, 0, -48)]
+	]
+	var transforms: Array[Transform3D] = []
+	for route in routes:
+		for segment in range(route.size() - 1):
+			var start: Vector3 = route[segment]
+			var finish: Vector3 = route[segment + 1]
+			var distance := start.distance_to(finish)
+			var steps := maxi(1, ceili(distance / 3.0))
+			for step in range(steps):
+				var t := (float(step) + 0.5) / float(steps)
+				var point := start.lerp(finish, t)
+				var next_point := start.lerp(finish, minf(1.0, t + 0.02))
+				var direction := (next_point - point).normalized()
+				var at := Vector3(point.x, _terrain_height(point.x, point.z) + 0.035, point.z)
+				var basis := Basis.looking_at(direction, Vector3.UP).scaled(Vector3(2.2, 0.07, distance / float(steps) * 1.05))
+				transforms.append(Transform3D(basis, at))
+	var mesh := BoxMesh.new()
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multimesh.set_instance_transform(i, transforms[i])
+	var trail := MultiMeshInstance3D.new()
+	trail.name = "WildernessTrails"
+	trail.multimesh = multimesh
+	var gravel := StandardMaterial3D.new()
+	gravel.albedo_color = Color(0.38, 0.34, 0.27)
+	gravel.roughness = 1.0
+	trail.material_override = gravel
+	add_child(trail)
