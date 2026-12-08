@@ -35,6 +35,10 @@ void fragment() {
     float blend = clamp(broad * 0.48 + medium * 0.34 + fine * 0.12 + fleck * 0.06, 0.0, 1.0);
     vec3 procedural_color = mix(ground_base, ground_accent, blend);
     procedural_color *= 1.0 + (fine - 0.5) * micro_detail;
+    float dune_ripple = sin(UV.y * 190.0 + noise2(UV * 12.0) * 8.0) * 0.5 + 0.5;
+    float pebble = smoothstep(0.975, 0.997, hash21(floor(UV * 330.0)));
+    procedural_color *= 0.94 + dune_ripple * 0.10;
+    procedural_color = mix(procedural_color, vec3(0.30, 0.235, 0.14), pebble * 0.30);
     if (use_ground_texture) {
         vec3 imported_color = texture(ground_texture, uv).rgb;
         procedural_color = mix(procedural_color, imported_color * mix(ground_base, vec3(1.0), 0.48), texture_blend);
