@@ -104,24 +104,24 @@ func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
 	var available := POLYHAVEN_ASSET_LIBRARY.available_assets()
 	if available.is_empty():
 		return
-	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "pine_sapling_medium", "fir_sapling_medium"]
+	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "grass_medium_02", "pine_sapling_medium", "pine_sapling_small", "fir_sapling_medium", "tree_small_02", "jacaranda_tree", "shrub_01", "shrub_02", "flower_gazania", "flower_ursinia", "flower_heliophila"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 15485863 + key.y * 32452843) + 8123
-	for index in range(2):
+	for index in range(5):
 		var asset_id: String = candidates[rng.randi_range(0, candidates.size() - 1)]
 		if not available.has(asset_id):
 			continue
 		var instance: Node3D = POLYHAVEN_ASSET_LIBRARY.instantiate_asset(asset_id)
 		if instance == null:
 			continue
-		var px := rng.randf_range(4.0, CHUNK_SIZE - 4.0)
-		var pz := rng.randf_range(4.0, CHUNK_SIZE - 4.0)
+		var px := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
+		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
 		instance.name = "Imported_" + asset_id
 		instance.position = Vector3(px, _height(wx, wz), pz)
 		instance.rotation.y = rng.randf_range(0.0, TAU)
-		var scale_factor := rng.randf_range(0.72, 1.12)
+		var scale_factor := rng.randf_range(0.62, 1.28)
 		instance.scale = Vector3.ONE * scale_factor
 		chunk.add_child(instance)
 
