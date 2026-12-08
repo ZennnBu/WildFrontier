@@ -167,6 +167,38 @@
         "Jenelle van Heerden": "All"
       },
       "source": "https://polyhaven.com/a/namaqualand_boulder_04"
+    },
+    "namaqualand_boulder_06": {
+      "name": "Namaqualand Boulder 06",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_boulder_06/namaqualand_boulder_06_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Greg Zaal": "Photography",
+        "Jenelle van Heerden": "modeling"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_boulder_06"
+    },
+    "namaqualand_cliff_01": {
+      "name": "Namaqualand Cliff 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_cliff_01/namaqualand_cliff_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "Photography",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_cliff_01"
+    },
+    "rock_moss_set_02": {
+      "name": "Rock Moss Set 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kless Gyzen": "All"
+      },
+      "source": "https://polyhaven.com/a/rock_moss_set_02"
     }
   },
   "textures": {
