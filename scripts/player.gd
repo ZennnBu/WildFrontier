@@ -516,6 +516,8 @@ func _open_action_menu() -> void:
 	action_menu.popup()
 
 func _on_action_menu_selected(id: int) -> void:
+	if id >= 1 and id <= 6:
+		_play_action_animation("interact" if id <= 4 else "use", 0.56)
 	match id:
 		1: GameState.craft_campfire()
 		2: place_campfire()
