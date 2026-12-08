@@ -28,7 +28,12 @@ void vertex() {
 void fragment() {
     float tint = clamp(shade_mix * 0.62 + (leaf_noise - 0.5) * leaf_variation, 0.0, 1.0);
     float vein = sin(UV.x * 74.0 + sin(UV.y * 18.0) * 2.0) * 0.025;
-    ALBEDO = mix(leaf_base, leaf_tip, tint) * (1.0 - abs(vein));
+    float damp_patch = smoothstep(0.72, 0.96, hash21(floor(UV * 84.0)));
+    float edge_tint = smoothstep(0.0, 0.18, UV.y);
+    vec3 leaf_color = mix(leaf_base, leaf_tip, tint);
+    leaf_color = mix(leaf_color, vec3(0.18, 0.34, 0.22), damp_patch * 0.20);
+    leaf_color *= 0.91 + edge_tint * 0.09;
+    ALBEDO = leaf_color * (1.0 - abs(vein));
     ROUGHNESS = 0.9;
     SPECULAR = 0.12;
 }
