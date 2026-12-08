@@ -145,7 +145,7 @@ func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
 	var available := POLYHAVEN_ASSET_LIBRARY.available_assets()
 	if available.is_empty():
 		return
-	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "grass_medium_02", "pine_sapling_medium", "pine_sapling_small", "fir_sapling_medium", "tree_small_02", "jacaranda_tree", "shrub_01", "shrub_02", "shrub_03", "shrub_04", "flower_gazania", "flower_ursinia", "flower_heliophila", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "namaqualand_boulder_04"]
+	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "grass_medium_02", "pine_sapling_medium", "pine_sapling_small", "fir_sapling_medium", "tree_small_02", "jacaranda_tree", "shrub_01", "shrub_02", "shrub_03", "shrub_04", "flower_gazania", "flower_ursinia", "flower_heliophila", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "namaqualand_boulder_04", "namaqualand_boulder_06", "namaqualand_cliff_01", "rock_moss_set_02"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 15485863 + key.y * 32452843) + 8123
 	for index in range(2):
