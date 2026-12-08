@@ -733,7 +733,7 @@ func _physics_process(delta: float) -> void:
 			var frame_ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			var draw_calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			var video_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
-			perf_label.text = "DEVICE PERFORMANCE\\nFPS %d  |  Frame %.1f ms\\nDraw calls %d  |  Video %.1f MB" % [int(fps), frame_ms, int(draw_calls), video_mb]
+			perf_label.text = "DEVICE PERFORMANCE\nFPS %d  |  Frame %.1f ms\nDraw calls %d  |  Video %.1f MB" % [int(fps), frame_ms, int(draw_calls), video_mb]
 	context_scan_timer += delta
 	action_animation_timer = maxf(0.0, action_animation_timer - delta)
 	if context_scan_timer >= 0.18:
@@ -1028,4 +1028,4 @@ func _refresh_hud() -> void:
 			"Explore the lake and cave  •  %s / %s" % ["Lake found" if bool(GameState.discovered_locations.get("lake", false)) else "Lake unknown", "Cave found" if bool(GameState.discovered_locations.get("cave", false)) else "Cave unknown"],
 			"Valley explored  •  Return to free exploration"
 		]
-		quest_tracker_label.text = "CURRENT OBJECTIVE\\n" + objectives[clampi(GameState.quest_stage, 0, objectives.size() - 1)]
+		quest_tracker_label.text = "CURRENT OBJECTIVE\n" + objectives[clampi(GameState.quest_stage, 0, objectives.size() - 1)]
