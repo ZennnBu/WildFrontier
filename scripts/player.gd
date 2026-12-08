@@ -294,7 +294,43 @@ func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_
 		var pack_mesh := BoxMesh.new()
 		pack_mesh.size = Vector3.ONE
 		clothing.mesh = pack_mesh
-		clothing.scale = dimensions
+		var tier_scale := [1.0, 1.08, 1.16, 1.24][clampi(GameState.backpack_level, 0, 3)]
+		clothing.scale = dimensions * tier_scale
+		var pack_material := StandardMaterial3D.new()
+		var pack_colors := [Color(0.075, 0.095, 0.075), Color(0.12, 0.19, 0.13), Color(0.16, 0.13, 0.085), Color(0.12, 0.17, 0.21)]
+		pack_material.albedo_color = pack_colors[clampi(GameState.backpack_level, 0, 3)]
+		pack_material.roughness = 0.94
+		clothing.material_override = pack_material
+		var pocket := MeshInstance3D.new()
+		var pocket_mesh := BoxMesh.new()
+		pocket_mesh.size = Vector3(0.72, 0.34, 0.20)
+		pocket.mesh = pocket_mesh
+		pocket.position = Vector3(0.0, -0.20, 0.52)
+		pocket.material_override = pack_material
+		clothing.add_child(pocket)
+		for side in [-1.0, 1.0]:
+			var side_pocket := MeshInstance3D.new()
+			var side_mesh := CapsuleMesh.new()
+			side_mesh.radius = 0.11
+			side_mesh.height = 0.34
+			side_pocket.mesh = side_mesh
+			side_pocket.position = Vector3(side * 0.53, -0.04, 0.0)
+			side_pocket.material_override = pack_material
+			clothing.add_child(side_pocket)
+		if GameState.backpack_level >= 1:
+			var bedroll := MeshInstance3D.new()
+			var roll_mesh := CylinderMesh.new()
+			roll_mesh.top_radius = 0.105
+			roll_mesh.bottom_radius = 0.105
+			roll_mesh.height = 0.82
+			bedroll.mesh = roll_mesh
+			bedroll.rotation.z = deg_to_rad(90.0)
+			bedroll.position = Vector3(0.0, 0.42, 0.16)
+			var roll_mat := StandardMaterial3D.new()
+			roll_mat.albedo_color = Color(0.42, 0.31, 0.20)
+			roll_mat.roughness = 1.0
+			bedroll.material_override = roll_mat
+			clothing.add_child(bedroll)
 	else:
 		# Rounded fitted pieces avoid the hard block silhouette while staying
 		# attached to the animated skeleton bones.
