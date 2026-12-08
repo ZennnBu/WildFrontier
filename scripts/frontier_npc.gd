@@ -30,6 +30,9 @@ func _ready() -> void:
 	_label.font_size = 32
 	add_child(_label)
 
+func get_interaction_prompt() -> String:
+	return "TALK  •  GUIDE"
+
 func interact() -> void:
 	if not is_instance_valid(player):
 		return
