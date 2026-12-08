@@ -4,7 +4,7 @@ const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 1
 const RESOLUTION := 16
 const TREES_PER_CHUNK := 38
-const GRASS_CLUMPS_PER_CHUNK := 420
+const GRASS_CLUMPS_PER_CHUNK := 560
 const SHRUBS_PER_CHUNK := 40
 const FLOWER_PATCHES_PER_CHUNK := 30
 const ROCKS_PER_CHUNK := 18
@@ -231,7 +231,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = abs(key.x * 83492791 + key.y * 297121507) + 9187
 	var blade := QuadMesh.new()
-	blade.size = Vector2(0.20, 0.62)
+	blade.size = Vector2(0.24, 0.86)
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	for i in range(GRASS_CLUMPS_PER_CHUNK):
@@ -239,15 +239,16 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(0.5, CHUNK_SIZE - 0.5)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
-		if Vector2(wx, wz).length() < 1.8:
+		# Keep only a tiny clear spot at spawn; grass should reach the player's feet.
+		if Vector2(wx, wz).length() < 0.42:
 			continue
-		var base := Vector3(px, _height(wx, wz) + 0.24, pz)
-		for blade_index in range(2):
+		var base := Vector3(px, _height(wx, wz) + 0.43, pz)
+		for blade_index in range(3):
 			var yaw := rng.randf_range(0.0, TAU)
-			var scale_factor := rng.randf_range(0.65, 1.35)
+			var scale_factor := rng.randf_range(0.72, 1.42)
 			var basis := Basis(Vector3.UP, yaw).scaled(Vector3(scale_factor, scale_factor, scale_factor))
-			transforms.append(Transform3D(basis, base + Vector3(rng.randf_range(-0.12, 0.12), 0.0, rng.randf_range(-0.12, 0.12))))
-			colors.append(Color(rng.randf_range(0.16, 0.34), rng.randf_range(0.38, 0.68), rng.randf_range(0.10, 0.24)))
+			transforms.append(Transform3D(basis, base + Vector3(rng.randf_range(-0.14, 0.14), 0.0, rng.randf_range(-0.14, 0.14))))
+			colors.append(Color(rng.randf_range(0.14, 0.30), rng.randf_range(0.34, 0.62), rng.randf_range(0.08, 0.22)))
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
