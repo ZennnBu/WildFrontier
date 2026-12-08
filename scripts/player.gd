@@ -46,6 +46,8 @@ var player_skeleton: Skeleton3D
 var limb_bone_indices: Dictionary = {}
 var imported_character: Node3D
 var imported_animation_player: AnimationPlayer
+var imported_skeleton: Skeleton3D
+var tool_attachment: BoneAttachment3D
 var imported_animation_state := ""
 var perf_label: Label
 var perf_refresh_timer := 0.0
@@ -222,6 +224,7 @@ func _load_imported_character() -> void:
 	imported_character.rotation.y = PI
 	imported_character.add_child(model)
 	imported_animation_player = animation_player
+	imported_skeleton = _find_character_skeleton(model)
 	_dress_imported_explorer(model)
 	_update_imported_animation("idle")
 
@@ -250,6 +253,22 @@ func _find_character_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 
+func _attach_equipped_tool() -> void:
+	if is_instance_valid(imported_skeleton):
+		var hand_index := imported_skeleton.find_bone("hand_r")
+		if hand_index < 0:
+			hand_index = imported_skeleton.find_bone("hand.R")
+		if hand_index >= 0:
+			tool_attachment = BoneAttachment3D.new()
+			tool_attachment.name = "RightHandToolAttachment"
+			tool_attachment.bone_name = imported_skeleton.get_bone_name(hand_index)
+			imported_skeleton.add_child(tool_attachment)
+			tool_attachment.add_child(equipped_tool)
+			equipped_tool.position = Vector3(0.0, -0.10, 0.02)
+			return
+	if is_instance_valid(right_arm):
+		right_arm.add_child(equipped_tool)
+		equipped_tool.position = Vector3(0.02, -0.38, -0.13)
 func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_name: String, local_position: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var bone_name := ""
 	for candidate in bone_candidates:
@@ -597,8 +616,7 @@ func _toggle_equipment() -> void:
 			metal.roughness = 0.28
 			blade.material_override = metal
 			equipped_tool.add_child(blade)
-			right_arm.add_child(equipped_tool)
-			equipped_tool.position = Vector3(0.02, -0.38, -0.13)
+			_attach_equipped_tool()
 		_play_action_animation("equip", 0.58)
 		GameState.notification.emit("Trail hatchet equipped. HIT damage increased.")
 	else:
@@ -752,6 +770,7 @@ func _physics_process(delta: float) -> void:
 		landing_bounce = 0.0
 	elif not was_grounded and is_on_floor():
 		landing_bounce = 1.0
+		_play_action_animation("land", 0.42)
 	was_grounded = is_on_floor()
 	landing_bounce = move_toward(landing_bounce, 0.0, delta * 3.8)
 	if is_instance_valid(visual_root):
