@@ -200,7 +200,7 @@ func _add_lake(at: Vector3) -> void:
 	mesh.bottom_radius = 17.0
 	mesh.height = 0.12
 	water.mesh = mesh
-	water.position = at + Vector3(0, -0.6, 0)
+	water.position = at + Vector3(0, 0.2, 0)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.08, 0.35, 0.48, 0.82)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -282,7 +282,7 @@ func _setup_streamer() -> void:
 
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
-	var water_y := _terrain_height(lake_center.x, lake_center.y) - 0.6
+	var water_y := _terrain_height(lake_center.x, lake_center.y) + 0.2
 	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2
 
 func _setup_rain() -> void:
