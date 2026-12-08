@@ -6,6 +6,7 @@ config/name="Wild Frontier"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="Explore a vast wilderness, survive, and discover the frontier."
+config/icon="res://assets/branding/wildfrontier_logo.svg"
 
 [autoload]
 GameState="*res://scripts/game_state.gd"
