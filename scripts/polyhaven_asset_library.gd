@@ -43,8 +43,9 @@ static func instantiate_asset(asset_id: String) -> Node3D:
 	wrapper.add_child(instance)
 	return wrapper
 
-static func texture_for_biome(biome: String, map_name := "Diffuse") -> Texture2D:
+static func texture_for_biome(biome: String, map_name := "Diffuse", variant := 0) -> Texture2D:
 	_load_manifest()
+	var matches: Array = []
 	for entry in _texture_manifest.values():
 		if typeof(entry) != TYPE_DICTIONARY or str(entry.get("biome", "")) != biome:
 			continue
@@ -53,10 +54,11 @@ static func texture_for_biome(biome: String, map_name := "Diffuse") -> Texture2D
 			continue
 		var path := str(maps.get(map_name, ""))
 		if not path.is_empty() and ResourceLoader.exists(path):
-			var loaded = ResourceLoader.load(path)
-			if loaded is Texture2D:
-				return loaded
-	return null
+			matches.append(path)
+	if variant < 0 or variant >= matches.size():
+		return null
+	var loaded = ResourceLoader.load(str(matches[variant]))
+	return loaded if loaded is Texture2D else null
 
 static func available_assets() -> PackedStringArray:
 	_load_manifest()
