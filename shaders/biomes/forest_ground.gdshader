@@ -35,6 +35,16 @@ void fragment() {
     float blend = clamp(broad * 0.48 + medium * 0.34 + fine * 0.12 + fleck * 0.06, 0.0, 1.0);
     vec3 procedural_color = mix(ground_base, ground_accent, blend);
     procedural_color *= 1.0 + (fine - 0.5) * micro_detail;
+    // Fine forest-floor breakup: scattered leaf litter, tiny stones and mossy pockets.
+    float litter_hash = hash21(floor(UV * 185.0));
+    float litter_mask = smoothstep(0.91, 0.985, litter_hash) * (0.45 + broad * 0.55);
+    float stone_hash = hash21(floor(UV * 310.0 + 17.0));
+    float stone_mask = smoothstep(0.965, 0.995, stone_hash);
+    float moss_noise = noise2(UV * 31.0 + vec2(8.4, 2.7));
+    float moss_mask = smoothstep(0.62, 0.86, moss_noise) * (1.0 - smoothstep(0.82, 0.96, fine));
+    procedural_color = mix(procedural_color, vec3(0.19, 0.145, 0.075), litter_mask * 0.32);
+    procedural_color = mix(procedural_color, vec3(0.39, 0.40, 0.34), stone_mask * 0.22);
+    procedural_color = mix(procedural_color, vec3(0.075, 0.19, 0.075), moss_mask * 0.20);
     if (use_ground_texture) {
         vec3 imported_color = texture(ground_texture, uv).rgb;
         procedural_color = mix(procedural_color, imported_color * mix(ground_base, vec3(1.0), 0.48), texture_blend);
