@@ -9,8 +9,8 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Procedural terrain streaming: 64x64 world chunks load around the player and unload when far away. Five directional biome regions are assigned as the player explores: central Forest, eastern Desert, northern Snowfields, western Autumnwood and southern Swamplands.
 - MultiMesh gravel trails connect the starting camp, guide cabin, lake and cave approach.
 - Lakeside timber dock landmark with individually placed planks, support posts, end beam and warm lantern lighting.
-- Pinewatch Village landmark with five timber-and-plaster cottages, warm windows, a central well, sign and lantern lighting.
-- The Sunken Sanctum dungeon landmark with a carved stone gate, pillars, glowing runes/crystals, approach steps and blue atmospheric lighting.
+- Pinewatch Village landmark with five timber-and-plaster cottages, warm windows, a central well, sign and lantern lighting; cottages now have walk-in room layouts, beds/tables, wall/floor collision and animated interactable doors.
+- The Sunken Sanctum is now a walkable underground corridor and vault chamber with collision walls/floor, an interactable entry gate, three rune plinths (solve in order 3 → 1 → 2), a rising vault gate and a one-time ancient supply cache.
 - Guide cabin windows use warm emissive glass for a cozy dusk/night landmark accent.
 - Per-chunk terrain collision and deterministic terrain generation.
 - Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
@@ -32,6 +32,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
+- Original procedural wilderness ambience synthesized locally at runtime (soft wind and distant bird chirps); no large audio file is required.
 - Swimming movement in the lake area.
 - Versioned JSON saves that retain inventory, quest progress and achievements while defaulting newly introduced fields when reading older saves.
 - Optional imported forest-prop loader with safe procedural fallback when the external asset pack is absent.
@@ -88,3 +89,12 @@ This is an evolving prototype, not a finished commercial-scale open-world game. 
 - Improved wildlife ecology with grazing/foraging idle poses for herbivores, stronger nocturnal movement, and a per-animal attack cooldown with species-scaled contact damage.
 
 These are procedural Godot models and code changes. The updated game has not yet been run on-device or build-tested; the movement and grass fixes still need visual confirmation in the next permitted build.
+
+
+## Android performance pass
+- Default world streaming radius reduced from a 5x5 chunk grid to a 3x3 grid around the player.
+- Default terrain density reduced for trees, grass, shrubs, flowers, rocks, fallen logs and mushrooms while retaining MultiMesh batching.
+- Default startup quality is now the **MOBILE** preset: lower shadow and glow cost, reduced foliage instance visibility, fewer wildlife actors and a smaller rain particle budget.
+- Internal render viewport reduced to 960x540 in landscape orientation to lower GPU fill cost on mid-range phones; UI stretches to the screen.
+- The existing graphics menu still allows players to raise quality manually. Higher presets may reduce frame rate on mobile.
+- These are code-level performance reductions, not measured FPS claims; Galaxy A55 and other Android device testing is still pending.
