@@ -5,13 +5,14 @@ import json
 import struct
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
-HF_DATASET = "https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main"
+BASE_CHARACTER_ZIP = "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip"
 ANIMAL_RAW = "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack"
 ROOT = Path("assets/imported_models")
-USER_AGENT = "WildFrontier-CC0-Asset-Importer/1.3"
+USER_AGENT = "WildFrontier-CC0-Asset-Importer/1.4"
 SAFE_CLIP_WORDS = ("idle", "walk", "run", "jog", "sprint", "jump", "swim", "fall", "land", "crouch", "crawl", "sit", "stand", "graze", "eat")
 ANIMAL_MODELS = {
     "deer": "Deer.glb",
@@ -25,17 +26,17 @@ def fetch(url: str, destination: Path, max_bytes: int = 16 * 1024 * 1024) -> int
     destination.parent.mkdir(parents=True, exist_ok=True)
     total = 0
     try:
-        with urllib.request.urlopen(request, timeout=180) as response, destination.open("wb") as output:
+        with urllib.request.urlopen(request, timeout=240) as response, destination.open("wb") as output:
             length = int(response.headers.get("Content-Length", "0") or 0)
             if length > max_bytes:
-                raise RuntimeError(f"Asset exceeds mobile limit ({length} bytes)")
+                raise RuntimeError(f"Asset exceeds configured limit ({length} bytes)")
             while True:
                 block = response.read(1024 * 1024)
                 if not block:
                     break
                 total += len(block)
                 if total > max_bytes:
-                    raise RuntimeError("Asset exceeds mobile limit while downloading")
+                    raise RuntimeError("Asset exceeds configured limit while downloading")
                 output.write(block)
     except Exception:
         destination.unlink(missing_ok=True)
@@ -45,13 +46,25 @@ def fetch(url: str, destination: Path, max_bytes: int = 16 * 1024 * 1024) -> int
         raise RuntimeError(f"Empty asset download: {url}")
     return total
 
-def keep_locomotion_only(path: Path) -> list[str]:
-    data = path.read_bytes()
+def glb_document(data: bytes) -> dict:
     if len(data) < 20 or data[:4] != b"glTF":
-        raise RuntimeError(f"Invalid GLB: {path}")
+        raise RuntimeError("Invalid GLB header")
     _, version, declared_length = struct.unpack_from("<4sII", data, 0)
     if version != 2 or declared_length != len(data):
-        raise RuntimeError(f"Unsupported or truncated GLB: {path}")
+        raise RuntimeError("Unsupported or truncated GLB")
+    offset = 12
+    while offset < len(data):
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        payload = data[offset:offset + chunk_length]
+        offset += chunk_length
+        if chunk_type == 0x4E4F534A:
+            return json.loads(payload.decode("utf-8").rstrip(" \t\r\n\0"))
+    raise RuntimeError("GLB JSON chunk missing")
+
+def keep_locomotion_only(path: Path) -> list[str]:
+    data = path.read_bytes()
+    document = glb_document(data)
     offset = 12
     chunks = []
     kept_names = []
@@ -61,15 +74,15 @@ def keep_locomotion_only(path: Path) -> list[str]:
         payload = data[offset:offset + chunk_length]
         offset += chunk_length
         if chunk_type == 0x4E4F534A:
-            document = json.loads(payload.decode("utf-8").rstrip(" \t\r\n\0"))
+            parsed = json.loads(payload.decode("utf-8").rstrip(" \t\r\n\0"))
             safe = []
-            for animation in document.get("animations", []):
+            for animation in parsed.get("animations", []):
                 name = str(animation.get("name", ""))
                 if any(term in name.lower() for term in SAFE_CLIP_WORDS):
                     safe.append(animation)
                     kept_names.append(name)
-            document["animations"] = safe
-            payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+            parsed["animations"] = safe
+            payload = json.dumps(parsed, separators=(",", ":")).encode("utf-8")
             payload += b" " * ((4 - len(payload) % 4) % 4)
         chunks.append((chunk_type, payload))
     output = bytearray(struct.pack("<4sII", b"glTF", 2, 0))
@@ -82,60 +95,57 @@ def keep_locomotion_only(path: Path) -> list[str]:
         raise RuntimeError(f"No idle or locomotion clips in {path.name}")
     return kept_names
 
-def load_character_row(metadata_path: Path) -> dict:
-    candidates = []
-    with metadata_path.open(encoding="utf-8") as source:
-        for line in source:
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            license_name = str(row.get("license", "")).upper()
-            if license_name not in {"CC0", "CC0-1.0"} or not row.get("rigged"):
-                continue
-            pack = str(row.get("kit_slug", "")).lower()
-            source_url = str(row.get("source_url", "")).lower()
-            if pack == "universalbasecharacters" or "universalbasecharacters" in source_url:
-                engine_path = row.get("files", {}).get("engine")
-                if engine_path:
-                    row["_engine_path"] = engine_path
-                    candidates.append(row)
-    if not candidates:
-        raise RuntimeError("No rigged CC0 base explorer model found in model metadata")
-    candidates.sort(key=lambda row: (
-        0 if "regular" in str(row.get("title", "")).lower() else 1,
-        0 if "male" in str(row.get("title", "")).lower() else 1,
-        int(row.get("engine_bytes", 10**12)),
-        str(row.get("title", "")),
-    ))
-    return candidates[0]
+def import_base_character() -> tuple[Path, str, int]:
+    zip_path = ROOT / "_base_characters.zip"
+    fetch(BASE_CHARACTER_ZIP, zip_path, max_bytes=180 * 1024 * 1024)
+    destination = ROOT / "character" / "explorer" / "Explorer.glb"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    title = ""
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            names = [name for name in archive.namelist() if name.lower().endswith(".glb")]
+            names.sort(key=lambda name: (
+                0 if "regular" in name.lower() else 1,
+                0 if "male" in name.lower() else 1,
+                name.lower(),
+            ))
+            for name in names:
+                data = archive.read(name)
+                document = glb_document(data)
+                if document.get("skins"):
+                    destination.write_bytes(data)
+                    title = Path(name).stem
+                    break
+            if not title:
+                raise RuntimeError("No rigged GLB humanoid found in base character pack")
+            license_names = [name for name in archive.namelist() if Path(name).name.lower() in {"license.txt", "license"}]
+            if license_names:
+                license_path = ROOT / "licenses" / "quaternius_base_characters_license.txt"
+                license_path.parent.mkdir(parents=True, exist_ok=True)
+                license_path.write_bytes(archive.read(license_names[0]))
+    finally:
+        zip_path.unlink(missing_ok=True)
+    return destination, title, destination.stat().st_size
 
 def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
-    metadata_path = ROOT / "_metadata.jsonl"
-    fetch(f"{HF_DATASET}/metadata.jsonl", metadata_path, max_bytes=2 * 1024 * 1024)
-    character_row = load_character_row(metadata_path)
-    character_path = ROOT / "character" / "explorer" / "Explorer.glb"
-    engine_path = str(character_row["_engine_path"])
-    character_bytes = fetch(f"{HF_DATASET}/{quote(engine_path, safe='/')}", character_path)
-    metadata_path.unlink(missing_ok=True)
-
+    character_path, character_title, character_bytes = import_base_character()
     manifest = {
         "provider": "Quaternius",
         "license": "CC0-1.0",
         "character": {
-            "title": str(character_row.get("title", "Explorer")),
+            "title": character_title,
             "scene": "res://" + character_path.as_posix(),
             "clips": ["idle", "walk", "run", "jump", "swim"],
             "rigged": True,
             "license": "CC0-1.0",
-            "source": str(character_row.get("source_url", "https://quaternius.com/packs/universalbasecharacters.html")),
+            "source": "https://quaternius.com/packs/universalbasecharacters.html",
         },
         "animals": {},
         "credits": "Quaternius 3D models, CC0 1.0",
     }
     total = character_bytes
-    print(f"Imported explorer base model: {manifest['character']['title']} ({character_bytes / 1048576:.1f} MiB)")
+    print(f"Imported rigged explorer base: {character_title} ({character_bytes / 1048576:.1f} MiB)")
 
     for species, filename in ANIMAL_MODELS.items():
         destination = ROOT / "animals" / species / filename
