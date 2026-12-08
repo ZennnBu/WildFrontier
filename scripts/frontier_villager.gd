@@ -4,6 +4,8 @@ class_name FrontierVillager
 var route: Array[Vector3] = []
 var route_index := 0
 var walk_speed := 1.05
+var display_name := "Villager"
+var name_label: Label3D
 var pause_timer := 0.0
 var walk_clock := 0.0
 var body_mesh: MeshInstance3D
@@ -41,6 +43,12 @@ func _ready() -> void:
 	collision.position.y = 0.82
 	add_child(collision)
 	_build_villager()
+	name_label = Label3D.new()
+	name_label.text = display_name
+	name_label.position.y = 2.15
+	name_label.font_size = 22
+	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(name_label)
 	if route.size() > 1:
 		route_index = 1
 
@@ -63,7 +71,7 @@ func _build_villager() -> void:
 	_part(self, sphere, Vector3(-0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
 	_part(self, sphere, Vector3(0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	walk_clock += delta
 	if pause_timer > 0.0:
 		pause_timer = maxf(0.0, pause_timer - delta)
