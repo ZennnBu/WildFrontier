@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json
 import struct
+import shutil
 import urllib.error
 import urllib.request
 import zipfile
@@ -100,8 +101,8 @@ def import_base_character() -> tuple[Path, str, int]:
     fetch(BASE_CHARACTER_ZIP, zip_path, max_bytes=180 * 1024 * 1024)
     destination_dir = ROOT / "character" / "explorer"
     destination_dir.mkdir(parents=True, exist_ok=True)
-    title = ""
     destination = destination_dir / "Explorer.glb"
+    title = ""
     total = 0
     try:
         with zipfile.ZipFile(zip_path) as archive:
@@ -109,54 +110,66 @@ def import_base_character() -> tuple[Path, str, int]:
             excluded_parts = ("eyebrow", "hair", "eyes", "mouth", "nose", "shirt", "pants", "shoe", "boot", "glove", "accessory", "backpack", "helmet")
             full_body_names = [name for name in names if not any(part in Path(name).stem.lower() for part in excluded_parts)]
             full_body_names.sort(key=lambda name: (
+                0 if name.lower().endswith(".glb") else 1,
                 0 if "regular_male" in Path(name).stem.lower() else 1,
                 0 if "male" in Path(name).stem.lower() else 1,
                 0 if "fullbody" in Path(name).stem.lower() else 1,
                 name.lower(),
             ))
             print(f"Checking {len(full_body_names)} full-body character exports")
+            archive_names = archive.namelist()
             for name in full_body_names:
-                data = archive.read(name)
-                document = glb_document(data) if name.lower().endswith(".glb") else json.loads(data.decode("utf-8"))
-                if not document.get("skins") or len(document.get("nodes", [])) < 10:
-                    continue
-                title = Path(name).stem
-                if name.lower().endswith(".glb"):
-                    destination.write_bytes(data)
-                    total = len(data)
-                else:
-                    destination = destination_dir / "Explorer.gltf"
-                    destination.write_bytes(data)
-                    total = len(data)
-                    source_dir = Path(name).parent
-                    for resource in list(document.get("buffers", [])) + list(document.get("images", [])):
-                        uri = str(resource.get("uri", ""))
-                        if not uri or uri.startswith("data:"):
-                            continue
-                        relative = Path(unquote(uri.replace("\\\\", "/")))
-                        if ".." in relative.parts or relative.is_absolute():
-                            raise RuntimeError("Unsafe external GLTF resource path")
-                        archive_names = archive.namelist()
-                        expected = (source_dir / relative).as_posix()
-                        if expected in archive_names:
-                            source_name = expected
-                        else:
-                            suffix = relative.as_posix().lower()
-                            matches = [entry for entry in archive_names if entry.lower().endswith("/" + suffix)]
-                            if not matches:
-                                matches = [entry for entry in archive_names if Path(entry).name.lower() == relative.name.lower()]
-                            if not matches:
-                                raise RuntimeError(f"Missing GLTF dependency: {expected}")
-                            source_name = sorted(matches, key=lambda entry: (len(entry), entry.lower()))[0]
-                        output_path = destination_dir / relative
-                        output_path.parent.mkdir(parents=True, exist_ok=True)
-                        payload = archive.read(source_name)
-                        output_path.write_bytes(payload)
-                        total += len(payload)
-                break
+                shutil.rmtree(destination_dir, ignore_errors=True)
+                destination_dir.mkdir(parents=True, exist_ok=True)
+                try:
+                    data = archive.read(name)
+                    document = glb_document(data) if name.lower().endswith(".glb") else json.loads(data.decode("utf-8"))
+                    if not document.get("skins") or len(document.get("nodes", [])) < 10:
+                        continue
+                    title = Path(name).stem
+                    if name.lower().endswith(".glb"):
+                        destination.write_bytes(data)
+                        total = len(data)
+                    else:
+                        destination = destination_dir / "Explorer.gltf"
+                        destination.write_bytes(data)
+                        total = len(data)
+                        source_dir = Path(name).parent
+                        copied = set()
+                        for resource in list(document.get("buffers", [])) + list(document.get("images", [])):
+                            uri = str(resource.get("uri", ""))
+                            if not uri or uri.startswith("data:"):
+                                continue
+                            relative = Path(unquote(uri.replace("\\\\", "/")))
+                            if ".." in relative.parts or relative.is_absolute():
+                                raise RuntimeError("Unsafe external GLTF resource path")
+                            expected = (source_dir / relative).as_posix()
+                            if expected in archive_names:
+                                source_name = expected
+                            else:
+                                suffix = relative.as_posix().lower()
+                                matches = [entry for entry in archive_names if entry.lower().endswith("/" + suffix)]
+                                if not matches:
+                                    matches = [entry for entry in archive_names if Path(entry).name.lower() == relative.name.lower()]
+                                if not matches:
+                                    raise RuntimeError(f"Missing GLTF dependency: {expected}")
+                                source_name = sorted(matches, key=lambda entry: (len(entry), entry.lower()))[0]
+                            if source_name in copied:
+                                continue
+                            copied.add(source_name)
+                            output_path = destination_dir / relative
+                            output_path.parent.mkdir(parents=True, exist_ok=True)
+                            payload = archive.read(source_name)
+                            output_path.write_bytes(payload)
+                            total += len(payload)
+                    break
+                except (RuntimeError, KeyError, ValueError) as error:
+                    print(f"Skipping character export {name}: {error}")
+                    title = ""
+                    total = 0
             if not title:
-                raise RuntimeError("No rigged GLB/GLTF humanoid found in base character pack")
-            license_names = [name for name in archive.namelist() if Path(name).name.lower() in {"license.txt", "license"}]
+                raise RuntimeError("No complete rigged humanoid export found in base character pack")
+            license_names = [name for name in archive_names if Path(name).name.lower() in {"license.txt", "license"}]
             if license_names:
                 license_path = ROOT / "licenses" / "quaternius_base_characters_license.txt"
                 license_path.parent.mkdir(parents=True, exist_ok=True)
