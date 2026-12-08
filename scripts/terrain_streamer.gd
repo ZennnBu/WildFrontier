@@ -1,0 +1,131 @@
+extends Node3D
+
+const CHUNK_SIZE := 64.0
+const VIEW_RADIUS := 2
+const RESOLUTION := 16
+const TREES_PER_CHUNK := 30
+
+var player: Node3D
+var noise := FastNoiseLite.new()
+var chunks: Dictionary = {}
+var refresh_timer := 0.0
+
+func _ready() -> void:
+	noise.seed = 73291
+	noise.frequency = 0.018
+	_refresh_chunks()
+
+func _process(delta: float) -> void:
+	refresh_timer += delta
+	if refresh_timer >= 0.7:
+		refresh_timer = 0.0
+		_refresh_chunks()
+
+func _height(x: float, z: float) -> float:
+	return noise.get_noise_2d(x, z) * 4.0
+
+func _key(pos: Vector3) -> Vector2i:
+	return Vector2i(floori(pos.x / CHUNK_SIZE), floori(pos.z / CHUNK_SIZE))
+
+func _refresh_chunks() -> void:
+	if not is_instance_valid(player):
+		return
+	var center := _key(player.global_position)
+	var required: Dictionary = {}
+	for z in range(center.y - VIEW_RADIUS, center.y + VIEW_RADIUS + 1):
+		for x in range(center.x - VIEW_RADIUS, center.x + VIEW_RADIUS + 1):
+			var key := Vector2i(x, z)
+			required[key] = true
+			if not chunks.has(key):
+				chunks[key] = _make_chunk(key)
+	for key in chunks.keys():
+		if not required.has(key):
+			var old: Node = chunks[key]
+			if is_instance_valid(old):
+				old.queue_free()
+			chunks.erase(key)
+
+func _make_chunk(key: Vector2i) -> Node3D:
+	var chunk := Node3D.new()
+	chunk.name = "Terrain_%d_%d" % [key.x, key.y]
+	chunk.position = Vector3(key.x * CHUNK_SIZE, 0, key.y * CHUNK_SIZE)
+	add_child(chunk)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(RESOLUTION):
+		for x in range(RESOLUTION):
+			var x0 := float(x) / RESOLUTION * CHUNK_SIZE
+			var z0 := float(z) / RESOLUTION * CHUNK_SIZE
+			var x1 := float(x + 1) / RESOLUTION * CHUNK_SIZE
+			var z1 := float(z + 1) / RESOLUTION * CHUNK_SIZE
+			var a := Vector3(x0, _height(chunk.position.x + x0, chunk.position.z + z0), z0)
+			var b := Vector3(x1, _height(chunk.position.x + x1, chunk.position.z + z0), z0)
+			var c := Vector3(x0, _height(chunk.position.x + x0, chunk.position.z + z1), z1)
+			var d := Vector3(x1, _height(chunk.position.x + x1, chunk.position.z + z1), z1)
+			for point in [a, c, b, b, c, d]:
+				surface.set_color(Color(0.18, 0.30 + clampf(point.y * 0.008, -0.08, 0.08), 0.14))
+				surface.add_vertex(point)
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+	var view := MeshInstance3D.new()
+	view.mesh = terrain_mesh
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.vertex_color_use_as_albedo = true
+	ground_mat.roughness = 1.0
+	view.material_override = ground_mat
+	chunk.add_child(view)
+	var collision := CollisionShape3D.new()
+	collision.shape = terrain_mesh.create_trimesh_shape()
+	chunk.add_child(collision)
+	_add_trees(chunk, key)
+	return chunk
+
+func _add_trees(chunk: Node3D, key: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(key.x * 73856093 + key.y * 19349663) + 47291
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.14
+	trunk_mesh.bottom_radius = 0.23
+	trunk_mesh.height = 2.8
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.3
+	crown_mesh.height = 2.6
+	var trunk_transforms: Array[Transform3D] = []
+	var crown_transforms: Array[Transform3D] = []
+	for i in range(TREES_PER_CHUNK):
+		var px := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
+		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		if Vector2(wx, wz).length() < 14.0:
+			continue
+		var scale_factor := rng.randf_range(0.75, 1.35)
+		var base := Vector3(px, _height(wx, wz), pz)
+		var yaw := rng.randf_range(0.0, TAU)
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
+		trunk_transforms.append(Transform3D(basis, base + Vector3(0, 1.4 * scale_factor, 0)))
+		crown_transforms.append(Transform3D(basis, base + Vector3(0, 3.0 * scale_factor, 0)))
+	var trunks := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = trunk_mesh
+	trunks.instance_count = trunk_transforms.size()
+	for i in range(trunk_transforms.size()):
+		trunks.set_instance_transform(i, trunk_transforms[i])
+	var trunk_node := MultiMeshInstance3D.new()
+	trunk_node.multimesh = trunks
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.25, 0.16, 0.10)
+	trunk_node.material_override = bark
+	chunk.add_child(trunk_node)
+	var crowns := MultiMesh.new()
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.mesh = crown_mesh
+	crowns.instance_count = crown_transforms.size()
+	for i in range(crown_transforms.size()):
+		crowns.set_instance_transform(i, crown_transforms[i])
+	var crown_node := MultiMeshInstance3D.new()
+	crown_node.multimesh = crowns
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_color = Color(0.12, 0.30, 0.14)
+	crown_node.material_override = leaves
+	chunk.add_child(crown_node)
