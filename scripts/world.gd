@@ -1040,6 +1040,9 @@ func _setup_streamer() -> void:
 	terrain_streamer.set_script(STREAMER_SCRIPT)
 	terrain_streamer.set("player", player)
 	add_child(terrain_streamer)
+	# Re-apply the selected preset after the streamer creates its first chunks.
+	if terrain_streamer.has_method("set_quality"):
+		terrain_streamer.call("set_quality", mobile_quality)
 	_restore_saved_structures()
 
 func surface_audio_at(pos: Vector3) -> String:
