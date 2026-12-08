@@ -47,7 +47,11 @@ func _update_stick(local_position: Vector2) -> void:
 	if offset.length() > radius:
 		offset = offset.normalized() * radius
 	_knob = center + offset
-	vector = offset / radius
+	var distance := offset.length()
+	if distance < 10.0:
+		vector = Vector2.ZERO
+	else:
+		vector = offset.normalized() * clampf((distance - 10.0) / maxf(radius - 10.0, 1.0), 0.0, 1.0)
 	queue_redraw()
 
 func _release_stick() -> void:
