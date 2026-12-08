@@ -290,11 +290,11 @@ func _add_lake(at: Vector3) -> void:
 	mesh.height = 0.12
 	water.mesh = mesh
 	water.position = at + Vector3(0, 0.2, 0)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.08, 0.35, 0.48, 0.82)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = 0.22
-	water.material_override = material
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/water_surface.gdshader")
+	water_material.set_shader_parameter("wave_strength", 0.035)
+	water_material.set_shader_parameter("wave_speed", 0.85)
+	water.material_override = water_material
 	add_child(water)
 
 func _add_cave_entrance(at: Vector3) -> void:
