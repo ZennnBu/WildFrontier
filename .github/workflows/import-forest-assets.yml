@@ -1,0 +1,40 @@
+name: Import CC0 Forest Assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    name: Download and commit Poly Haven forest models
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download verified CC0 models and dependencies
+        run: python tools/fetch_polyhaven_assets.py
+
+      - name: Commit imported assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/polyhaven
+          if git diff --cached --quiet; then
+            echo "No new asset files to commit."
+            exit 0
+          fi
+          git commit -m "Import CC0 forest asset pack from Poly Haven"
+          git push
