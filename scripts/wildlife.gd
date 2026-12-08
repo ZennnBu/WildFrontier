@@ -368,6 +368,8 @@ func _physics_process(delta: float) -> void:
 			_alert_timer = maxf(_alert_timer, 1.5)
 		elif distance > 23.0 and behaviour != Behaviour.WANDER:
 			behaviour = Behaviour.WANDER
+	if behaviour != Behaviour.WANDER:
+		_is_drinking = false
 	if _sense_timer <= 0.0:
 		_sense_timer = 1.2
 		_scan_for_predators()
@@ -380,8 +382,9 @@ func _physics_process(delta: float) -> void:
 		elif behaviour == Behaviour.FLEE and is_instance_valid(player):
 			destination = global_position + (global_position - player.global_position).normalized() * 12.0
 	if _needs_water and behaviour == Behaviour.WANDER and global_position.distance_to(_water_target) < 2.0:
-		_is_drinking = true
-		_drinking_timer = maxf(_drinking_timer, 5.0)
+		if not _is_drinking:
+			_is_drinking = true
+			_drinking_timer = 5.0
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 3.0)
 		if _drinking_timer <= 0.05:
