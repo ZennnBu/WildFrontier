@@ -3,6 +3,7 @@ class_name FrontierShelter
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("player_structure")
 	var floor_mesh := MeshInstance3D.new()
 	var floor_box := BoxMesh.new()
 	floor_box.size = Vector3(3.4, 0.18, 3.0)
