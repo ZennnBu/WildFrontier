@@ -106,6 +106,10 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 
 static func _humanoid_bone_role(bone_name: String) -> String:
 	var name := bone_name.to_lower()
+	if "spine" in name or "chest" in name or "hips" in name or "pelvis" in name:
+		return "torso"
+	if "head" in name or "neck" in name:
+		return "head"
 	var side := ""
 	if "left" in name or name.ends_with("_l") or ".l" in name:
 		side = "left"
@@ -120,6 +124,15 @@ static func _humanoid_bone_role(bone_name: String) -> String:
 	return ""
 
 static func _humanoid_pose_angle(state: String, role: String) -> float:
+	if role == "torso":
+		match state:
+			"walk": return 0.045
+			"run": return 0.09
+			"jump": return -0.08
+			"swim": return 0.12
+			_: return 0.015
+	if role == "head":
+		return 0.018 if state == "idle" else 0.035
 	var arm := role.ends_with("_arm")
 	match state:
 		"walk":
@@ -143,7 +156,7 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 		"run": ["run", "gallop", "jog", "sprint"],
 		"jump": ["jump", "hop"],
 		"swim": ["swim"],
-		"fall": ["fall"],
+		"fall": ["fall", "jump", "land"],
 		"land": ["land"],
 		"sit": ["sit"],
 		"crouch": ["crouch", "crawl"]

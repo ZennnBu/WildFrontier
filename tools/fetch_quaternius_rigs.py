@@ -22,6 +22,13 @@ ANIMAL_MODELS = {
     "fox": "Fox.glb",
     "wolf": "Wolf.glb",
     "elk": "Stag.glb",
+    "alpaca": "Alpaca.glb",
+    "bull": "Bull.glb",
+    "cow": "Cow.glb",
+    "donkey": "Donkey.glb",
+    "horse": "Horse.glb",
+    "husky": "Husky.glb",
+    "shiba_inu": "ShibaInu.glb",
 }
 
 def fetch(url: str, destination: Path, max_bytes: int = 16 * 1024 * 1024) -> int:
@@ -104,9 +111,9 @@ def _png_chunk(kind: bytes, payload: bytes) -> bytes:
 
 def write_fallback_png(path: Path, rgba: tuple[int, int, int, int]) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
-    raw = b"\\x00" + bytes(rgba)
+    raw = b"\x00" + bytes(rgba)
     header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
-    data = b"\\x89PNG\\r\\n\\x1a\\n"
+    data = b"\x89PNG\r\n\x1a\n"
     data += _png_chunk(b"IHDR", header)
     data += _png_chunk(b"IDAT", zlib.compress(raw))
     data += _png_chunk(b"IEND", b"")

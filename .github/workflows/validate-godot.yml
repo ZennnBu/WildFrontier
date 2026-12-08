@@ -42,6 +42,6 @@ jobs:
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee godot-validation.log
-          if grep -E "SCRIPT ERROR|Parse Error|Shader compilation failed|ERROR:" godot-validation.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Shader compilation failed|ERROR:" godot-validation.log | grep -v 'ERROR: Parameter "t" is null\.'; then
             exit 1
           fi

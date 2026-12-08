@@ -83,6 +83,125 @@
       "rigged": true,
       "license": "CC0-1.0",
       "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "alpaca": {
+      "title": "Alpaca",
+      "scene": "res://assets/imported_models/animals/alpaca/Alpaca.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "bull": {
+      "title": "Bull",
+      "scene": "res://assets/imported_models/animals/bull/Bull.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "cow": {
+      "title": "Cow",
+      "scene": "res://assets/imported_models/animals/cow/Cow.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "donkey": {
+      "title": "Donkey",
+      "scene": "res://assets/imported_models/animals/donkey/Donkey.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "horse": {
+      "title": "Horse",
+      "scene": "res://assets/imported_models/animals/horse/Horse.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "husky": {
+      "title": "Husky",
+      "scene": "res://assets/imported_models/animals/husky/Husky.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+    },
+    "shiba_inu": {
+      "title": "ShibaInu",
+      "scene": "res://assets/imported_models/animals/shiba_inu/ShibaInu.glb",
+      "clips": [
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "rigged": true,
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html"
     }
   },
   "credits": "Quaternius 3D models, CC0 1.0"

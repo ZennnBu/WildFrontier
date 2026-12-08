@@ -6,8 +6,14 @@ var _progress := 0
 var _vault_open := false
 var _treasure_claimed := false
 var _vault_gate: Node3D
+var _echo_sequence: Array[int] = [2, 0, 3, 1]
+var _echo_progress := 0
+var _echo_reward_claimed := false
 
 func _ready() -> void:
+	call_deferred("_resolve_vault_gate")
+
+func _resolve_vault_gate() -> void:
 	_vault_gate = get_node_or_null("VaultGate") as Node3D
 
 func activate_rune(index: int) -> void:
@@ -26,6 +32,28 @@ func activate_rune(index: int) -> void:
 	else:
 		_progress = 0
 		GameState.notification.emit("Wrong rune order. The sequence resets.")
+
+
+func activate_echo_stone(index: int) -> void:
+	if not _vault_open:
+		GameState.notification.emit("Open the main vault before solving the echo stones.")
+		return
+	if _echo_reward_claimed:
+		GameState.notification.emit("The echo chamber has already been restored.")
+		return
+	if index == _echo_sequence[_echo_progress]:
+		_echo_progress += 1
+		GameState.notification.emit("Echo resonance aligned: %d/4" % _echo_progress)
+		if _echo_progress >= _echo_sequence.size():
+			_echo_reward_claimed = true
+			GameState.add_item("herb", 4)
+			GameState.add_item("meat", 2)
+			GameState.add_item("stone", 8)
+			GameState.unlock_achievement("echo_chamber")
+			GameState.notification.emit("The hidden echo cache awakens. Ancient supplies recovered!")
+	else:
+		_echo_progress = 0
+		GameState.notification.emit("The echo sequence breaks. Read the wall inscription and try again.")
 
 func claim_treasure() -> void:
 	if not _vault_open:

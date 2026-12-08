@@ -12,6 +12,7 @@ const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
 const SANCTUM_CONTROLLER_SCRIPT = preload("res://scripts/sunken_sanctum_controller.gd")
 const SANCTUM_RUNE_SCRIPT = preload("res://scripts/sanctum_rune.gd")
 const SANCTUM_CACHE_SCRIPT = preload("res://scripts/sanctum_cache.gd")
+const SANCTUM_ECHO_SCRIPT = preload("res://scripts/sanctum_echo_stone.gd")
 const AUDIO_SCRIPT = preload("res://scripts/frontier_audio.gd")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
@@ -24,6 +25,8 @@ var rain_active := false
 var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
 var frontier_audio: Node
+var mobile_quality := 0
+var performance_sample_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("world_manager")
@@ -32,6 +35,7 @@ func _ready() -> void:
 	frontier_audio = Node.new()
 	frontier_audio.set_script(AUDIO_SCRIPT)
 	frontier_audio.name = "FrontierAudio"
+	frontier_audio.add_to_group("frontier_audio")
 	add_child(frontier_audio)
 	_setup_rain()
 	_build_landmarks()
@@ -44,6 +48,7 @@ func _ready() -> void:
 	_spawn_wildlife()
 	_spawn_guide()
 	_setup_streamer()
+	set_quality(0)
 
 func _process(delta: float) -> void:
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
@@ -318,6 +323,49 @@ func _build_frontier_village() -> void:
 		table.position = Vector3(1.15, 0.92, -0.8)
 		table.material_override = timber
 		house.add_child(table)
+		# Authored cottage dressing: storage, seating, rug, shelves and warm practical light.
+		var rug := MeshInstance3D.new()
+		var rug_mesh := BoxMesh.new()
+		rug_mesh.size = Vector3(2.2, 0.035, 1.65)
+		rug.mesh = rug_mesh
+		rug.position = Vector3(0.15, 0.245, 0.72)
+		var rug_mat := StandardMaterial3D.new()
+		rug_mat.albedo_color = Color(0.36, 0.16, 0.10)
+		rug_mat.roughness = 1.0
+		rug.material_override = rug_mat
+		house.add_child(rug)
+		var cupboard := MeshInstance3D.new()
+		var cupboard_mesh := BoxMesh.new()
+		cupboard_mesh.size = Vector3(0.82, 1.55, 0.62)
+		cupboard.mesh = cupboard_mesh
+		cupboard.position = Vector3(1.92, 0.98, -1.35)
+		cupboard.material_override = timber
+		house.add_child(cupboard)
+		for shelf_y in [0.72, 1.12, 1.48]:
+			var shelf := MeshInstance3D.new()
+			var shelf_mesh := BoxMesh.new()
+			shelf_mesh.size = Vector3(1.2, 0.08, 0.34)
+			shelf.mesh = shelf_mesh
+			shelf.position = Vector3(-1.0, shelf_y, -1.88)
+			shelf.material_override = timber
+			house.add_child(shelf)
+		for stool_x in [-0.1, 1.85]:
+			var stool := MeshInstance3D.new()
+			var stool_mesh := CylinderMesh.new()
+			stool_mesh.top_radius = 0.34
+			stool_mesh.bottom_radius = 0.38
+			stool_mesh.height = 0.18
+			stool.mesh = stool_mesh
+			stool.position = Vector3(stool_x, 0.48, 0.75)
+			stool.material_override = timber
+			house.add_child(stool)
+		var lantern := OmniLight3D.new()
+		lantern.position = Vector3(0.0, 2.25, 0.0)
+		lantern.light_color = Color(1.0, 0.66, 0.34)
+		lantern.light_energy = 0.42
+		lantern.omni_range = 5.5
+		lantern.shadow_enabled = false
+		house.add_child(lantern)
 		for leg_x in [-0.48, 0.48]:
 			for leg_z in [-0.27, 0.27]:
 				var table_leg := MeshInstance3D.new()
@@ -578,6 +626,46 @@ func _build_ancient_dungeon() -> void:
 	cache_shape.position.y = 0.7
 	cache.add_child(cache_shape)
 	dungeon.add_child(cache)
+	# Optional echo-stone puzzle: the wall inscription gives the order.
+	var echo_hint := Label3D.new()
+	echo_hint.text = "ECHO ORDER: TIDE  -  MOON  -  STONE  -  SUN"
+	echo_hint.position = Vector3(0.0, 2.5, 19.0)
+	echo_hint.font_size = 20
+	echo_hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	dungeon.add_child(echo_hint)
+	var echo_names := ["MOON", "SUN", "TIDE", "STONE"]
+	for echo_index in range(4):
+		var echo_stone := StaticBody3D.new()
+		echo_stone.name = "EchoStone_" + echo_names[echo_index]
+		echo_stone.set_script(SANCTUM_ECHO_SCRIPT)
+		echo_stone.set("stone_index", echo_index)
+		echo_stone.set("stone_title", echo_names[echo_index])
+		echo_stone.position = Vector3([-3.0, 3.0, -3.0, 3.0][echo_index], 0.0, 22.0 + (2.0 if echo_index >= 2 else 0.0))
+		var echo_mesh := CylinderMesh.new()
+		echo_mesh.top_radius = 0.42
+		echo_mesh.bottom_radius = 0.52
+		echo_mesh.height = 0.72
+		var echo_visual := MeshInstance3D.new()
+		echo_visual.mesh = echo_mesh
+		echo_visual.position.y = 0.36
+		var echo_material := StandardMaterial3D.new()
+		echo_material.albedo_color = [Color(0.35, 0.46, 0.82), Color(0.82, 0.62, 0.24), Color(0.18, 0.72, 0.68), Color(0.62, 0.42, 0.30)][echo_index]
+		echo_material.emission_enabled = true
+		echo_material.emission = echo_material.albedo_color * 0.35
+		echo_visual.material_override = echo_material
+		echo_stone.add_child(echo_visual)
+		var echo_label := Label3D.new()
+		echo_label.text = echo_names[echo_index]
+		echo_label.position.y = 1.05
+		echo_label.font_size = 18
+		echo_stone.add_child(echo_label)
+		var echo_hit := CollisionShape3D.new()
+		var echo_shape := SphereShape3D.new()
+		echo_shape.radius = 0.78
+		echo_hit.shape = echo_shape
+		echo_hit.position.y = 0.55
+		echo_stone.add_child(echo_hit)
+		dungeon.add_child(echo_stone)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0.0, 2.8, 12.0)
 	glow.light_color = Color(0.10, 0.62, 0.92)
@@ -845,6 +933,7 @@ func _spawn_resources() -> void:
 func set_quality(preset: int) -> String:
 	var names := ["MOBILE", "MEDIUM", "HIGH", "ULTRA"]
 	var quality := clampi(preset, 0, 3)
+	mobile_quality = quality
 	if is_instance_valid(sun):
 		sun.shadow_enabled = quality >= 2
 		sun.shadow_blur = [0.0, 0.6, 1.2, 2.0][quality]
@@ -859,6 +948,9 @@ func set_quality(preset: int) -> String:
 		environment.adjustment_enabled = quality >= 1
 		environment.adjustment_contrast = [1.0, 1.03, 1.06, 1.08][quality]
 		environment.adjustment_saturation = [1.0, 1.04, 1.08, 1.12][quality]
+	if is_instance_valid(rain_particles):
+		rain_particles.amount = [48, 72, 100, 120][quality]
+		rain_particles.speed_scale = [0.82, 0.95, 1.0, 1.05][quality]
 	if is_instance_valid(terrain_streamer) and terrain_streamer.has_method("set_quality"):
 		terrain_streamer.set_quality(quality)
 	return names[quality]
@@ -871,13 +963,13 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_wildlife() -> void:
-	var species_list := ["deer", "deer", "elk", "moose", "rabbit", "fox", "boar", "wolf", "bear", "mountain_goat", "bison", "lynx"]
+	var species_list := ["deer", "deer", "elk", "moose", "rabbit", "fox", "boar", "wolf", "bear", "mountain_goat", "bison", "lynx", "alpaca", "bull", "cow", "donkey", "horse", "husky", "shiba_inu"]
 	for species_name in species_list:
 		var animal := CharacterBody3D.new()
 		animal.set_script(WILDLIFE_SCRIPT)
 		animal.set("species", species_name)
 		animal.set("hostile", species_name in ["wolf", "bear", "boar", "lynx"])
-		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit", "fox", "mountain_goat"] else 2.3)
+		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit", "fox", "mountain_goat", "alpaca", "cow", "donkey", "shiba_inu"] else (2.8 if species_name in ["horse", "husky"] else 2.3))
 		animal.position = Vector3(randf_range(-65, 65), 5, randf_range(-65, 65))
 		animal.set("player", player)
 		add_child(animal)
@@ -897,6 +989,27 @@ func _setup_streamer() -> void:
 	terrain_streamer.set("player", player)
 	add_child(terrain_streamer)
 	_restore_saved_structures()
+
+func surface_audio_at(pos: Vector3) -> String:
+	if absf(pos.x + 132.0) < 38.0 and absf(pos.z - 18.0) < 34.0:
+		return "wood"
+	if absf(pos.x - 132.0) < 20.0 and absf(pos.z + 78.0) < 42.0:
+		return "stone"
+	var biome := "forest"
+	if pos.x > 105.0:
+		biome = "desert"
+	elif pos.z < -105.0:
+		biome = "snow"
+	elif pos.x < -105.0:
+		biome = "autumn"
+	elif pos.z > 105.0:
+		biome = "swamp"
+	match biome:
+		"desert": return "sand"
+		"snow": return "snow"
+		"autumn": return "leaves"
+		"swamp": return "mud"
+		_: return "grass"
 
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
