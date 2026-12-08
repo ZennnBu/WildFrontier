@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b5"/><stop offset=".42" stop-color="#d8a84f"/><stop offset="1" stop-color="#8b5424"/></linearGradient>
+  <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9f4e8"/><stop offset="1" stop-color="#5e9b88"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="600" fill="#071018"/>
+<path d="M90 410 L260 185 390 325 520 125 680 330 805 195 1090 410Z" fill="#122a31" stroke="#557b6d" stroke-width="7"/>
+<path d="M260 185 L315 258 365 226 390 325 260 185 M520 125 L575 245 625 220 680 330 520 125 M805 195 L860 262 910 242 1090 410 805 195" fill="url(#ice)" opacity=".9"/>
+<path d="M120 420 Q300 350 455 420 T790 420 T1080 420" fill="none" stroke="#d3a14b" stroke-width="5" opacity=".8"/>
+<g filter="url(#glow)" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round">
+  <path d="M600 55 L650 135 L730 150 L670 205 L685 290 L600 250 L515 290 L530 205 L470 150 L550 135Z"/>
+</g>
+<text x="600" y="492" text-anchor="middle" fill="#f2e6c8" font-family="Georgia,serif" font-size="88" font-weight="bold" letter-spacing="12">WILD FRONTIER</text>
+<text x="600" y="548" text-anchor="middle" fill="#c69a53" font-family="Arial,sans-serif" font-size="24" letter-spacing="10">SURVIVE • EXPLORE • DISCOVER</text>
+</svg>
