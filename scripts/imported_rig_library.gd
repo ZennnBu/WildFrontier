@@ -75,12 +75,13 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 	player.root_node = NodePath("..")
 	root.add_child(player)
 	var library := AnimationLibrary.new()
-	var states := ["idle", "walk", "run", "jump", "swim"]
+	var states := ["idle", "walk", "run", "jump", "swim", "attack", "equip", "use", "interact", "land"]
 	for state in states:
 		var animation := Animation.new()
 		animation.resource_name = state
-		animation.length = 1.0
-		animation.loop_mode = Animation.LOOP_NONE if state == "jump" else Animation.LOOP_LINEAR
+		var durations := {"attack": 0.62, "equip": 0.58, "use": 0.52, "interact": 0.68, "land": 0.42, "jump": 0.72}
+		animation.length = float(durations.get(state, 1.0))
+		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "swim"] else Animation.LOOP_NONE
 		for bone_index in range(skeleton.get_bone_count()):
 			var bone_name := skeleton.get_bone_name(bone_index)
 			var role := _humanoid_bone_role(bone_name)
