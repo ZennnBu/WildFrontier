@@ -15,6 +15,7 @@ var joystick: Control
 var first_person := false
 var jump_requested := false
 var sprint_requested := false
+var sprint_toggled := false
 var hud_label: Label
 var notice_label: Label
 var visual_root: Node3D
@@ -130,7 +131,7 @@ func _build_mobile_hud() -> void:
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
 	_add_button(layer, "JUMP", Vector2(-132, -92), Vector2(-20, -28), func(): jump_requested = true)
-	_add_button(layer, "SPRINT", Vector2(-246, -158), Vector2(-134, -104), func(): sprint_requested = true)
+	_add_button(layer, "SPRINT", Vector2(-246, -158), Vector2(-134, -104), func(): sprint_toggled = not sprint_toggled)
 	_add_button(layer, "VIEW", Vector2(-116, 18), Vector2(-18, 66), toggle_view)
 	_add_button(layer, "INTERACT", Vector2(-246, -92), Vector2(-134, -28), interact_nearby)
 	_add_button(layer, "EAT", Vector2(-246, -226), Vector2(-134, -172), func(): GameState.consume("berries"))
@@ -209,7 +210,7 @@ func _physics_process(delta: float) -> void:
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") - stick.y
 	).limit_length(1.0)
 	var direction := (transform.basis * Vector3(input_vector.x, 0.0, -input_vector.y)).normalized()
-	var wants_sprint := sprint_requested or Input.is_action_pressed("sprint")
+	var wants_sprint := sprint_toggled or sprint_requested or Input.is_action_pressed("sprint")
 	var speed := 2.8 if swimming else WALK_SPEED
 	if wants_sprint and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
 		speed = SPRINT_SPEED
