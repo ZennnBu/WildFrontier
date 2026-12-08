@@ -48,11 +48,18 @@ func _build_ranger() -> void:
 	var leather := _material(Color(0.22, 0.13, 0.08))
 	var hair := _material(Color(0.16, 0.11, 0.08))
 	var metal := _material(Color(0.52, 0.48, 0.37), 0.42)
+	var canvas := _material(Color(0.42, 0.37, 0.25))
+	var eye := _material(Color(0.035, 0.025, 0.018), 0.18)
+	var scarf := _material(Color(0.62, 0.24, 0.10))
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.5
 	sphere.height = 1.0
 	_piece(model, sphere, Vector3(0, 1.18, 0), Vector3(0.58, 0.78, 0.34), shirt, "Jacket")
 	_piece(model, sphere, Vector3(0, 1.82, -0.015), Vector3(0.34, 0.38, 0.32), skin, "Head")
+	for side in [-1.0, 1.0]:
+		_piece(model, sphere, Vector3(side * 0.105, 1.86, -0.165), Vector3(0.045, 0.055, 0.035), eye, "Eye")
+		_piece(model, sphere, Vector3(side * 0.105 - 0.012, 1.88, -0.194), Vector3(0.014, 0.018, 0.01), metal, "EyeGlint")
+	_piece(model, sphere, Vector3(0, 1.56, -0.18), Vector3(0.36, 0.13, 0.31), scarf, "NeckScarf")
 	_piece(model, sphere, Vector3(0, 1.98, 0), Vector3(0.38, 0.20, 0.36), hair, "Hair")
 	var hat := CylinderMesh.new()
 	hat.top_radius = 0.20
@@ -70,7 +77,14 @@ func _build_ranger() -> void:
 		_piece(model, sphere, Vector3(side * 0.16, 0.48, 0), Vector3(0.19, 0.68, 0.22), trousers, "Leg")
 		_piece(model, sphere, Vector3(side * 0.16, 0.12, -0.07), Vector3(0.22, 0.20, 0.34), leather, "Boot")
 	_piece(model, sphere, Vector3(0.22, 1.30, 0.19), Vector3(0.24, 0.42, 0.16), leather, "Backpack")
+	_piece(model, sphere, Vector3(0.22, 1.30, 0.285), Vector3(0.19, 0.20, 0.045), canvas, "PackFlap")
+	_piece(model, sphere, Vector3(0.22, 1.15, 0.29), Vector3(0.10, 0.10, 0.04), metal, "PackClasp")
+	_piece(model, sphere, Vector3(-0.10, 1.22, -0.19), Vector3(0.07, 0.62, 0.055), leather, "CrossBodyStrap")
 	_piece(model, sphere, Vector3(0, 1.19, -0.19), Vector3(0.36, 0.08, 0.08), metal, "BeltBuckle")
+	_piece(model, sphere, Vector3(-0.20, 1.06, -0.17), Vector3(0.15, 0.20, 0.08), leather, "UtilityPouch")
+	_piece(model, sphere, Vector3(0.20, 1.06, -0.17), Vector3(0.15, 0.20, 0.08), leather, "UtilityPouch")
+	_piece(model, sphere, Vector3(0, 1.40, -0.19), Vector3(0.055, 0.36, 0.04), canvas, "JacketSeam")
+	_piece(model, sphere, Vector3(0, 0.78, -0.015), Vector3(0.38, 0.10, 0.25), leather, "Belt")
 
 func get_interaction_prompt() -> String:
 	return "TALK  •  GUIDE"
