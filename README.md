@@ -83,5 +83,7 @@ This is an evolving prototype, not a finished commercial-scale open-world game. 
 - Restored grass clumps close to the starting area and assigned an explicit MultiMesh visibility AABB to the grass batch.
 - Improved the explorer's face, harness, backpack fittings, utility pouches, and equipment presentation.
 - Added animal idle head/ear motion and extra species-specific silhouette details, plus a subtle guide idle animation and collectible resource glows.
+- Expanded the deterministic world resource field with up to 56 additional biome-weighted gathering spots across the wider map (desert stone/herbs, snowfield stone/wood, autumn berries/herbs/wood and swamp herbs/berries).
+- Improved wildlife ecology with grazing/foraging idle poses for herbivores, stronger nocturnal movement, and a per-animal attack cooldown with species-scaled contact damage.
 
 These are procedural Godot models and code changes. The updated game has not yet been run on-device or build-tested; the movement and grass fixes still need visual confirmation in the next permitted build.
