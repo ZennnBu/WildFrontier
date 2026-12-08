@@ -66,6 +66,31 @@ func add_item(item: String, amount: int = 1) -> void:
 	if item == "stone" and int(inventory[item]) >= 3:
 		unlock_achievement("stone_collector")
 
+func exchange_items(costs: Dictionary, rewards: Dictionary, daily_key: String) -> bool:
+	if int(achievements.get(daily_key, -1)) == day:
+		notification.emit("This villager has no more trades today. Come back tomorrow.")
+		return false
+	for item in costs:
+		if int(inventory.get(item, 0)) < int(costs[item]):
+			notification.emit("You don't have enough supplies for this trade.")
+			return false
+	var next_weight := get_inventory_weight()
+	for item in costs:
+		next_weight -= float(ITEM_WEIGHTS.get(item, 1.0)) * float(costs[item])
+	for item in rewards:
+		next_weight += float(ITEM_WEIGHTS.get(item, 1.0)) * float(rewards[item])
+	if next_weight > get_backpack_capacity():
+		notification.emit("Not enough backpack space for this trade.")
+		return false
+	for item in costs:
+		inventory[item] = int(inventory.get(item, 0)) - int(costs[item])
+	for item in rewards:
+		inventory[item] = int(inventory.get(item, 0)) + int(rewards[item])
+	achievements[daily_key] = day
+	inventory_changed.emit()
+	notification.emit("Trade complete! Your supplies have been updated.")
+	return true
+
 func craft_backpack_upgrade() -> bool:
 	var next_level := backpack_level + 1
 	if next_level >= BACKPACK_CAPACITIES.size():
