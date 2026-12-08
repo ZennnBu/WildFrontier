@@ -11,10 +11,15 @@ var _echo_progress := 0
 var _echo_reward_claimed := false
 
 func _ready() -> void:
+	_vault_open = bool(GameState.achievements.get("sunken_sanctum", false))
+	_treasure_claimed = bool(GameState.achievements.get("sanctum_treasure", false))
+	_echo_reward_claimed = bool(GameState.achievements.get("echo_chamber", false))
 	call_deferred("_resolve_vault_gate")
 
 func _resolve_vault_gate() -> void:
 	_vault_gate = get_node_or_null("VaultGate") as Node3D
+	if _vault_open and is_instance_valid(_vault_gate):
+		_vault_gate.position.y = 6.5
 
 func activate_rune(index: int) -> void:
 	if _vault_open:
@@ -66,5 +71,6 @@ func claim_treasure() -> void:
 	GameState.add_item("herb", 6)
 	GameState.add_item("berries", 4)
 	GameState.add_item("stone", 5)
+	GameState.add_item("ancient_relic", 1)
 	GameState.unlock_achievement("sanctum_treasure")
 	GameState.notification.emit("Ancient supplies recovered from the vault.")

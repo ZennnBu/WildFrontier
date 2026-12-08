@@ -27,6 +27,7 @@ var terrain_streamer: Node3D
 var frontier_audio: Node
 var mobile_quality := 0
 var performance_sample_timer := 0.0
+var _audio_zone := "wilderness"
 
 func _ready() -> void:
 	add_to_group("world_manager")
@@ -54,7 +55,17 @@ func _process(delta: float) -> void:
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
 		rain_particles.global_position = player.global_position + Vector3(0, 12, 0)
 	if is_instance_valid(player):
-		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-42.0, 28.0)) < 10.0:
+		var player_xz := Vector2(player.global_position.x, player.global_position.z)
+		var next_audio_zone := "wilderness"
+		if player_xz.distance_to(Vector2(55.0, -48.0)) < 18.0:
+			next_audio_zone = "cave"
+		elif player_xz.distance_to(Vector2(-132.0, 18.0)) < 34.0:
+			next_audio_zone = "village"
+		if next_audio_zone != _audio_zone:
+			_audio_zone = next_audio_zone
+			if is_instance_valid(frontier_audio) and frontier_audio.has_method("set_environment_zone"):
+				frontier_audio.call("set_environment_zone", _audio_zone)
+		if player_xz.distance_to(Vector2(-42.0, 28.0)) < 10.0:
 			GameState.discover_location("lake")
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(55.0, -48.0)) < 12.0:
 			GameState.discover_location("cave")

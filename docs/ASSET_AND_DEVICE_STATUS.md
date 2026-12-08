@@ -1,31 +1,31 @@
-# WildFrontier — Imported Models, Animation and Mobile Test Status
+# WildFrontier — Asset and Device Status
 
-## Imported character and wildlife
+## Wildlife and animation
+- The imported manifest currently contains 11 rigged animal models plus the imported explorer.
+- Wildlife now shares danger alarms with nearby non-hostile animals, scans for nearby predators, uses species-sensitive awareness ranges and varies grazing behaviour by species.
+- The imported-rig validation checks the explorer and all manifest animals. Visual animation quality still needs in-game review.
 
-- Imported one rigged full-body Quaternius explorer model (CC0 1.0).
-- Imported four rigged wildlife models: deer, fox, wolf and stag (used for the elk species).
-- Animal GLB files retain idle, eating, walking, galloping and jumping/transition clips. Only calm idle and locomotion clips are kept in the project.
-- The explorer uses a runtime Skeleton3D rig with generated AnimationPlayer clips for idle, walk, run, jump and swim.
-- Imported model scale is normalized before it is attached to the player or wildlife actor.
-- Other wildlife species keep the existing procedural model fallback until matching imported models are added.
+## Village and interactions
+- Pinewatch Village contains five enterable cottages with furniture, shelves, storage, rugs, warm lighting and interactive doors.
+- The Frontier Guide advances the existing multi-stage exploration quest and offers a once-per-game-day supply exchange after the main quest: 3 berries for 2 water.
 
-## Environment assets
+## Dungeon progression
+- The Sunken Sanctum includes the three-rune vault and four-stone echo chamber.
+- Vault, treasure and echo rewards now restore their claimed/unlocked state from saved achievements, preventing reward re-claim after reloading.
+- The main cache also awards one Ancient Relic.
 
-- Six verified CC0 Poly Haven GLTF props are included: tree stump, pine roots, fern, grass, shrub and flower.
-- Five 1K biome texture sets are included for Forest, Desert, Snow, Autumn and Swamp.
-- Terrain shaders blend imported diffuse maps with the procedural biome palette and now use the matching roughness and OpenGL normal maps.
-- Procedural terrain and scenery remain as fallback when an imported asset is unavailable.
+## Environment and audio
+- Five biome ground/foliage shader sets, streamed terrain chunks, instanced foliage, rocks, flowers and mushrooms are used for the wilderness.
+- Procedural wind, birds, rain, material-specific footsteps and species calls are synthesized locally.
+- Audio mix changes when entering Pinewatch Village or the cave region.
 
-## Validation
+## Android performance and validation
+- Mobile/medium/high/ultra foliage instance budgets are scaled by quality preset; the mobile preset is deliberately conservative.
+- Godot headless validation and imported-rig checks run in GitHub Actions.
+- Android APK export now also runs on pull requests that touch game source, project settings, export settings or assets.
+- A successful CI export is not a physical-device test. FPS, touch controls, heat, memory use and long-session stability must still be checked on a real Android phone.
 
-- The isolated Godot 4.4.1 imported-rig smoke test passed for the explorer and all four imported animal models.
-- The imported-rig workflow's biome ground shader compilation check also passed.
-- A separate full-project parse still reports a pre-existing parser error in another gameplay script. That unrelated section has not been changed as part of this asset task.
-- The imported-rig workflow also checks the biome ground shaders for compilation errors.
-
-## Android device testing
-
-- A small FPS button has been added to the player HUD code. It toggles a diagnostics panel showing FPS, frame time, draw calls and video memory.
-- The Galaxy A55 has not been physically tested from this workflow. Real FPS, touch response, thermals and visual quality still require running the game on the phone.
-- No Android APK has been exported in this pass. The imported source assets currently add about 48.7 MiB in total; this is not an APK-size measurement.
-- The Android build remains held until the agreed APK-size milestone is reached.
+## Asset-size milestone
+- The repository size last checked before this development pass was 45,090 KiB (about 44 MiB), not 100 MB.
+- Do not add duplicate or filler files just to reach a size target. The 100 MB milestone requires additional useful, licensed models, textures, animation clips and audio assets, followed by an asset audit.
+- The asset importer workflow is available for verified CC0 Poly Haven and Quaternius assets. Actual imported asset size must be checked after that workflow completes.

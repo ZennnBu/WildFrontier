@@ -1,7 +1,16 @@
 name: Build Wild Frontier Android APK
 
 on:
-  # APK exports are intentionally manual until the production asset bundle is ready.
+  pull_request:
+    paths:
+      - "**.gd"
+      - "**.gdshader"
+      - "**.tscn"
+      - "**.tres"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "assets/**"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:

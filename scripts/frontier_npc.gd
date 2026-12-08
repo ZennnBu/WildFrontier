@@ -6,6 +6,7 @@ var nearby := false
 var _label: Label3D
 var _model: Node3D
 var _idle_clock := 0.0
+var _last_trade_day := -1
 
 func _material(color: Color, roughness := 0.86) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -126,7 +127,16 @@ func interact() -> void:
 		else:
 			GameState.notification.emit("Guide: Explore the lake to the west and the cave beyond the eastern ridge, then return.")
 	else:
-		GameState.notification.emit("Guide: You have mapped the valley. Keep exploring and make it your home.")
+		if _last_trade_day == GameState.day:
+			GameState.notification.emit("Guide: Come back tomorrow for another supply exchange.")
+		elif int(GameState.inventory.get("berries", 0)) >= 3:
+			GameState.inventory["berries"] = int(GameState.inventory.get("berries", 0)) - 3
+			GameState.inventory_changed.emit()
+			GameState.add_item("water", 2)
+			_last_trade_day = GameState.day
+			GameState.notification.emit("Village trade complete: 3 berries exchanged for 2 fresh water.")
+		else:
+			GameState.notification.emit("Guide: I can trade 2 water for 3 berries once each day.")
 
 func _process(delta: float) -> void:
 	_idle_clock += delta
