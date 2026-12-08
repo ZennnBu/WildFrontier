@@ -17,7 +17,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Ten biome-specific shaders: each of the five biomes has its own ground-surface shader and foliage shader (Forest, Desert, Snow, Autumn and Swamp). Ground shaders add biome-tinted surface breakup; foliage shaders add biome palettes and animated wind sway.
 - BSL-inspired visual treatment: layered terrain with grass/soil/moss/rock breakup, procedural bark grain, multi-layer wind animation for foliage and grass, animated turquoise water with directional flowing surface patterns, layered ripples, moving normal highlights, foam streaks and caustic highlights, filmic tonemapping, atmospheric fog, colour grading, soft shadows and restrained glow. A custom sky shader adds day-to-sunset gradients, drifting procedural cloud patterns, night stars and animated aurora curtains. Dynamic lighting shifts through cool nights and warm golden hours. This is a custom Godot approximation, not an exact port of Minecraft's BSL shaderpack.
 - Four visual quality tiers tune shadow distance/softness, fog, ambient light, glow and colour grading.
-- Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback. The asset list now includes additional tree variants, shrubs, ferns, grasses and flowering plants (including a jacaranda and several flower species).
+- Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback. The asset list includes tree variants, shrubs, ferns, grasses and flowering plants. The importer also selects small 1K Poly Haven PBR ground-texture sets for the five biomes (diffuse, roughness and normal maps when available), verifies each download checksum, and blends the diffuse maps into the matching terrain shader.
 - Third-person and first-person camera toggle.
 - Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
 - Procedural player animation pass: smoother walk/run arm-and-leg gait, body bob, sprint lean, head motion, swimming gait blend and landing response. These are original procedural animations inspired by animated Minecraft resource-pack styles; imported skeletal character rigs are still a separate future upgrade.
@@ -36,7 +36,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Swimming movement in the lake area.
 - Versioned JSON saves that retain inventory, quest progress and achievements while defaulting newly introduced fields when reading older saves.
 - Optional imported forest-prop loader with safe procedural fallback when the external asset pack is absent.
-- Manual GitHub Actions workflow for importing verified Poly Haven CC0 GLTF models and their texture dependencies; asset credits are exposed in the in-game menu.
+- Manual GitHub Actions workflow for importing verified Poly Haven CC0 GLTF environment props plus biome-selected 1K PBR ground maps; asset credits are exposed in the in-game menu.
 - Manual-only GitHub Actions workflow for cloud Android APK export; automatic APK runs are paused while the production asset pack is being assembled.
 
 ## What the player does (core gameplay loop)
@@ -61,7 +61,7 @@ There is no fixed ending implemented yet; the current goal is to complete the gu
 
 ## Asset import
 
-The repository includes a manual **Import CC0 Forest Assets** workflow. The expanded selection includes additional tree silhouettes, shrubs, fern and grass variants, and flowering plant models. It downloads selected GLTF models and their required texture files from the Poly Haven public API, verifies the published MD5 checksums, writes a manifest, and commits the asset pack. The game loads imported props when the manifest is present and keeps its procedural scenery as a fallback. Imported forest models are credited in the in-game **Credits & Licenses** menu. The model pack must be imported before its contribution to the APK size can be measured.
+The repository includes a manual **Import CC0 Forest Assets** workflow. It downloads selected GLTF environment props and chooses 1K PBR ground textures for Forest, Desert, Snow, Autumn and Swamp from the Poly Haven public API. Each model dependency and texture map is checksum-verified; the generated manifest is committed with the imported assets. Terrain shaders blend the matching imported diffuse map into their existing biome palette, while roughness and normal maps are retained in the pack for the next material pass. The game keeps procedural scenery as a fallback when the manifest or an individual model is absent. Poly Haven assets are CC0; the importer records source pages and the in-game credits mention the provider. Run the workflow before measuring the asset pack's contribution to APK size.
 
 ## Android APK
 
@@ -98,3 +98,10 @@ These are procedural Godot models and code changes. The updated game has not yet
 - Internal render viewport reduced to 960x540 in landscape orientation to lower GPU fill cost on mid-range phones; UI stretches to the screen.
 - The existing graphics menu still allows players to raise quality manually. Higher presets may reduce frame rate on mobile.
 - These are code-level performance reductions, not measured FPS claims; Galaxy A55 and other Android device testing is still pending.
+
+
+## Character and creature rig roadmap
+
+- The current player and wildlife still use the original procedural meshes and procedural gait. The latest asset-import pass is focused on verified environment models and biome PBR maps; it does **not** silently replace those meshes with unrelated characters.
+- A production character/animal model pass still needs compatible, redistributable rigs that match the game's explorer and wildlife roster, plus a Godot import-and-animation validation pass. Those model files are not included yet.
+- Do not treat the current procedural gait as a finished skeletal animation system. Imported rigged character and species-specific animal animation remain separate milestones.
