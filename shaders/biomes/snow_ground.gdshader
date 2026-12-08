@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+uniform float rain_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 ground_base : source_color = vec3(0.52, 0.62, 0.70);
 uniform vec3 ground_accent : source_color = vec3(0.84, 0.90, 0.96);
 uniform float detail_scale : hint_range(4.0, 48.0) = 18.0;
@@ -57,4 +58,7 @@ void fragment() {
         ROUGHNESS = 0.94;
     }
     SPECULAR = 0.16;
+    ALBEDO *= mix(vec3(1.0), vec3(0.58, 0.65, 0.70), rain_wetness * 0.32);
+    ROUGHNESS = mix(ROUGHNESS, 0.30, rain_wetness * 0.72);
+    SPECULAR = mix(SPECULAR, 0.48, rain_wetness * 0.78);
 }
