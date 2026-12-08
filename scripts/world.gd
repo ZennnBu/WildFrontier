@@ -33,6 +33,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(rain_particles) and is_instance_valid(player):
 		rain_particles.global_position = player.global_position + Vector3(0, 12, 0)
+	if is_instance_valid(player):
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-42.0, 28.0)) < 10.0:
+			GameState.discover_location("lake")
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(55.0, -48.0)) < 12.0:
+			GameState.discover_location("cave")
 	if not is_instance_valid(sun):
 		return
 	var phase := (GameState.world_time - 6.0) / 24.0 * TAU
