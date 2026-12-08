@@ -240,7 +240,7 @@ func _dress_imported_explorer(model: Node3D) -> void:
 	_attach_rigged_clothing(skeleton, ["upperarm_r", "upper_arm_r"], "RightSleeve", Vector3(0.0, -0.12, 0.0), Vector3(0.19, 0.40, 0.20), Color(0.12, 0.22, 0.21))
 	_attach_rigged_clothing(skeleton, ["thigh_l", "upperleg_l"], "LeftFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
 	_attach_rigged_clothing(skeleton, ["thigh_r", "upperleg_r"], "RightFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
-	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "ExplorerBackpack", Vector3(0.0, 0.08, 0.19), Vector3(0.34, 0.46, 0.16), Color(0.075, 0.095, 0.075))
+	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "ExplorerBackpack", Vector3(0.0, 0.08, -0.19), Vector3(0.34, 0.46, 0.16), Color(0.075, 0.095, 0.075))
 
 
 func _find_character_skeleton(node: Node) -> Skeleton3D:
