@@ -495,7 +495,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	var stick := Vector2.ZERO
 	if is_instance_valid(joystick):
-		stick = joystick.vector
+		stick = joystick.get("vector")
 	var input_vector := Vector2(
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left") + stick.x,
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") - stick.y
