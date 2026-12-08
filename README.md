@@ -19,13 +19,13 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
 - Procedural player animation pass: smoother walk/run arm-and-leg gait, body bob, sprint lean, head motion, swimming gait blend and landing response. These are original procedural animations inspired by animated Minecraft resource-pack styles; imported skeletal character rigs are still a separate future upgrade.
 - Survival values: health, hunger, thirst and stamina.
-- Collectable wood, stone, berries and herbs with subtle idle motion and visible fruit/herb accents.
+- Collectable wood, stone, berries and herbs with subtle idle motion and richer detail: bark grooves and cut wood rings, stone chips, berry stems and leafy herb accents.
 - Inventory, food/water/medicine consumption and campfire crafting.
 - Placeable campfires with layered animated flame meshes, flickering warm light, rising smoke particles, glowing ember particles, detailed stone ring/logs and a rest interaction.
 - Craftable field shelters (8 wood + 4 stone) that can be placed and used as a rest point.
 - Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
-- Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, horns/antlers/tufts/tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 20 spawned animals per world session.
-- Frontier Guide with a three-stage gathering, campfire and exploration quest.
+- Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, antlers/horns, ear tufts, coat spots, chest patches, eye catchlights, cheek and muzzle markings, shoulder fur, tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 20 spawned animals per world session.
+- Detailed Frontier Guide NPC with ranger hat, eyes, scarf, backpack flap/clasp, cross-body strap, belt, utility pouches and a three-stage gathering, campfire and exploration quest.
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
@@ -34,6 +34,20 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Optional imported forest-prop loader with safe procedural fallback when the external asset pack is absent.
 - Manual GitHub Actions workflow for importing verified Poly Haven CC0 GLTF models and their texture dependencies; asset credits are exposed in the in-game menu.
 - Manual-only GitHub Actions workflow for cloud Android APK export; automatic APK runs are paused while the production asset pack is being assembled.
+
+## What the player does (core gameplay loop)
+
+Wild Frontier is a third-person wilderness survival and exploration game. You begin near the ranger cabin with basic supplies and meet the Frontier Guide, who introduces the valley's objectives.
+
+1. **Gather:** explore the forest and collect wood, stone, berries and herbs. Keep an eye on hunger, thirst, health and stamina.
+2. **Craft a safe camp:** collect at least 4 wood and 3 stone, craft a campfire kit, then place the campfire. It lets you rest and restore health/stamina.
+3. **Prepare shelter:** collect 8 wood and 4 stone to craft a field shelter kit, then place it as another rest point.
+4. **Explore:** find the lake to the west and the cave near the eastern ridge. Swim in the lake, follow trails and discover locations.
+5. **Survive wildlife:** watch for hostile wolves, bears, boars and lynx. Other animals may flee when you approach. Gather food and water to keep your survival meters up.
+6. **Complete the guide's quests:** return to the Frontier Guide after gathering, after placing your first campfire, and after discovering both the lake and cave. Completing the final exploration task opens the valley for free exploration.
+7. **Continue your own run:** build camps, collect resources, explore, manage supplies and save your progress.
+
+There is no fixed ending implemented yet; the current goal is to complete the guide's introductory quest chain and then survive and explore the valley freely.
 
 ## Controls
 
