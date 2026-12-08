@@ -32,12 +32,10 @@ func spend_stamina(amount: float) -> bool:
 	if stamina < amount:
 		return false
 	stamina = maxf(0.0, stamina - amount)
-	stats_changed.emit()
 	return true
 
 func restore_stamina(amount: float) -> void:
 	stamina = minf(100.0, stamina + amount)
-	stats_changed.emit()
 
 func add_item(item: String, amount: int = 1) -> void:
 	inventory[item] = int(inventory.get(item, 0)) + amount
