@@ -12,11 +12,12 @@ config/icon="res://assets/branding/wildfrontier_logo.svg"
 GameState="*res://scripts/game_state.gd"
 
 [display]
-window/size/viewport_width=1280
-window/size/viewport_height=720
+window/size/viewport_width=960
+window/size/viewport_height=540
 window/size/window_width_override=960
 window/size/window_height_override=540
 window/stretch/mode="canvas_items"
+window/handheld/orientation=1
 
 [input]
 move_forward={
@@ -49,4 +50,5 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=2
 environment/defaults/default_clear_color=Color(0.36, 0.62, 0.78, 1)
