@@ -16,6 +16,7 @@ var quest_stage := 0
 var elapsed := 0.0
 var achievements: Dictionary = {}
 var placed_structures: Array[Dictionary] = []
+var discovered_locations: Dictionary = {}
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -94,12 +95,20 @@ func craft_shelter() -> bool:
 	notification.emit("Field shelter kit crafted. Use BUILD to place it.")
 	return true
 
+func discover_location(key: String) -> void:
+	if bool(discovered_locations.get(key, false)):
+		return
+	discovered_locations[key] = true
+	notification.emit("Discovered: %s" % key.capitalize())
+	if bool(discovered_locations.get("lake", false)) and bool(discovered_locations.get("cave", false)):
+		unlock_achievement("frontier_explorer")
+
 func save_game(player_position: Vector3) -> void:
 	var data := {
 		"version": SAVE_VERSION, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
 		"inventory": inventory, "day": day, "world_time": world_time,
 		"quest_stage": quest_stage, "achievements": achievements,
-		"placed_structures": placed_structures,
+		"placed_structures": placed_structures, "discovered_locations": discovered_locations,
 		"player_position": [player_position.x, player_position.y, player_position.z]
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -130,7 +139,8 @@ func load_game() -> Dictionary:
 			inventory[key] = int(loaded_inventory[key])
 	day = maxi(1, int(parsed.get("day", 1)))
 	world_time = fposmod(float(parsed.get("world_time", 8.0)), 24.0)
-	quest_stage = clampi(int(parsed.get("quest_stage", 0)), 0, 3)
+	quest_stage = clampi(int(parsed.get("quest_stage", 0)), 0, 4)
+	discovered_locations = parsed.get("discovered_locations", {})
 	achievements = parsed.get("achievements", {})
 	placed_structures.clear()
 	var saved_structures: Array = parsed.get("placed_structures", [])
