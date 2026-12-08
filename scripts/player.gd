@@ -582,7 +582,7 @@ func _hit_nearby() -> void:
 		tool_swing.tween_property(equipped_tool, "rotation:z", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var nearest: Node3D = null
 	var nearest_distance := 3.8
-	var forward := -global_transform.basis.z
+	var forward := -visual_root.global_transform.basis.z
 	for candidate in get_tree().get_nodes_in_group("wildlife"):
 		if not is_instance_valid(candidate) or not candidate is Node3D:
 			continue
