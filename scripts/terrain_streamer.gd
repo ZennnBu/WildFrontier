@@ -47,7 +47,7 @@ func _refresh_chunks() -> void:
 			chunks.erase(key)
 
 func _make_chunk(key: Vector2i) -> Node3D:
-	var chunk := Node3D.new()
+	var chunk := StaticBody3D.new()
 	chunk.name = "Terrain_%d_%d" % [key.x, key.y]
 	chunk.position = Vector3(key.x * CHUNK_SIZE, 0, key.y * CHUNK_SIZE)
 	add_child(chunk)
