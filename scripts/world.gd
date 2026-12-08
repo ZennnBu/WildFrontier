@@ -1,21 +1,51 @@
 extends Node3D
+
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
-const WORLD_SIZE := 180.0
-const TREE_COUNT := 115
+const WILDLIFE_SCRIPT = preload("res://scripts/wildlife.gd")
+const NPC_SCRIPT = preload("res://scripts/frontier_npc.gd")
+const RESOURCE_SCRIPT = preload("res://scripts/resource_node.gd")
+const WORLD_SIZE := 220.0
+const TREE_COUNT := 165
+var player: Node3D
+var sun: DirectionalLight3D
+var world_environment: WorldEnvironment
+var weather_timer := 0.0
+var rain_active := false
+
 func _ready() -> void:
+	add_to_group("world_manager")
+	randomize()
 	_setup_environment()
 	_build_terrain()
 	_scatter_forest()
-	_spawn_player()
 	_build_landmarks()
+	_spawn_resources()
+	_spawn_player()
+	_spawn_wildlife()
+	_spawn_guide()
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(sun):
+		return
+	var phase := (GameState.world_time - 6.0) / 24.0 * TAU
+	sun.rotation = Vector3(deg_to_rad(-25.0) - sin(phase) * 0.75, deg_to_rad(-35.0), 0.0)
+	sun.light_energy = clampf(0.18 + maxf(0.0, sin(phase)) * 1.25, 0.12, 1.4)
+	weather_timer += delta
+	if weather_timer > 150.0:
+		weather_timer = 0.0
+		rain_active = not rain_active
+		GameState.notification.emit("Rain is moving in." if rain_active else "The clouds are clearing.")
+		if world_environment.environment:
+			world_environment.environment.fog_density = 0.003 if rain_active else 0.0018
+
 func _setup_environment() -> void:
-	var world_environment := WorldEnvironment.new()
+	world_environment = WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.32, 0.52)
-	sky_material.sky_horizon_color = Color(0.78, 0.67, 0.52)
+	sky_material.sky_top_color = Color(0.10, 0.25, 0.42)
+	sky_material.sky_horizon_color = Color(0.82, 0.66, 0.48)
 	sky_material.ground_bottom_color = Color(0.12, 0.16, 0.13)
 	sky_material.ground_horizon_color = Color(0.40, 0.46, 0.39)
 	sky.sky_material = sky_material
@@ -24,57 +54,79 @@ func _setup_environment() -> void:
 	environment.ambient_light_color = Color(0.62, 0.70, 0.78)
 	environment.ambient_light_energy = 0.65
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 1.0
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.64, 0.70, 0.68)
 	environment.fog_density = 0.0018
 	world_environment.environment = environment
 	add_child(world_environment)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color(1.0, 0.82, 0.64)
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 65.0
+	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
+
 func _build_terrain() -> void:
 	var ground := StaticBody3D.new()
-	ground.name = "Ground"
+	ground.name = "RollingTerrain"
 	var mesh_instance := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(WORLD_SIZE, WORLD_SIZE)
-	plane.subdivide_width = 24
-	plane.subdivide_depth = 24
-	mesh_instance.mesh = plane
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var resolution := 64
+	var noise := FastNoiseLite.new()
+	noise.seed = 73291
+	noise.frequency = 0.018
+	for z in range(resolution):
+		for x in range(resolution):
+			var x0 := -WORLD_SIZE * 0.5 + float(x) / resolution * WORLD_SIZE
+			var z0 := -WORLD_SIZE * 0.5 + float(z) / resolution * WORLD_SIZE
+			var x1 := -WORLD_SIZE * 0.5 + float(x + 1) / resolution * WORLD_SIZE
+			var z1 := -WORLD_SIZE * 0.5 + float(z + 1) / resolution * WORLD_SIZE
+			var a := Vector3(x0, noise.get_noise_2d(x0, z0) * 4.0, z0)
+			var b := Vector3(x1, noise.get_noise_2d(x1, z0) * 4.0, z0)
+			var c := Vector3(x0, noise.get_noise_2d(x0, z1) * 4.0, z1)
+			var d := Vector3(x1, noise.get_noise_2d(x1, z1) * 4.0, z1)
+			var points: Array[Vector3] = [a, c, b, b, c, d]
+			for point in points:
+				surface.set_color(Color(0.19 + maxf(0.0, point.y) * 0.015, 0.31 + maxf(0.0, point.y) * 0.012, 0.17))
+				surface.add_vertex(point)
+	surface.generate_normals()
+	mesh_instance.mesh = surface.commit()
 	var terrain_material := StandardMaterial3D.new()
-	terrain_material.albedo_color = Color(0.22, 0.34, 0.20)
+	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
 	mesh_instance.material_override = terrain_material
 	ground.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(WORLD_SIZE, 1.0, WORLD_SIZE)
-	collision.shape = shape
-	collision.position.y = -0.5
+	collision.shape = mesh_instance.mesh.create_trimesh_shape()
 	ground.add_child(collision)
 	add_child(ground)
+
+func _terrain_height(x: float, z: float) -> float:
+	var noise := FastNoiseLite.new()
+	noise.seed = 73291
+	noise.frequency = 0.018
+	return noise.get_noise_2d(x, z) * 4.0
+
 func _scatter_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 47291
 	for i in range(TREE_COUNT):
 		var x := rng.randf_range(-WORLD_SIZE * 0.46, WORLD_SIZE * 0.46)
 		var z := rng.randf_range(-WORLD_SIZE * 0.46, WORLD_SIZE * 0.46)
-		if Vector2(x, z).length() < 12.0:
+		if Vector2(x, z).length() < 14.0:
 			continue
-		_add_tree(Vector3(x, 0, z), rng.randf_range(0.8, 1.45), rng)
+		_add_tree(Vector3(x, _terrain_height(x, z), z), rng.randf_range(0.8, 1.5), rng)
+
 func _add_tree(at: Vector3, scale_factor: float, rng: RandomNumberGenerator) -> void:
 	var tree := Node3D.new()
 	tree.position = at
 	tree.scale = Vector3.ONE * scale_factor
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.20
-	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.28
 	trunk_mesh.height = 3.0
 	trunk.mesh = trunk_mesh
 	trunk.position.y = 1.5
@@ -84,33 +136,35 @@ func _add_tree(at: Vector3, scale_factor: float, rng: RandomNumberGenerator) -> 
 	tree.add_child(trunk)
 	var crown := MeshInstance3D.new()
 	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = rng.randf_range(1.25, 1.75)
+	crown_mesh.radius = rng.randf_range(1.15, 1.65)
 	crown_mesh.height = crown_mesh.radius * 2.0
 	crown.mesh = crown_mesh
-	crown.position.y = 3.4
+	crown.position.y = 3.25
 	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.12 + rng.randf() * 0.08, 0.27 + rng.randf() * 0.13, 0.13)
+	leaves.albedo_color = Color(0.10 + rng.randf() * 0.09, 0.24 + rng.randf() * 0.14, 0.12)
 	leaves.roughness = 0.95
 	crown.material_override = leaves
 	tree.add_child(crown)
 	add_child(tree)
+
 func _build_landmarks() -> void:
-	_add_rock(Vector3(13, 0, -14), Vector3(4.5, 2.4, 3.5))
-	_add_rock(Vector3(-24, 0, -35), Vector3(7.0, 3.2, 5.0))
-	_add_cabin(Vector3(8, 0, 12))
+	_add_rock(Vector3(14, _terrain_height(14, -14), -14), Vector3(5, 3, 4))
+	_add_rock(Vector3(-25, _terrain_height(-25, -34), -34), Vector3(8, 4, 6))
+	_add_cabin(Vector3(9, _terrain_height(9, 13), 13))
+	_add_lake(Vector3(-42, _terrain_height(-42, 28), 28))
+	_add_cave_entrance(Vector3(55, _terrain_height(55, -48), -48))
+
 func _add_rock(at: Vector3, dimensions: Vector3) -> void:
 	var rock := MeshInstance3D.new()
 	var mesh := SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
 	rock.mesh = mesh
 	rock.position = at + Vector3(0, dimensions.y * 0.45, 0)
 	rock.scale = dimensions * 0.5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.30, 0.32, 0.29)
-	mat.roughness = 1.0
-	rock.material_override = mat
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.30, 0.32, 0.29)
+	rock.material_override = material
 	add_child(rock)
+
 func _add_cabin(at: Vector3) -> void:
 	var cabin := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -126,10 +180,39 @@ func _add_cabin(at: Vector3) -> void:
 	roof_mesh.size = Vector3(5.8, 2.0, 4.8)
 	roof.mesh = roof_mesh
 	roof.position = at + Vector3(0, 3.8, 0)
-	var roof_mat := StandardMaterial3D.new()
-	roof_mat.albedo_color = Color(0.20, 0.16, 0.13)
-	roof.material_override = roof_mat
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color(0.20, 0.16, 0.13)
+	roof.material_override = roof_material
 	add_child(roof)
+
+func _add_lake(at: Vector3) -> void:
+	var water := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 17.0
+	mesh.bottom_radius = 17.0
+	mesh.height = 0.12
+	water.mesh = mesh
+	water.position = at + Vector3(0, -0.6, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.08, 0.35, 0.48, 0.82)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.22
+	water.material_override = material
+	add_child(water)
+
+func _add_cave_entrance(at: Vector3) -> void:
+	var cave := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 4.0
+	mesh.height = 5.0
+	cave.mesh = mesh
+	cave.scale = Vector3(1.5, 0.75, 0.6)
+	cave.position = at + Vector3(0, 1.0, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.10, 0.11, 0.12)
+	cave.material_override = material
+	add_child(cave)
+
 func _spawn_resources() -> void:
 	var spots := [
 		[Vector3(5, 0, -8), "wood"], [Vector3(-8, 0, 10), "wood"],
@@ -156,8 +239,28 @@ func set_quality(preset: int) -> String:
 	return names[quality]
 
 func _spawn_player() -> void:
-	var player := CharacterBody3D.new()
+	player = CharacterBody3D.new()
 	player.set_script(PLAYER_SCRIPT)
 	player.name = "Player"
-	player.position = Vector3(0, 2, 0)
+	player.position = Vector3(0, 5, 0)
 	add_child(player)
+
+func _spawn_wildlife() -> void:
+	var species_list := ["deer", "deer", "rabbit", "boar", "wolf", "bear"]
+	for species_name in species_list:
+		var animal := CharacterBody3D.new()
+		animal.set_script(WILDLIFE_SCRIPT)
+		animal.species = species_name
+		animal.hostile = species_name in ["wolf", "bear", "boar"]
+		animal.move_speed = 1.8 if species_name in ["deer", "rabbit"] else 2.3
+		animal.position = Vector3(randf_range(-65, 65), 5, randf_range(-65, 65))
+		animal.player = player
+		add_child(animal)
+
+func _spawn_guide() -> void:
+	var guide := StaticBody3D.new()
+	guide.set_script(NPC_SCRIPT)
+	guide.name = "FrontierGuide"
+	guide.position = Vector3(12, _terrain_height(12, 16) + 0.1, 16)
+	guide.player = player
+	add_child(guide)
