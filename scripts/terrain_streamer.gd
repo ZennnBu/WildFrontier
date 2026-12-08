@@ -12,6 +12,7 @@ const FALLEN_LOGS_PER_CHUNK := 10
 const MUSHROOM_CLUSTERS_PER_CHUNK := 18
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
+const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const TERRAIN_SURFACE_SHADER = preload("res://shaders/terrain_surface.gdshader")
 
 var player: Node3D
@@ -90,9 +91,38 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	_add_trees(chunk, key)
 	_add_grass(chunk, key)
 	_add_undergrowth(chunk, key)
+	_add_imported_asset_scatter(chunk, key)
 	_add_forest_floor_details(chunk, key)
 	_apply_quality(chunk)
 	return chunk
+
+
+func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
+	# Keep imported high-detail props sparse: two authored models per chunk.
+	# This avoids turning a mobile scene into hundreds of separate draw calls.
+	var available := POLYHAVEN_ASSET_LIBRARY.available_assets()
+	if available.is_empty():
+		return
+	var candidates := ["tree_stump_01", "tree_stump_02", "pine_roots", "fern_02", "grass_medium_01", "pine_sapling_medium", "fir_sapling_medium"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(key.x * 15485863 + key.y * 32452843) + 8123
+	for index in range(2):
+		var asset_id: String = candidates[rng.randi_range(0, candidates.size() - 1)]
+		if not available.has(asset_id):
+			continue
+		var instance: Node3D = POLYHAVEN_ASSET_LIBRARY.instantiate_asset(asset_id)
+		if instance == null:
+			continue
+		var px := rng.randf_range(4.0, CHUNK_SIZE - 4.0)
+		var pz := rng.randf_range(4.0, CHUNK_SIZE - 4.0)
+		var wx := chunk.position.x + px
+		var wz := chunk.position.z + pz
+		instance.name = "Imported_" + asset_id
+		instance.position = Vector3(px, _height(wx, wz), pz)
+		instance.rotation.y = rng.randf_range(0.0, TAU)
+		var scale_factor := rng.randf_range(0.72, 1.12)
+		instance.scale = Vector3.ONE * scale_factor
+		chunk.add_child(instance)
 
 func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
