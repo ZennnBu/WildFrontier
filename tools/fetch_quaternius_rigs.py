@@ -106,15 +106,19 @@ def import_base_character() -> tuple[Path, str, int]:
     try:
         with zipfile.ZipFile(zip_path) as archive:
             names = [name for name in archive.namelist() if name.lower().endswith((".glb", ".gltf"))]
-            names.sort(key=lambda name: (
-                0 if "regular" in name.lower() else 1,
-                0 if "male" in name.lower() else 1,
+            excluded_parts = ("eyebrow", "hair", "eyes", "mouth", "nose", "shirt", "pants", "shoe", "boot", "glove", "accessory", "backpack", "helmet")
+            full_body_names = [name for name in names if not any(part in Path(name).stem.lower() for part in excluded_parts)]
+            full_body_names.sort(key=lambda name: (
+                0 if "regular_male" in Path(name).stem.lower() else 1,
+                0 if "male" in Path(name).stem.lower() else 1,
+                0 if "fullbody" in Path(name).stem.lower() else 1,
                 name.lower(),
             ))
-            for name in names:
+            print(f"Checking {len(full_body_names)} full-body character exports")
+            for name in full_body_names:
                 data = archive.read(name)
                 document = glb_document(data) if name.lower().endswith(".glb") else json.loads(data.decode("utf-8"))
-                if not document.get("skins"):
+                if not document.get("skins") or len(document.get("nodes", [])) < 10:
                     continue
                 title = Path(name).stem
                 if name.lower().endswith(".glb"):
