@@ -34,6 +34,9 @@ var landing_bounce := 0.0
 var animation_blend := 0.0
 var torso_visual: MeshInstance3D
 var head_visual: MeshInstance3D
+var weapon_equipped := false
+var attack_cooldown := 0.0
+var equipped_tool: Node3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -93,6 +96,18 @@ func _build_body() -> void:
 	hair_mat.roughness = 0.94
 	hair.material_override = hair_mat
 	visual_root.add_child(hair)
+	var brow_mat := StandardMaterial3D.new()
+	brow_mat.albedo_color = Color(0.10, 0.065, 0.045)
+	for side in [-1.0, 1.0]:
+		var brow := _add_detail_box(Vector3(side * 0.078, 1.795, -0.196), Vector3(0.075, 0.018, 0.025), brow_mat, "Eyebrow")
+		brow.rotation.z = side * -0.08
+	var nose_detail := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.035
+	nose_detail.mesh = nose_mesh
+	nose_detail.position = Vector3(0, 1.69, -0.205)
+	nose_detail.material_override = skin
+	visual_root.add_child(nose_detail)
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = Color(0.035, 0.025, 0.018)
 	for side in [-1.0, 1.0]:
@@ -120,6 +135,11 @@ func _build_body() -> void:
 	_add_detail_box(Vector3(0, 0.78, -0.235), Vector3(0.13, 0.10, 0.035), buckle_mat, "BeltBuckle")
 	_add_detail_box(Vector3(0.40, 1.13, 0.24), Vector3(0.48, 0.58, 0.25), strap_mat, "FieldBackpack")
 	_add_detail_box(Vector3(0.40, 1.13, 0.105), Vector3(0.31, 0.25, 0.04), jacket_detail, "BackpackPocket")
+	_add_detail_box(Vector3(0.40, 1.48, 0.13), Vector3(0.42, 0.09, 0.045), buckle_mat, "BackpackTopClip")
+	for side in [-1.0, 1.0]:
+		var harness := _add_detail_box(Vector3(side * 0.23, 1.18, -0.29), Vector3(0.07, 0.68, 0.045), buckle_mat, "HarnessStitch")
+		harness.rotation.z = side * -0.18
+		_add_detail_box(Vector3(side * 0.34, 0.72, -0.02), Vector3(0.18, 0.22, 0.18), jacket_detail, "UtilityPouch")
 	for side in [-1.0, 1.0]:
 		_add_detail_box(Vector3(side * 0.18, 0.14, -0.055), Vector3(0.27, 0.22, 0.42), strap_mat, "TrailBoot")
 		_add_detail_box(Vector3(side * 0.44, 0.91, -0.015), Vector3(0.18, 0.16, 0.18), strap_mat, "Glove")
@@ -214,6 +234,9 @@ func _build_mobile_hud() -> void:
 	_add_button(layer, "JUMP", Vector2(-126, -122), Vector2(-22, -22), func(): jump_requested = true)
 	_add_button(layer, "VIEW", Vector2(-104, 18), Vector2(-22, 66), toggle_view)
 	_add_button(layer, "MENU", Vector2(-112, 78), Vector2(-22, 126), _open_action_menu)
+	_add_action_circle_button(layer, "HIT", Vector2(-112, -322), Vector2(-24, -234), _hit_nearby, Color(0.48, 0.16, 0.12, 0.92))
+	_add_action_circle_button(layer, "EQUIP", Vector2(-214, -222), Vector2(-126, -134), _toggle_equipment, Color(0.16, 0.25, 0.29, 0.94))
+	_add_action_circle_button(layer, "USE", Vector2(-112, -222), Vector2(-24, -134), _use_item, Color(0.20, 0.34, 0.22, 0.94))
 	context_button = Button.new()
 	context_button.text = "INTERACT"
 	context_button.visible = false
@@ -222,10 +245,10 @@ func _build_mobile_hud() -> void:
 	context_button.anchor_top = 1.0
 	context_button.anchor_right = 1.0
 	context_button.anchor_bottom = 1.0
-	context_button.offset_left = -206
-	context_button.offset_top = -190
-	context_button.offset_right = -22
-	context_button.offset_bottom = -132
+	context_button.offset_left = -220
+	context_button.offset_top = -402
+	context_button.offset_right = -20
+	context_button.offset_bottom = -352
 	context_button.add_theme_font_size_override("font_size", 16)
 	context_button.pressed.connect(interact_nearby)
 	layer.add_child(context_button)
@@ -245,6 +268,38 @@ func _build_mobile_hud() -> void:
 	action_menu.add_item("Credits & Licenses", 10)
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
+
+func _add_action_circle_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable, tint: Color) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = bottom_right - top_left
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = top_left.x
+	button.offset_top = top_left.y
+	button.offset_right = bottom_right.x
+	button.offset_bottom = bottom_right.y
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", Color(1.0, 0.94, 0.80))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = tint
+	normal.border_color = Color(0.82, 0.66, 0.36, 0.95)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(48)
+	normal.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+	normal.shadow_size = 5
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = tint.lightened(0.18)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = tint.darkened(0.18)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.pressed.connect(action)
+	parent.add_child(button)
 
 func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -317,6 +372,81 @@ func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right:
 	button.pressed.connect(action)
 	parent.add_child(button)
 
+func _hit_nearby() -> void:
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = 0.48
+	var nearest: Node3D = null
+	var nearest_distance := 3.8
+	var forward := -global_transform.basis.z
+	for candidate in get_tree().get_nodes_in_group("wildlife"):
+		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		var offset := candidate.global_position - global_position
+		var distance := offset.length()
+		if distance < nearest_distance and distance > 0.1 and forward.dot(offset.normalized()) > -0.15:
+			nearest = candidate
+			nearest_distance = distance
+	if nearest != null and nearest.has_method("receive_damage"):
+		nearest.call("receive_damage", 22.0 if weapon_equipped else 9.0)
+		GameState.notification.emit("Hit! " + ("Hatchet strike" if weapon_equipped else "Unarmed strike"))
+		if is_instance_valid(right_arm):
+			right_arm.rotation.x = -1.15
+			var arm_tween := create_tween()
+			arm_tween.tween_property(right_arm, "rotation:x", 0.0, 0.22)
+	else:
+		GameState.notification.emit("No animal in melee range.")
+
+func _toggle_equipment() -> void:
+	weapon_equipped = not weapon_equipped
+	if weapon_equipped:
+		if not is_instance_valid(equipped_tool):
+			equipped_tool = Node3D.new()
+			equipped_tool.name = "EquippedTrailHatchet"
+			var handle := MeshInstance3D.new()
+			var handle_mesh := CylinderMesh.new()
+			handle_mesh.top_radius = 0.035
+			handle_mesh.bottom_radius = 0.045
+			handle_mesh.height = 0.62
+			handle.mesh = handle_mesh
+			handle.rotation.z = deg_to_rad(18.0)
+			var wood := StandardMaterial3D.new()
+			wood.albedo_color = Color(0.30, 0.17, 0.09)
+			handle.material_override = wood
+			equipped_tool.add_child(handle)
+			var blade := MeshInstance3D.new()
+			var blade_mesh := BoxMesh.new()
+			blade_mesh.size = Vector3(0.34, 0.20, 0.07)
+			blade.mesh = blade_mesh
+			blade.position = Vector3(0.13, 0.23, 0.0)
+			blade.rotation.z = deg_to_rad(-18.0)
+			var metal := StandardMaterial3D.new()
+			metal.albedo_color = Color(0.58, 0.64, 0.67)
+			metal.metallic = 0.72
+			metal.roughness = 0.28
+			blade.material_override = metal
+			equipped_tool.add_child(blade)
+			right_arm.add_child(equipped_tool)
+			equipped_tool.position = Vector3(0.02, -0.38, -0.13)
+		GameState.notification.emit("Trail hatchet equipped. HIT damage increased.")
+	else:
+		if is_instance_valid(equipped_tool):
+			equipped_tool.queue_free()
+			equipped_tool = null
+		GameState.notification.emit("Hatchet unequipped.")
+
+func _use_item() -> void:
+	if GameState.health < 88.0 and int(GameState.inventory.get("herb", 0)) > 0:
+		GameState.consume("herb")
+	elif GameState.thirst < 82.0 and int(GameState.inventory.get("water", 0)) > 0:
+		GameState.consume("water")
+	elif GameState.hunger < 82.0 and int(GameState.inventory.get("berries", 0)) > 0:
+		GameState.consume("berries")
+	elif GameState.hunger < 82.0 and int(GameState.inventory.get("meat", 0)) > 0:
+		GameState.consume("meat")
+	else:
+		interact_nearby()
+
 func toggle_view() -> void:
 	first_person = not first_person
 	spring_arm.spring_length = 0.0 if first_person else 4.5
@@ -354,6 +484,7 @@ func _physics_process(delta: float) -> void:
 	if hud_refresh_timer >= 0.25:
 		hud_refresh_timer = 0.0
 		_refresh_hud()
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	var swimming := false
 	for manager in get_tree().get_nodes_in_group("world_manager"):
 		if manager.has_method("is_in_water"):
@@ -363,8 +494,8 @@ func _physics_process(delta: float) -> void:
 	elif not is_on_floor():
 		velocity.y -= gravity * delta
 	var stick := Vector2.ZERO
-	if is_instance_valid(joystick) and joystick.has_method("get"):
-		stick = joystick.get("vector")
+	if is_instance_valid(joystick):
+		stick = joystick.vector
 	var input_vector := Vector2(
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left") + stick.x,
 		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") - stick.y
