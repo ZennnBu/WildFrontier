@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-"""Download verified CC0 Poly Haven props and 1K PBR ground textures."""
+"""Download a small, checksum-verified CC0 environment pack for mobile."""
 from __future__ import annotations
-import hashlib, json, urllib.error, urllib.request
+import hashlib
+import json
+import re
+import shutil
+import urllib.error
+import urllib.request
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 API = "https://api.polyhaven.com"
-USER_AGENT = "WildFrontier-AssetPipeline/1.1 (Godot Android game)"
+USER_AGENT = "WildFrontier-AssetPipeline/1.2 (Godot Android)"
 ROOT = Path("assets/polyhaven")
-MODELS = [
-    "tree_stump_01", "tree_stump_02", "pine_roots", "fern_02",
-    "grass_medium_01", "pine_sapling_medium", "fir_sapling_medium",
-    "pine_sapling_small", "tree_small_02", "jacaranda_tree",
-    "shrub_01", "shrub_02", "flower_gazania", "flower_ursinia",
-    "flower_heliophila", "grass_medium_02",
-]
+MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania"]
+MAX_SINGLE_FILE_BYTES = 8 * 1024 * 1024
+MAX_ENVIRONMENT_PACK_BYTES = 72 * 1024 * 1024
 BIOME_TERMS = {
-    "forest": ("forest", "moss", "woodland", "ground"),
-    "desert": ("sand", "desert", "dry soil", "dirt"),
+    "forest": ("forest", "moss", "woodland"),
+    "desert": ("sand", "desert", "sandstone", "drysoil"),
     "snow": ("snow", "ice", "frost"),
-    "autumn": ("forest", "leaf", "soil", "ground"),
-    "swamp": ("mud", "wet", "marsh", "moss"),
+    "autumn": ("autumn", "fallenleaves", "forest", "leaf"),
+    "swamp": ("mud", "marsh", "wetland", "swamp"),
 }
 
 def request_json(url: str):
@@ -28,31 +29,45 @@ def request_json(url: str):
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read().decode("utf-8"))
 
-def download_file(record: dict, destination: Path):
+def download_file(record: dict, destination: Path) -> int:
     url = record.get("url")
     if not url:
         raise RuntimeError(f"Missing download URL for {destination}")
+    declared_size = int(record.get("size", 0) or 0)
+    if declared_size > MAX_SINGLE_FILE_BYTES:
+        raise RuntimeError(f"File exceeds mobile size limit ({declared_size} bytes)")
     destination.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     digest = hashlib.md5()
-    with urllib.request.urlopen(req, timeout=180) as response, destination.open("wb") as output:
-        while True:
-            block = response.read(1024 * 1024)
-            if not block:
-                break
-            output.write(block)
-            digest.update(block)
+    total = 0
+    try:
+        with urllib.request.urlopen(req, timeout=180) as response, destination.open("wb") as output:
+            content_length = int(response.headers.get("Content-Length", "0") or 0)
+            if content_length > MAX_SINGLE_FILE_BYTES:
+                raise RuntimeError(f"File exceeds mobile size limit ({content_length} bytes)")
+            while True:
+                block = response.read(1024 * 1024)
+                if not block:
+                    break
+                total += len(block)
+                if total > MAX_SINGLE_FILE_BYTES:
+                    raise RuntimeError("Downloaded file exceeds mobile size limit")
+                output.write(block)
+                digest.update(block)
+    except Exception:
+        destination.unlink(missing_ok=True)
+        raise
     expected = record.get("md5")
     if expected and digest.hexdigest().lower() != expected.lower():
         destination.unlink(missing_ok=True)
         raise RuntimeError(f"MD5 mismatch for {destination}")
-    return destination.stat().st_size
+    return total
 
 def safe_relative(value: str) -> Path:
     clean = unquote(value).replace("\\", "/")
     parts = [part for part in clean.split("/") if part not in ("", ".", "..")]
     if not parts:
-        raise RuntimeError(f"Unsafe/empty dependency path: {value}")
+        raise RuntimeError(f"Unsafe dependency path: {value}")
     return Path(*parts)
 
 def pick_model(files: dict):
@@ -71,11 +86,11 @@ def pick_texture_maps(files: dict):
         variants = files.get(map_name)
         if not isinstance(variants, dict):
             continue
-        resolution_data = variants.get("1k") or variants.get("2k")
-        if not isinstance(resolution_data, dict):
+        data = variants.get("1k") or variants.get("2k")
+        if not isinstance(data, dict):
             continue
-        for fmt in ("jpg", "png", "exr"):
-            record = resolution_data.get(fmt)
+        for fmt in ("jpg", "png"):
+            record = data.get(fmt)
             if isinstance(record, dict) and record.get("url"):
                 selected[map_name] = (fmt, record)
                 break
@@ -84,7 +99,7 @@ def pick_texture_maps(files: dict):
 def choose_texture_assets():
     records = request_json(f"{API}/assets?t=textures")
     if not isinstance(records, dict):
-        raise RuntimeError("Poly Haven texture catalog returned an invalid response")
+        raise RuntimeError("Poly Haven texture catalog returned invalid data")
     chosen = {}
     used = set()
     for biome, terms in BIOME_TERMS.items():
@@ -92,19 +107,15 @@ def choose_texture_assets():
         for asset_id, info in records.items():
             if asset_id in used or not isinstance(info, dict):
                 continue
-            searchable = " ".join([
-                str(asset_id), str(info.get("name", "")),
-                str(info.get("category", "")),
-                " ".join(str(tag) for tag in info.get("tags", [])),
-            ]).lower()
-            score = sum(1 for term in terms if term in searchable)
+            searchable = " ".join([str(asset_id), str(info.get("name", "")), str(info.get("category", "")), " ".join(map(str, info.get("tags", [])))])
+            tokens = set(re.findall(r"[a-z0-9]+", searchable.lower()))
+            score = sum(1 for term in terms if term in tokens or term in searchable.lower().replace(" ", ""))
             if score:
                 ranked.append((score, str(asset_id)))
         ranked.sort(key=lambda item: (-item[0], item[1]))
         if ranked:
-            asset_id = ranked[0][1]
-            chosen[biome] = asset_id
-            used.add(asset_id)
+            chosen[biome] = ranked[0][1]
+            used.add(ranked[0][1])
     return chosen
 
 def main():
@@ -112,54 +123,75 @@ def main():
     manifest = {"provider": "Poly Haven", "license": "CC0", "assets": {}, "textures": {}}
     total = 0
     for slug in MODELS:
+        if total >= MAX_ENVIRONMENT_PACK_BYTES:
+            break
+        staging = ROOT / ".staging" / slug
+        final_folder = ROOT / slug
+        shutil.rmtree(staging, ignore_errors=True)
         try:
             files = request_json(f"{API}/files/{slug}")
             resolution, model_record = pick_model(files)
-            folder = ROOT / slug
             model_name = Path(unquote(urlparse(model_record["url"]).path)).name or f"{slug}.gltf"
-            model_path = folder / model_name
-            total += download_file(model_record, model_path)
+            staged_model = staging / model_name
+            asset_bytes = download_file(model_record, staged_model)
             for relative_name, record in model_record.get("include", {}).items():
                 if isinstance(record, dict) and record.get("url"):
-                    total += download_file(record, folder / safe_relative(relative_name))
+                    asset_bytes += download_file(record, staging / safe_relative(relative_name))
+            if total + asset_bytes > MAX_ENVIRONMENT_PACK_BYTES:
+                raise RuntimeError("Mobile environment pack budget reached")
+            shutil.rmtree(final_folder, ignore_errors=True)
+            final_folder.parent.mkdir(parents=True, exist_ok=True)
+            staging.rename(final_folder)
             info = request_json(f"{API}/info/{slug}")
+            total += asset_bytes
             manifest["assets"][slug] = {
                 "name": info.get("name", slug), "resolution": resolution,
-                "scene": f"res://{model_path.as_posix()}", "license": "CC0",
-                "authors": info.get("authors", {}),
+                "scene": f"res://{(final_folder / model_name).as_posix()}",
+                "license": "CC0", "authors": info.get("authors", {}),
                 "source": f"https://polyhaven.com/a/{slug}",
             }
-            print(f"Downloaded model {slug} ({resolution})")
+            print(f"Downloaded {slug} ({asset_bytes / 1048576:.1f} MiB)")
         except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, KeyError, ValueError) as error:
+            shutil.rmtree(staging, ignore_errors=True)
             print(f"Skipping model {slug}: {error}")
 
     try:
         for biome, slug in choose_texture_assets().items():
+            if total >= MAX_ENVIRONMENT_PACK_BYTES:
+                break
             try:
                 files = request_json(f"{API}/files/{slug}")
                 maps = pick_texture_maps(files)
                 if "Diffuse" not in maps:
-                    print(f"Skipping texture {slug}: no 1K diffuse map")
                     continue
-                entry = {"name": slug, "biome": biome, "license": "CC0", "maps": {},
-                         "source": f"https://polyhaven.com/a/{slug}"}
+                entry = {"name": slug, "biome": biome, "license": "CC0", "maps": {}, "source": f"https://polyhaven.com/a/{slug}"}
                 for map_name, (fmt, record) in maps.items():
+                    if total >= MAX_ENVIRONMENT_PACK_BYTES:
+                        break
                     suffix = "normal" if map_name == "Normal" else map_name.lower()
                     destination = ROOT / "textures" / slug / f"{suffix}.{fmt}"
-                    total += download_file(record, destination)
+                    try:
+                        size = download_file(record, destination)
+                    except RuntimeError as error:
+                        print(f"Skipping {map_name} map for {slug}: {error}")
+                        continue
+                    if total + size > MAX_ENVIRONMENT_PACK_BYTES:
+                        destination.unlink(missing_ok=True)
+                        continue
+                    total += size
                     entry["maps"][map_name] = f"res://{destination.as_posix()}"
-                manifest["textures"][slug] = entry
-                print(f"Downloaded {biome} PBR texture {slug}: {', '.join(maps.keys())}")
+                if entry["maps"].get("Diffuse"):
+                    manifest["textures"][slug] = entry
+                    print(f"Downloaded {biome} texture set {slug}")
             except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, KeyError, ValueError) as error:
                 print(f"Skipping {biome} texture {slug}: {error}")
     except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, ValueError) as error:
         print(f"Texture catalog unavailable: {error}")
 
-    if len(manifest["assets"]) < 3:
-        raise SystemExit("Fewer than three Poly Haven models downloaded; refusing an incomplete pack.")
-    manifest_path = ROOT / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"Asset pack ready: {len(manifest['assets'])} models, {len(manifest['textures'])} PBR textures, {total / (1024 * 1024):.1f} MiB.")
+    if len(manifest["assets"]) < 2:
+        raise SystemExit("Fewer than two environment models downloaded; refusing incomplete pack.")
+    (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(f"Mobile environment pack ready: {len(manifest['assets'])} models, {len(manifest['textures'])} texture sets, {total / 1048576:.1f} MiB.")
 
 if __name__ == "__main__":
     main()
