@@ -44,7 +44,13 @@ func _process(delta: float) -> void:
 		return
 	var phase := (GameState.world_time - 6.0) / 24.0 * TAU
 	sun.rotation = Vector3(deg_to_rad(-25.0) - sin(phase) * 0.75, deg_to_rad(-35.0), 0.0)
-	sun.light_energy = clampf(0.18 + maxf(0.0, sin(phase)) * 1.25, 0.12, 1.4)
+	sun.light_energy = clampf(0.12 + maxf(0.0, sin(phase)) * 1.28, 0.08, 1.4)
+	var daylight := clampf(maxf(0.0, sin(phase)) * 1.15, 0.0, 1.0)
+	var golden_hour := 1.0 - smoothstep(0.08, 0.72, absf(sin(phase)))
+	sun.light_color = Color(0.56, 0.68, 1.0).lerp(Color(1.0, 0.72, 0.48), golden_hour * 0.72).lerp(Color(1.0, 0.94, 0.82), daylight * 0.62)
+	if is_instance_valid(world_environment) and world_environment.environment:
+		world_environment.environment.ambient_light_color = Color(0.16, 0.23, 0.42).lerp(Color(0.72, 0.78, 0.86), daylight)
+		world_environment.environment.ambient_light_energy = 0.34 + daylight * 0.42
 	weather_timer += delta
 	if weather_timer > 150.0:
 		weather_timer = 0.0
@@ -60,16 +66,10 @@ func _setup_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.075, 0.19, 0.34)
-	sky_material.sky_horizon_color = Color(0.78, 0.61, 0.43)
-	sky_material.ground_bottom_color = Color(0.075, 0.105, 0.085)
-	sky_material.ground_horizon_color = Color(0.34, 0.39, 0.32)
-	sky_material.sky_curve = 0.18
-	sky_material.ground_curve = 0.12
-	sky_material.sun_angle_max = 18.0
-	sky_material.sun_curve = 0.12
-	sky_material.use_debanding = true
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = preload("res://shaders/atmosphere_sky.gdshader")
+	sky_material.set_shader_parameter("aurora_strength", 1.0)
+	sky_material.set_shader_parameter("cloud_strength", 0.34)
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
