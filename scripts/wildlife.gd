@@ -110,7 +110,7 @@ func _build_creature() -> void:
 				tine.rotation.z = side * -0.75
 	if species == "boar":
 		for side in [-1.0, 1.0]:
-			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), Color.WHITE, "Tusk")
+			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), light_fur, "Tusk")
 			tusk.rotation.z = side * 0.25
 	var tail_length := 0.35 if species != "rabbit" else 0.22
 	_sphere(_body_root, Vector3(0, leg_height + 0.55, 0.72), Vector3(0.18, 0.18, tail_length), light_fur, "Tail")
