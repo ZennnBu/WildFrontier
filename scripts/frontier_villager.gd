@@ -81,8 +81,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if route.size() < 2:
 		return
-	var target_local := route[route_index]
-	var target_global := get_parent().to_global(target_local)
+	var target_local: Vector3 = route[route_index]
+	var target_global: Vector3 = get_parent().to_global(target_local)
 	var flat_target := Vector3(target_global.x, global_position.y, target_global.z)
 	var offset := flat_target - global_position
 	if offset.length() < 0.75:
