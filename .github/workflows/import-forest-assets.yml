@@ -28,6 +28,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check importer Python syntax
+        run: python -m py_compile tools/fetch_polyhaven_assets.py tools/fetch_quaternius_rigs.py
       - name: Download verified Poly Haven environment assets
         run: python tools/fetch_polyhaven_assets.py
       - name: Download rigged Quaternius character and animal models
