@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json
 import re
+import struct
 import urllib.request
 from pathlib import Path
 from urllib.parse import quote
@@ -12,7 +13,7 @@ ROOT = Path("assets/imported_models")
 USER_AGENT = "WildFrontier-CC0-Asset-Importer/1.0"
 SAFE_CLIP_WORDS = ("idle", "walk", "run", "jog", "sprint", "jump", "swim", "fall", "land", "crouch", "crawl", "sit", "stand", "turn", "look", "graze", "eat")
 ANIMAL_PACKS = {"ultimateanimatedanimals", "ultimateanimatedanimal"}
-CHARACTER_PACKS = {"ultimateanimatedcharacter", "ultimateanimatedcharacters"}
+CHARACTER_PACKS = {"universalbasecharacters"}
 
 def fetch(url: str, destination: Path) -> int:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -36,6 +37,40 @@ def safe_name(value: str) -> str:
 def safe_clips(row: dict) -> list[str]:
     return [str(name) for name in row.get("clips", [])
             if any(word in str(name).lower() for word in SAFE_CLIP_WORDS)]
+
+def strip_non_locomotion_clips(path: Path, allowed_names: list[str]) -> list[str]:
+    """Keep only idle and locomotion clips in the delivered GLB."""
+    data = path.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise RuntimeError(f"Invalid GLB file: {path}")
+    _, version, declared_length = struct.unpack_from("<4sII", data, 0)
+    if version != 2 or declared_length != len(data):
+        raise RuntimeError(f"Unsupported or truncated GLB: {path}")
+    offset = 12
+    chunks = []
+    kept_names = []
+    while offset < len(data):
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        payload = data[offset:offset + chunk_length]
+        offset += chunk_length
+        if chunk_type == 0x4E4F534A:
+            document = json.loads(payload.decode("utf-8").rstrip(" \t\r\n\0"))
+            allowed = set(allowed_names)
+            animations = document.get("animations", [])
+            document["animations"] = [animation for animation in animations
+                                      if str(animation.get("name", "")) in allowed]
+            kept_names = [str(animation.get("name", "")) for animation in document["animations"]]
+            payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+            payload += b" " * ((4 - len(payload) % 4) % 4)
+        chunks.append((chunk_type, payload))
+    output = bytearray(struct.pack("<4sII", b"glTF", 2, 0))
+    for chunk_type, payload in chunks:
+        output.extend(struct.pack("<II", len(payload), chunk_type))
+        output.extend(payload)
+    struct.pack_into("<I", output, 8, len(output))
+    path.write_bytes(output)
+    return kept_names
 
 def species_for(title: str) -> str:
     value = title.lower()
@@ -62,28 +97,29 @@ def main() -> None:
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if row.get("license") != "CC0-1.0" or not row.get("rigged") or not row.get("animated"):
+            if row.get("license") != "CC0-1.0" or not row.get("rigged"):
                 continue
             engine_path = row.get("files", {}).get("engine")
             if engine_path:
                 row["_engine_path"] = engine_path
                 rows.append(row)
 
-    animals = [r for r in rows if str(r.get("kit_slug", "")).lower() in ANIMAL_PACKS]
+    animals = [r for r in rows if r.get("animated") and str(r.get("kit_slug", "")).lower() in ANIMAL_PACKS]
     if not animals:
-        animals = [r for r in rows if "ultimateanimatedanimals" in str(r.get("source_url", "")).lower()]
+        animals = [r for r in rows if r.get("animated") and "ultimateanimatedanimals" in str(r.get("source_url", "")).lower()]
     characters = [r for r in rows if str(r.get("kit_slug", "")).lower() in CHARACTER_PACKS]
     if not characters:
-        characters = [r for r in rows if "ultimateanimatedcharacter" in str(r.get("source_url", "")).lower()]
+        characters = [r for r in rows if "universalbasecharacters" in str(r.get("source_url", "")).lower()]
 
     if not animals:
-        raise SystemExit("No rigged CC0 animated animal models found in the selected Quaternius pack.")
+        raise SystemExit("No rigged CC0 animal models found in the selected Quaternius pack.")
     if not characters:
-        raise SystemExit("No rigged CC0 animated humanoid model found in the selected Quaternius pack.")
+        raise SystemExit("No rigged CC0 base humanoid model found in the selected Quaternius pack.")
 
-    # One mobile-friendly humanoid with the broadest useful locomotion set.
+    # Prefer a regular humanoid base mesh with a small mobile-friendly GLB.
     characters.sort(key=lambda r: (
-        -len(safe_clips(r)),
+        0 if "regular" in str(r.get("title", "")).lower() else 1,
+        0 if "male" in str(r.get("title", "")).lower() else 1,
         int(r.get("engine_bytes", 10**12)),
         str(r.get("title", "")),
     ))
@@ -106,10 +142,13 @@ def main() -> None:
         relative = Path(source_path)
         destination = ROOT / category / safe_name(key) / (safe_name(str(row.get("title", key))) + ".glb")
         total += fetch(f"{DATASET}/{quote(source_path, safe='/')}", destination)
+        clips = safe_clips(row)
+        if row.get("animated"):
+            clips = strip_non_locomotion_clips(destination, clips)
         result = {
             "title": str(row.get("title", key)),
             "scene": "res://" + destination.as_posix(),
-            "clips": safe_clips(row),
+            "clips": clips,
             "rigged": True,
             "license": "CC0-1.0",
             "source": str(row.get("source_url", "https://quaternius.com/")),
