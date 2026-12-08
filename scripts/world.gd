@@ -63,6 +63,10 @@ func _process(delta: float) -> void:
 			GameState.discover_location("lake")
 		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(55.0, -48.0)) < 12.0:
 			GameState.discover_location("cave")
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-132.0, 18.0)) < 42.0:
+			GameState.discover_location("village")
+		if Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(132.0, -78.0)) < 38.0:
+			GameState.discover_location("sanctum")
 		var player_xz := Vector2(player.global_position.x, player.global_position.z)
 		var next_audio_zone := "wilderness"
 		if player_xz.distance_to(Vector2(-132.0, 18.0)) < 42.0:
