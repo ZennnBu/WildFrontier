@@ -78,6 +78,42 @@ func _build_creature() -> void:
 			body_size = Vector3(0.48, 0.48, 0.72)
 			head_size = Vector3(0.36, 0.36, 0.38)
 			leg_height = 0.30
+		"fox":
+			fur_color = Color(0.78, 0.27, 0.075)
+			light_color = Color(0.91, 0.82, 0.68)
+			body_size = Vector3(0.58, 0.62, 1.02)
+			head_size = Vector3(0.40, 0.40, 0.48)
+			leg_height = 0.52
+		"elk":
+			fur_color = Color(0.43, 0.27, 0.15)
+			light_color = Color(0.78, 0.62, 0.43)
+			body_size = Vector3(0.92, 0.92, 1.38)
+			head_size = Vector3(0.52, 0.55, 0.58)
+			leg_height = 0.92
+		"moose":
+			fur_color = Color(0.30, 0.20, 0.13)
+			light_color = Color(0.62, 0.47, 0.31)
+			body_size = Vector3(1.12, 1.20, 1.55)
+			head_size = Vector3(0.66, 0.64, 0.72)
+			leg_height = 0.98
+		"mountain_goat":
+			fur_color = Color(0.78, 0.75, 0.66)
+			light_color = Color(0.94, 0.90, 0.80)
+			body_size = Vector3(0.72, 0.78, 1.02)
+			head_size = Vector3(0.42, 0.46, 0.48)
+			leg_height = 0.72
+		"bison":
+			fur_color = Color(0.28, 0.16, 0.095)
+			light_color = Color(0.53, 0.34, 0.20)
+			body_size = Vector3(1.20, 1.22, 1.50)
+			head_size = Vector3(0.68, 0.68, 0.70)
+			leg_height = 0.68
+		"lynx":
+			fur_color = Color(0.62, 0.48, 0.34)
+			light_color = Color(0.86, 0.77, 0.63)
+			body_size = Vector3(0.66, 0.70, 1.02)
+			head_size = Vector3(0.46, 0.45, 0.48)
+			leg_height = 0.62
 		_:
 			fur_color = Color(0.62, 0.43, 0.25)
 			light_color = Color(0.84, 0.72, 0.53)
@@ -101,18 +137,29 @@ func _build_creature() -> void:
 		ear.rotation.z = side * -0.22
 		if species == "rabbit":
 			_sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.33, -0.535), Vector3(0.07, 0.24, 0.025), light_fur, "InnerEar")
-	if species == "deer":
+	if species in ["deer", "elk", "moose"]:
 		for side in [-1.0, 1.0]:
 			var antler := _part(_body_root, CylinderMesh.new(), Vector3(side * 0.19, head_y + 0.48, -0.48), Vector3(0.055, 0.55, 0.055), light_fur, "AntlerStem")
 			antler.rotation.z = side * -0.24
-			for branch in range(2):
+			for branch in range(3 if species in ["elk", "moose"] else 2):
 				var tine := _part(_body_root, CylinderMesh.new(), Vector3(side * (0.25 + branch * 0.10), head_y + 0.65 + branch * 0.12, -0.48), Vector3(0.035, 0.30, 0.035), light_fur, "AntlerTine")
 				tine.rotation.z = side * -0.75
+	if species in ["mountain_goat", "bison"]:
+		for side in [-1.0, 1.0]:
+			var horn := _part(_body_root, CylinderMesh.new(), Vector3(side * 0.24, head_y + 0.30, -0.48), Vector3(0.075, 0.42, 0.075), light_fur, "Horn")
+			horn.rotation.z = side * 0.55
+	if species == "bison":
+		_sphere(_body_root, Vector3(0, leg_height + 0.82, 0.34), Vector3(1.05, 1.05, 0.82), fur, "ShoulderHump")
+	if species == "lynx":
+		for side in [-1.0, 1.0]:
+			_sphere(_body_root, Vector3(side * 0.14, head_y + 0.40, -0.48), Vector3(0.07, 0.22, 0.07), dark_fur, "EarTuft")
+	if species == "fox":
+		_sphere(_body_root, Vector3(0, leg_height + 0.54, 0.92), Vector3(0.30, 0.34, 0.62), light_fur, "TailTip")
 	if species == "boar":
 		for side in [-1.0, 1.0]:
 			var tusk := _sphere(_body_root, Vector3(side * 0.22, head_y - 0.20, -0.91), Vector3(0.09, 0.20, 0.08), light_fur, "Tusk")
 			tusk.rotation.z = side * 0.25
-	var tail_length := 0.35 if species != "rabbit" else 0.22
+	var tail_length := 0.58 if species == "fox" else (0.22 if species == "rabbit" else 0.35)
 	_sphere(_body_root, Vector3(0, leg_height + 0.55, 0.72), Vector3(0.18, 0.18, tail_length), light_fur, "Tail")
 	for side in [-1.0, 1.0]:
 		for front in [-1.0, 1.0]:
