@@ -22,6 +22,7 @@ var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var weather_timer := 0.0
 var rain_active := false
+var weather_blend := 0.0
 var rain_particles: GPUParticles3D
 var terrain_streamer: Node3D
 var frontier_audio: Node
@@ -85,12 +86,15 @@ func _process(delta: float) -> void:
 		weather_timer = 0.0
 		rain_active = not rain_active
 		GameState.notification.emit("Rain is moving in." if rain_active else "The clouds are clearing.")
-		if world_environment.environment:
-			world_environment.environment.fog_density = 0.003 if rain_active else 0.0018
 		if is_instance_valid(rain_particles):
 			rain_particles.emitting = rain_active
 		if is_instance_valid(frontier_audio) and frontier_audio.has_method("set_rain_active"):
 			frontier_audio.call("set_rain_active", rain_active)
+	weather_blend = lerpf(weather_blend, 1.0 if rain_active else 0.0, clampf(delta * 0.075, 0.0, 1.0))
+	if is_instance_valid(world_environment) and world_environment.environment:
+		world_environment.environment.fog_density = lerpf(0.0018, 0.0032, weather_blend)
+		world_environment.environment.fog_height_density = lerpf(0.035, 0.048, weather_blend)
+		world_environment.environment.fog_light_color = Color(0.34, 0.48, 0.58).lerp(Color(0.40, 0.48, 0.55), weather_blend)
 
 func _setup_environment() -> void:
 	world_environment = WorldEnvironment.new()
