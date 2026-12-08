@@ -6,6 +6,9 @@ var _night_ambience: AudioStreamPlayer
 var _footstep_streams: Dictionary = {}
 var _wildlife_streams: Dictionary = {}
 var _zone := "wilderness"
+var _rain_active := false
+var _ambience_target_db := -27.0
+var _rain_target_db := -60.0
 
 func _ready() -> void:
 	add_to_group("frontier_audio")
@@ -28,14 +31,38 @@ func _ready() -> void:
 	_night_ambience.play()
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_night_ambience):
-		return
-	var hour := fposmod(float(GameState.world_time), 24.0)
-	var evening := smoothstep(17.5, 21.0, hour)
-	var dawn := 1.0 - smoothstep(4.0, 7.5, hour)
-	var night_amount := maxf(evening, dawn)
-	var target_volume := lerpf(-60.0, -31.0, night_amount)
-	_night_ambience.volume_db = lerpf(_night_ambience.volume_db, target_volume, clampf(delta * 0.7, 0.0, 1.0))
+	var blend := clampf(delta * 1.8, 0.0, 1.0)
+	if is_instance_valid(_ambience):
+		_ambience.volume_db = lerpf(_ambience.volume_db, _ambience_target_db, blend)
+	if is_instance_valid(_rain):
+		_rain.volume_db = lerpf(_rain.volume_db, _rain_target_db, blend)
+		if _rain_active and not _rain.playing:
+			_rain.play()
+		elif not _rain_active and _rain.playing and _rain.volume_db < -58.0:
+			_rain.stop()
+	if is_instance_valid(_night_ambience):
+		var hour := fposmod(float(GameState.world_time), 24.0)
+		var evening := smoothstep(17.5, 21.0, hour)
+		var dawn := 1.0 - smoothstep(4.0, 7.5, hour)
+		var night_amount := maxf(evening, dawn)
+		var target_volume := lerpf(-60.0, -31.0, night_amount)
+		_night_ambience.volume_db = lerpf(_night_ambience.volume_db, target_volume, clampf(delta * 0.7, 0.0, 1.0))
+
+func _refresh_mix_targets() -> void:
+	var base_ambience := -27.0
+	var rain_volume := -31.0
+	match _zone:
+		"cave":
+			base_ambience = -34.0
+			rain_volume = -35.0
+		"village":
+			base_ambience = -24.0
+			rain_volume = -29.0
+		_:
+			base_ambience = -27.0
+			rain_volume = -31.0
+	_ambience_target_db = base_ambience - (3.0 if _rain_active else 0.0)
+	_rain_target_db = rain_volume if _rain_active else -60.0
 
 func _make_ambience() -> AudioStreamWAV:
 	# Original low-cost wind and distant bird ambience, synthesized locally.
@@ -178,30 +205,11 @@ func play_wildlife_call(at: Vector3, species: String) -> void:
 	_play_at(_wildlife_streams[species], at, -20.0, randf_range(0.86, 1.14))
 
 func set_rain_active(active: bool) -> void:
-	if not is_instance_valid(_ambience) or not is_instance_valid(_rain):
-		return
-	_ambience.volume_db = -30.0 if active else -27.0
-	if active and not _rain.playing:
-		_rain.play()
-	elif not active and _rain.playing:
-		_rain.stop()
+	_rain_active = active
+	_refresh_mix_targets()
 
 func set_environment_zone(zone: String) -> void:
 	if zone == _zone:
 		return
 	_zone = zone
-	if not is_instance_valid(_ambience):
-		return
-	match zone:
-		"cave":
-			_ambience.volume_db = -34.0
-			if is_instance_valid(_rain):
-				_rain.volume_db = -35.0
-		"village":
-			_ambience.volume_db = -24.0
-			if is_instance_valid(_rain):
-				_rain.volume_db = -29.0
-		_:
-			_ambience.volume_db = -30.0 if is_instance_valid(_rain) and _rain.playing else -27.0
-			if is_instance_valid(_rain):
-				_rain.volume_db = -31.0
+	_refresh_mix_targets()
