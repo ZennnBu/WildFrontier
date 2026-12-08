@@ -26,6 +26,15 @@ ASSETS = [
     "grass_medium_01",
     "pine_sapling_medium",
     "fir_sapling_medium",
+    "pine_sapling_small",
+    "tree_small_02",
+    "jacaranda_tree",
+    "shrub_01",
+    "shrub_02",
+    "flower_gazania",
+    "flower_ursinia",
+    "flower_heliophila",
+    "grass_medium_02",
 ]
 
 def request_json(url: str):
