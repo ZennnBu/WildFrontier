@@ -8,6 +8,7 @@ var _visual_root: Node3D
 var _glow: OmniLight3D
 var _motion_clock := 0.0
 var _glint: OmniLight3D
+var _collision_shape: CollisionShape3D
 
 func _ready() -> void:
 	add_to_group("interactable")
@@ -112,12 +113,12 @@ func _ready() -> void:
 			fruit.position = Vector3(cos(angle) * 0.38, 0.55 + sin(angle * 2.0) * 0.12, sin(angle) * 0.38)
 			fruit.material_override = accent
 			_visual_root.add_child(fruit)
-	var collision := CollisionShape3D.new()
+	_collision_shape = CollisionShape3D.new()
 	var shape := SphereShape3D.new()
 	shape.radius = 0.7
-	collision.shape = shape
-	collision.position.y = 0.55
-	add_child(collision)
+	_collision_shape.shape = shape
+	_collision_shape.position.y = 0.55
+	add_child(_collision_shape)
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -135,11 +136,21 @@ func _process(delta: float) -> void:
 		_glint.light_energy = 0.16 + (sin(_motion_clock * 2.8) + 1.0) * 0.08
 
 func get_interaction_prompt() -> String:
-	return "PICK UP  •  " + resource_type.to_upper()
+	return "REGROWING  •  " + resource_type.to_upper() if _taken else "PICK UP  •  " + resource_type.to_upper()
 
 func interact() -> void:
 	if _taken:
+		GameState.notification.emit("This resource is regrowing.")
 		return
 	_taken = true
 	GameState.add_item(resource_type, amount)
-	queue_free()
+	_visual_root.visible = false
+	_collision_shape.set_deferred("disabled", true)
+	var respawn_seconds := 150.0 if resource_type in ["wood", "stone"] else 75.0
+	await get_tree().create_timer(respawn_seconds).timeout
+	if not is_inside_tree():
+		return
+	_taken = false
+	_visual_root.visible = true
+	_collision_shape.set_deferred("disabled", false)
+	GameState.notification.emit("A %s resource has regrown nearby." % resource_type)
