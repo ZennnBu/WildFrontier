@@ -118,11 +118,16 @@ func _physics_process(delta: float) -> void:
 
 func _animate_walk(amount: float) -> void:
 	var swing := sin(walk_clock * 7.0) * 0.48 * amount
-	var gesture := sin((1.0 - clampf(interaction_timer / 1.15, 0.0, 1.0)) * PI)
-	left_arm.rotation.x = lerpf(swing, -1.35 * gesture, gesture)
-	right_arm.rotation.x = lerpf(-swing, -1.35 * gesture, gesture)
-	head_mesh.rotation.x = -0.13 * gesture
+	var interaction_progress := clampf((1.15 - interaction_timer) / 1.15, 0.0, 1.0)
+	var gesture := sin(interaction_progress * PI)
+	var wave := sin(walk_clock * 18.0) * gesture
+	left_arm.rotation.x = lerpf(swing, -0.78 * gesture, gesture)
+	left_arm.rotation.z = lerpf(0.0, 0.12 * gesture, gesture)
+	right_arm.rotation.x = lerpf(-swing, -1.05 * gesture + wave * 0.12, gesture)
+	right_arm.rotation.z = lerpf(0.0, -0.72 * gesture + wave * 0.32, gesture)
 	left_leg.rotation.x = -swing * 0.82
 	right_leg.rotation.x = swing * 0.82
 	body_mesh.position.y = 1.02 + absf(swing) * 0.045
+	body_mesh.rotation.z = -0.08 * gesture
+	head_mesh.rotation.x = -0.16 * gesture + sin(walk_clock * 2.2) * 0.025
 	head_mesh.rotation.z = sin(walk_clock * 1.4) * 0.025
