@@ -45,6 +45,7 @@ var imported_animation_player: AnimationPlayer
 var imported_animation_state := ""
 var perf_label: Label
 var perf_refresh_timer := 0.0
+var footstep_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -223,7 +224,7 @@ func _update_imported_animation(state: String) -> void:
 	if clip.is_empty() or clip == imported_animation_state:
 		return
 	imported_animation_state = clip
-	imported_animation_player.play(clip, 0.18, 1.0)
+	imported_animation_player.play(clip, 0.26, 1.0 if state != "run" else 1.08)
 
 func _add_detail_box(at: Vector3, dimensions: Vector3, material: Material, part_name: String) -> MeshInstance3D:
 	var detail := MeshInstance3D.new()
@@ -628,6 +629,15 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
+	if is_on_floor() and input_vector.length() > 0.1 and not swimming:
+		footstep_timer -= delta
+		if footstep_timer <= 0.0:
+			var audio_nodes := get_tree().get_nodes_in_group("frontier_audio")
+			if not audio_nodes.is_empty() and audio_nodes[0].has_method("play_footstep"):
+				audio_nodes[0].call("play_footstep", global_position, wants_sprint)
+			footstep_timer = 0.34 if wants_sprint else 0.48
+	else:
+		footstep_timer = minf(footstep_timer, 0.12)
 	var imported_state := "idle"
 	if swimming:
 		imported_state = "swim"
