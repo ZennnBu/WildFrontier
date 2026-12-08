@@ -4,7 +4,9 @@ const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 2
 const RESOLUTION := 16
 const TREES_PER_CHUNK := 46
-const GRASS_CLUMPS_PER_CHUNK := 420
+const GRASS_CLUMPS_PER_CHUNK := 520
+const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
+const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 
 var player: Node3D
 var noise := FastNoiseLite.new()
@@ -140,9 +142,10 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		crowns.set_instance_color(i, crown_colors[i])
 	var crown_node := MultiMeshInstance3D.new()
 	crown_node.multimesh = crowns
-	var leaves := StandardMaterial3D.new()
-	leaves.vertex_color_use_as_albedo = true
-	leaves.roughness = 0.92
+	var leaves := ShaderMaterial.new()
+	leaves.shader = LEAF_WIND_SHADER
+	leaves.set_shader_parameter("wind_strength", 0.045)
+	leaves.set_shader_parameter("wind_speed", 0.72)
 	crown_node.material_override = leaves
 	chunk.add_child(crown_node)
 
@@ -178,11 +181,10 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	var grass := MultiMeshInstance3D.new()
 	grass.name = "DetailedGrass"
 	grass.multimesh = multi
-	var grass_material := StandardMaterial3D.new()
-	grass_material.vertex_color_use_as_albedo = true
-	grass_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	grass_material.roughness = 0.95
+	var grass_material := ShaderMaterial.new()
+	grass_material.shader = GRASS_WIND_SHADER
+	grass_material.set_shader_parameter("wind_strength", 0.12)
+	grass_material.set_shader_parameter("wind_speed", 1.35)
 	grass.material_override = grass_material
 	chunk.add_child(grass)
 
