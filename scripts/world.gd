@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		var next_audio_zone := "wilderness"
 		if player_xz.distance_to(Vector2(-132.0, 18.0)) < 42.0:
 			next_audio_zone = "village"
-		elif player_xz.distance_to(Vector2(55.0, -48.0)) < 24.0:
+		elif player_xz.distance_to(Vector2(55.0, -48.0)) < 24.0 or player_xz.distance_to(Vector2(132.0, -78.0)) < 38.0:
 			next_audio_zone = "cave"
 		if next_audio_zone != _audio_zone:
 			_audio_zone = next_audio_zone
