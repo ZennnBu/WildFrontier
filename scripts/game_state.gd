@@ -18,6 +18,7 @@ var world_time := 8.0
 var quest_stage := 0
 var elapsed := 0.0
 var achievements: Dictionary = {}
+var daily_trades: Dictionary = {}
 var placed_structures: Array[Dictionary] = []
 var discovered_locations: Dictionary = {}
 
@@ -67,7 +68,7 @@ func add_item(item: String, amount: int = 1) -> void:
 		unlock_achievement("stone_collector")
 
 func exchange_items(costs: Dictionary, rewards: Dictionary, daily_key: String) -> bool:
-	if int(achievements.get(daily_key, -1)) == day:
+	if int(daily_trades.get(daily_key, -1)) == day:
 		notification.emit("This villager has no more trades today. Come back tomorrow.")
 		return false
 	for item in costs:
@@ -86,7 +87,7 @@ func exchange_items(costs: Dictionary, rewards: Dictionary, daily_key: String) -
 		inventory[item] = int(inventory.get(item, 0)) - int(costs[item])
 	for item in rewards:
 		inventory[item] = int(inventory.get(item, 0)) + int(rewards[item])
-	achievements[daily_key] = day
+	daily_trades[daily_key] = day
 	inventory_changed.emit()
 	notification.emit("Trade complete! Your supplies have been updated.")
 	return true
@@ -170,7 +171,7 @@ func save_game(player_position: Vector3) -> void:
 	var data := {
 		"version": SAVE_VERSION, "backpack_level": backpack_level, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
 		"inventory": inventory, "day": day, "world_time": world_time,
-		"quest_stage": quest_stage, "achievements": achievements,
+		"quest_stage": quest_stage, "achievements": achievements, "daily_trades": daily_trades,
 		"placed_structures": placed_structures, "discovered_locations": discovered_locations,
 		"player_position": [player_position.x, player_position.y, player_position.z]
 	}
@@ -206,6 +207,12 @@ func load_game() -> Dictionary:
 	quest_stage = clampi(int(parsed.get("quest_stage", 0)), 0, 4)
 	discovered_locations = parsed.get("discovered_locations", {})
 	achievements = parsed.get("achievements", {})
+	daily_trades = parsed.get("daily_trades", {})
+	# Migrate trade cooldowns from older saves without showing them as achievements.
+	for key in achievements.keys().duplicate():
+		if str(key).ends_with("_trade_day"):
+			daily_trades[key] = int(achievements[key])
+			achievements.erase(key)
 	placed_structures.clear()
 	var saved_structures: Array = parsed.get("placed_structures", [])
 	for entry in saved_structures:
