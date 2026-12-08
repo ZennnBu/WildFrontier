@@ -102,6 +102,11 @@ func _show_tab(tab: String) -> void:
 			upgrade.pressed.connect(_craft_backpack)
 			_content.add_child(upgrade)
 			_add_paragraph("Trail: 4 hide + 6 wood  •  Ranger: 8 hide + 12 wood + 4 stone  •  Expedition: 12 hide + 18 wood + 8 stone")
+			_add_heading("VILLAGE TRADE BOARD")
+			_add_paragraph("Mara • Herbalist: 2 berries → 1 healing herb")
+			_add_paragraph("Tomas • Carpenter: 3 wood → 2 stone")
+			_add_paragraph("Edda • Trader: 3 berries → 2 fresh water")
+			_add_paragraph("Each villager offers one trade per in-game day. Trades require enough backpack space.")
 		"QUESTS":
 			_add_heading("CURRENT OBJECTIVE")
 			var objectives := [
