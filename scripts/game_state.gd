@@ -4,15 +4,17 @@ signal inventory_changed
 signal notification(text: String)
 
 const SAVE_PATH := "user://wild_frontier_save.json"
+const SAVE_VERSION := 2
 var health := 100.0
 var hunger := 100.0
 var thirst := 100.0
 var stamina := 100.0
-var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0}
+var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0, "campfire_kit": 0, "meat": 0, "hide": 0}
 var day := 1
 var world_time := 8.0
 var quest_stage := 0
 var elapsed := 0.0
+var achievements: Dictionary = {}
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -41,6 +43,16 @@ func add_item(item: String, amount: int = 1) -> void:
 	inventory[item] = int(inventory.get(item, 0)) + amount
 	inventory_changed.emit()
 	notification.emit("+%d %s" % [amount, item.capitalize()])
+	if item == "wood" and int(inventory[item]) >= 4:
+		unlock_achievement("wood_collector")
+	if item == "stone" and int(inventory[item]) >= 3:
+		unlock_achievement("stone_collector")
+
+func unlock_achievement(key: String) -> void:
+	if bool(achievements.get(key, false)):
+		return
+	achievements[key] = true
+	notification.emit("Achievement unlocked: %s" % key.replace("_", " ").capitalize())
 
 func consume(item: String) -> bool:
 	if int(inventory.get(item, 0)) <= 0:
@@ -54,6 +66,8 @@ func consume(item: String) -> bool:
 			thirst = minf(100.0, thirst + 35.0)
 		"herb":
 			health = minf(100.0, health + 18.0)
+		"meat":
+			hunger = minf(100.0, hunger + 32.0)
 	inventory_changed.emit()
 	stats_changed.emit()
 	notification.emit("Used %s" % item)
@@ -71,9 +85,9 @@ func craft_campfire() -> bool:
 
 func save_game(player_position: Vector3) -> void:
 	var data := {
-		"health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
+		"version": SAVE_VERSION, "health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
 		"inventory": inventory, "day": day, "world_time": world_time,
-		"quest_stage": quest_stage,
+		"quest_stage": quest_stage, "achievements": achievements,
 		"player_position": [player_position.x, player_position.y, player_position.z]
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -96,10 +110,16 @@ func load_game() -> Dictionary:
 	hunger = float(parsed.get("hunger", 100.0))
 	thirst = float(parsed.get("thirst", 100.0))
 	stamina = float(parsed.get("stamina", 100.0))
-	inventory = parsed.get("inventory", inventory)
-	day = int(parsed.get("day", 1))
-	world_time = float(parsed.get("world_time", 8.0))
-	quest_stage = int(parsed.get("quest_stage", 0))
+	var loaded_inventory: Dictionary = parsed.get("inventory", {})
+	for key in inventory.keys():
+		inventory[key] = int(loaded_inventory.get(key, inventory[key]))
+	for key in loaded_inventory.keys():
+		if not inventory.has(key):
+			inventory[key] = int(loaded_inventory[key])
+	day = maxi(1, int(parsed.get("day", 1)))
+	world_time = fposmod(float(parsed.get("world_time", 8.0)), 24.0)
+	quest_stage = clampi(int(parsed.get("quest_stage", 0)), 0, 3)
+	achievements = parsed.get("achievements", {})
 	stats_changed.emit()
 	inventory_changed.emit()
 	notification.emit("Save loaded.")
