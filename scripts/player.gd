@@ -313,7 +313,7 @@ func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_
 		var pack_mesh := BoxMesh.new()
 		pack_mesh.size = Vector3.ONE
 		clothing.mesh = pack_mesh
-		var tier_scale := [1.0, 1.08, 1.16, 1.24][clampi(GameState.backpack_level, 0, 3)]
+		var tier_scale: float = [1.0, 1.08, 1.16, 1.24][clampi(GameState.backpack_level, 0, 3)]
 		clothing.scale = dimensions * tier_scale
 		var pack_material := StandardMaterial3D.new()
 		var pack_colors := [Color(0.075, 0.095, 0.075), Color(0.12, 0.19, 0.13), Color(0.16, 0.13, 0.085), Color(0.12, 0.17, 0.21)]
