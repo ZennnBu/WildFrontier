@@ -152,6 +152,8 @@ func _process(delta: float) -> void:
 			if is_instance_valid(frontier_audio) and frontier_audio.has_method("play_thunder"):
 				frontier_audio.call("play_thunder", player.global_position if is_instance_valid(player) else Vector3.ZERO)
 	weather_blend = lerpf(weather_blend, 1.0 if rain_active else 0.0, clampf(delta * 0.075, 0.0, 1.0))
+	if is_instance_valid(terrain_streamer) and terrain_streamer.has_method("set_weather_wetness"):
+		terrain_streamer.call("set_weather_wetness", weather_blend)
 	if is_instance_valid(world_environment) and world_environment.environment:
 		world_environment.environment.fog_density = lerpf(0.0018, 0.0032, weather_blend)
 		world_environment.environment.fog_height_density = lerpf(0.035, 0.048, weather_blend)
