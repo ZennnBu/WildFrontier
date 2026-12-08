@@ -4,8 +4,10 @@ class_name FrontierPlayer
 const WALK_SPEED := 4.8
 const SPRINT_SPEED := 7.2
 const JUMP_VELOCITY := 5.2
-const MOUSE_SENSITIVITY := 0.0025
-const TOUCH_SENSITIVITY := 0.004
+var MOUSE_SENSITIVITY := 0.0025
+var TOUCH_SENSITIVITY := 0.004
+var camera_sensitivity_multiplier := 1.0
+const SETTINGS_SCRIPT = preload("res://scripts/frontier_settings.gd")
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const IMPORTED_RIG_LIBRARY = preload("res://scripts/imported_rig_library.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -457,6 +459,7 @@ func _build_mobile_hud() -> void:
 	action_menu.add_item("Graphics Quality", 9)
 	action_menu.add_separator()
 	action_menu.add_item("Credits & Licenses", 10)
+	action_menu.add_item("Settings", 11)
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
 
@@ -529,6 +532,7 @@ func _on_action_menu_selected(id: int) -> void:
 		8: load_saved_game()
 		9: cycle_graphics()
 		10: GameState.notification.emit("Forest models: Poly Haven (CC0).")
+		11: _open_settings()
 
 func _update_context_prompt() -> void:
 	if not is_instance_valid(context_button):
@@ -548,6 +552,12 @@ func _update_context_prompt() -> void:
 		context_button.visible = true
 	else:
 		context_button.visible = false
+
+func _open_settings() -> void:
+	var settings := SETTINGS_SCRIPT.new()
+	add_child(settings)
+	var world_manager: Node = get_tree().get_first_node_in_group("world_manager")
+	settings.open_for(self, world_manager, perf_label)
 
 func _toggle_performance_overlay() -> void:
 	if is_instance_valid(perf_label):
@@ -661,9 +671,9 @@ func toggle_view() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_rotate_view(event.relative, MOUSE_SENSITIVITY)
+		_rotate_view(event.relative, MOUSE_SENSITIVITY * camera_sensitivity_multiplier)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
-		_rotate_view(event.relative, TOUCH_SENSITIVITY)
+		_rotate_view(event.relative, TOUCH_SENSITIVITY * camera_sensitivity_multiplier)
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_V:
 			toggle_view()
