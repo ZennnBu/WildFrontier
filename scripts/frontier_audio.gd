@@ -64,7 +64,7 @@ func _make_wav(pcm: PackedByteArray, sample_rate: int, looping: bool) -> AudioSt
 	stream.stereo = false
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if looping else AudioStreamWAV.LOOP_DISABLED
 	stream.loop_begin = 0
-	stream.loop_end = pcm.size() / 2 if looping else 0
+	stream.loop_end = int(pcm.size() / 2) if looping else 0
 	stream.data = pcm
 	return stream
 
