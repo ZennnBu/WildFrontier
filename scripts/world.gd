@@ -372,11 +372,18 @@ func set_quality(preset: int) -> String:
 	var quality := clampi(preset, 0, 3)
 	if is_instance_valid(sun):
 		sun.shadow_enabled = quality >= 2
+		sun.shadow_blur = [0.0, 0.6, 1.2, 2.0][quality]
 		sun.directional_shadow_max_distance = [24.0, 38.0, 55.0, 70.0][quality]
 	if is_instance_valid(world_environment) and world_environment.environment:
-		world_environment.environment.fog_enabled = quality >= 1
-		world_environment.environment.fog_density = [0.0026, 0.0018, 0.0012, 0.0008][quality]
-		world_environment.environment.ambient_light_energy = [0.48, 0.62, 0.72, 0.82][quality]
+		var environment := world_environment.environment
+		environment.fog_enabled = quality >= 1
+		environment.fog_density = [0.0026, 0.0018, 0.0012, 0.0008][quality]
+		environment.ambient_light_energy = [0.48, 0.62, 0.72, 0.82][quality]
+		environment.glow_enabled = quality >= 2
+		environment.glow_intensity = [0.0, 0.12, 0.24, 0.32][quality]
+		environment.adjustment_enabled = quality >= 1
+		environment.adjustment_contrast = [1.0, 1.03, 1.06, 1.08][quality]
+		environment.adjustment_saturation = [1.0, 1.04, 1.08, 1.12][quality]
 	if is_instance_valid(terrain_streamer) and terrain_streamer.has_method("set_quality"):
 		terrain_streamer.set_quality(quality)
 	return names[quality]
