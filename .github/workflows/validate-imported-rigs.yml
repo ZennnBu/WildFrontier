@@ -6,6 +6,21 @@ on:
       - "scripts/imported_rig_library.gd"
       - "scripts/player.gd"
       - "scripts/wildlife.gd"
+      - "scripts/world.gd"
+      - "scripts/frontier_npc.gd"
+      - "scripts/sunken_sanctum_controller.gd"
+      - "tests/validate_imported_rigs.gd"
+      - "assets/imported_models/**"
+      - "shaders/biomes/*_ground.gdshader"
+      - ".github/workflows/validate-imported-rigs.yml"
+  pull_request:
+    paths:
+      - "scripts/imported_rig_library.gd"
+      - "scripts/player.gd"
+      - "scripts/wildlife.gd"
+      - "scripts/world.gd"
+      - "scripts/frontier_npc.gd"
+      - "scripts/sunken_sanctum_controller.gd"
       - "tests/validate_imported_rigs.gd"
       - "assets/imported_models/**"
       - "shaders/biomes/*_ground.gdshader"
@@ -31,10 +46,12 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
       - name: Import model resources
         run: |
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit > /tmp/godot-import.log 2>&1 || true
-          if grep -E "Parse Error.*(imported_rig_library|validate_imported_rigs)|Failed to load script.*(imported_rig_library|validate_imported_rigs)|Shader compilation failed|Shader error" /tmp/godot-import.log; then
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Shader compilation failed|Shader error" /tmp/godot-import.log; then
             exit 1
           fi
-      - name: Validate imported explorer and animal animation libraries
+      - name: Validate explorer and every manifest animal
         run: |
+          set -euo pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tests/validate_imported_rigs.gd
