@@ -169,8 +169,8 @@ static func fit_model(root: Node3D, target_height: float) -> void:
 	root.position.y = -box.position.y * factor
 
 static func _measure_node(node: Node, parent_transform: Transform3D, result: Dictionary) -> void:
-	var local_transform := node.transform if node is Node3D else Transform3D.IDENTITY
-	var combined := parent_transform * local_transform
+	var local_transform: Transform3D = node.transform if node is Node3D else Transform3D.IDENTITY
+	var combined: Transform3D = parent_transform * local_transform
 	if node is MeshInstance3D and node.mesh != null:
 		var current_box: AABB = node.mesh.get_aabb() * combined
 		if not bool(result["found"]):
