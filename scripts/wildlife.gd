@@ -32,6 +32,7 @@ var _imported_animal_animation_player: AnimationPlayer
 var _imported_animal_animation_state := ""
 var _wildlife_call_timer := 0.0
 var _alert_timer := 0.0
+var _lod_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -307,6 +308,22 @@ func _attach_mesh_to_bone(bone_name: String, mesh_part: Node3D, parent_bone: int
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+	if is_instance_valid(player):
+		var player_distance_for_lod := global_position.distance_to(player.global_position)
+		if player_distance_for_lod > 86.0:
+			_body_root.visible = false
+			velocity.x = 0.0
+			velocity.z = 0.0
+			return
+		_body_root.visible = true
+		if player_distance_for_lod > 48.0:
+			_lod_timer -= delta
+			if _lod_timer > 0.0:
+				move_and_slide()
+				return
+			_lod_timer = 0.14
+		else:
+			_lod_timer = 0.0
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_alert_timer = maxf(0.0, _alert_timer - delta)
 	_wildlife_call_timer -= delta
