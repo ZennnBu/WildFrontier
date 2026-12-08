@@ -21,7 +21,6 @@ func _ready() -> void:
 	randomize()
 	_setup_environment()
 	_setup_rain()
-	_setup_rain()
 	_build_landmarks()
 	_spawn_resources()
 	_spawn_player()
@@ -44,8 +43,6 @@ func _process(delta: float) -> void:
 		GameState.notification.emit("Rain is moving in." if rain_active else "The clouds are clearing.")
 		if world_environment.environment:
 			world_environment.environment.fog_density = 0.003 if rain_active else 0.0018
-		if is_instance_valid(rain_particles):
-			rain_particles.emitting = rain_active
 		if is_instance_valid(rain_particles):
 			rain_particles.emitting = rain_active
 
