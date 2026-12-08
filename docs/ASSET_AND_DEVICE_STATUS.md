@@ -13,12 +13,13 @@
 
 - Six verified CC0 Poly Haven GLTF props are included: tree stump, pine roots, fern, grass, shrub and flower.
 - Five 1K biome texture sets are included for Forest, Desert, Snow, Autumn and Swamp.
-- Terrain shaders blend imported diffuse maps with the procedural biome palette. Roughness and normal-map support is wired into the material path; the normal-map importer is being expanded to include the provider's OpenGL normal-map key.
+- Terrain shaders blend imported diffuse maps with the procedural biome palette and now use the matching roughness and OpenGL normal maps.
 - Procedural terrain and scenery remain as fallback when an imported asset is unavailable.
 
 ## Validation
 
 - The isolated Godot 4.4.1 imported-rig smoke test passed for the explorer and all four imported animal models.
+- The imported-rig workflow's biome ground shader compilation check also passed.
 - A separate full-project parse still reports a pre-existing parser error in another gameplay script. That unrelated section has not been changed as part of this asset task.
 - The imported-rig workflow also checks the biome ground shaders for compilation errors.
 
@@ -26,5 +27,5 @@
 
 - A small FPS button has been added to the player HUD code. It toggles a diagnostics panel showing FPS, frame time, draw calls and video memory.
 - The Galaxy A55 has not been physically tested from this workflow. Real FPS, touch response, thermals and visual quality still require running the game on the phone.
-- No Android APK has been exported in this pass. The imported source assets currently add about 43.9 MiB before the latest normal-map expansion; this is not an APK-size measurement.
+- No Android APK has been exported in this pass. The imported source assets currently add about 48.7 MiB in total; this is not an APK-size measurement.
 - The Android build remains held until the agreed APK-size milestone is reached.
