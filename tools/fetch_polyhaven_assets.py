@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlparse
 API = "https://api.polyhaven.com"
 USER_AGENT = "WildFrontier-AssetPipeline/1.2 (Godot Android)"
 ROOT = Path("assets/polyhaven")
-MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "shrub_02", "shrub_03", "shrub_04", "namaqualand_boulder_04"]
+MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "shrub_02", "shrub_03", "shrub_04", "namaqualand_boulder_04", "namaqualand_boulder_06", "namaqualand_cliff_01", "rock_moss_set_02"]
 MAX_SINGLE_FILE_BYTES = 8 * 1024 * 1024
 MAX_ENVIRONMENT_PACK_BYTES = 120 * 1024 * 1024
 BIOME_TERMS = {
