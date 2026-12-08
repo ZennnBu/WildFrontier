@@ -20,7 +20,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Craftable field shelters (8 wood + 4 stone) that can be placed and used as a rest point.
 - Craftable field shelters that can be placed and used as a rest point.
 - Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
-- Wildlife prototypes: deer, rabbits, boars, wolves and bears with basic wandering, fleeing and chase states.
+- Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, horns/antlers/tufts/tails and basic wandering, fleeing and chase states. Population expanded to 20 spawned animals per world session.
 - Frontier Guide with a three-stage gathering, campfire and exploration quest.
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
@@ -47,4 +47,4 @@ The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SD
 
 ## Current limitations
 
-This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals remain procedural placeholders; production-quality rigged models, authored animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
+This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals are still procedural models rather than imported production rigs. Authored high-detail models, full skeletal animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full modular building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
