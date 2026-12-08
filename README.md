@@ -10,7 +10,8 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - MultiMesh gravel trails connect the starting camp, guide cabin, lake and cave approach.
 - Per-chunk terrain collision and deterministic terrain generation.
 - Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
-- Layered terrain surface shader with broad grassland colour variation, soil mottling, fine ground breakup and slope-aware shading.
+- BSL-inspired visual treatment: layered terrain with grass/soil/moss/rock breakup, procedural bark grain, multi-layer wind animation for foliage and grass, animated reflective-style lake highlights, filmic tonemapping, atmospheric fog, colour grading, soft shadows and restrained glow. This is a custom Godot approximation, not an exact port of Minecraft's BSL shaderpack.
+- Four visual quality tiers tune shadow distance/softness, fog, ambient light, glow and colour grading.
 - Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback.
 - Third-person and first-person camera toggle.
 - Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
@@ -27,7 +28,6 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
 - Swimming movement in the lake area.
-- Four lightweight graphics presets that adjust shadows, fog and ambient lighting.
 - Versioned JSON saves that retain inventory, quest progress and achievements while defaulting newly introduced fields when reading older saves.
 - Optional imported forest-prop loader with safe procedural fallback when the external asset pack is absent.
 - Manual GitHub Actions workflow for importing verified Poly Haven CC0 GLTF models and their texture dependencies; asset credits are exposed in the in-game menu.
