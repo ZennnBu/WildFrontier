@@ -8,6 +8,7 @@ var display_name := "Villager"
 var role := "trader"
 var name_label: Label3D
 var pause_timer := 0.0
+var interaction_timer := 0.0
 var walk_clock := 0.0
 var body_mesh: MeshInstance3D
 var head_mesh: MeshInstance3D
@@ -58,6 +59,7 @@ func get_interaction_prompt() -> String:
 	return "TRADE  •  " + role.to_upper()
 
 func interact() -> void:
+	interaction_timer = 1.15
 	match role:
 		"herbalist":
 			GameState.exchange_items({"berries": 2}, {"herb": 1}, "herbalist_trade_day")
@@ -87,6 +89,7 @@ func _build_villager() -> void:
 
 func _physics_process(delta: float) -> void:
 	walk_clock += delta
+	interaction_timer = maxf(0.0, interaction_timer - delta)
 	if pause_timer > 0.0:
 		pause_timer = maxf(0.0, pause_timer - delta)
 		velocity.x = move_toward(velocity.x, 0.0, delta * 3.0)
@@ -115,8 +118,10 @@ func _physics_process(delta: float) -> void:
 
 func _animate_walk(amount: float) -> void:
 	var swing := sin(walk_clock * 7.0) * 0.48 * amount
-	left_arm.rotation.x = swing
-	right_arm.rotation.x = -swing
+	var gesture := sin((1.0 - clampf(interaction_timer / 1.15, 0.0, 1.0)) * PI)
+	left_arm.rotation.x = lerpf(swing, -1.35 * gesture, gesture)
+	right_arm.rotation.x = lerpf(-swing, -1.35 * gesture, gesture)
+	head_mesh.rotation.x = -0.13 * gesture
 	left_leg.rotation.x = -swing * 0.82
 	right_leg.rotation.x = swing * 0.82
 	body_mesh.position.y = 1.02 + absf(swing) * 0.045
