@@ -310,10 +310,10 @@ func _show_notice(message: String) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  KITS %d\nQUEST %d" % [
+	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d" % [
 		GameState.day, int(GameState.world_time), int(fposmod(GameState.world_time * 60.0, 60.0)),
 		int(GameState.health), int(GameState.hunger), int(GameState.thirst), int(GameState.stamina),
 		int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0)),
 		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0)),
-		int(GameState.inventory.get("campfire_kit", 0)), GameState.quest_stage
+		int(GameState.inventory.get("campfire_kit", 0)), int(GameState.inventory.get("shelter_kit", 0)), GameState.quest_stage
 	]
