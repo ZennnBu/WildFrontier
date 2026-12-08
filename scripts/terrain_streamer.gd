@@ -12,6 +12,7 @@ const FALLEN_LOGS_PER_CHUNK := 10
 const MUSHROOM_CLUSTERS_PER_CHUNK := 18
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
+const TERRAIN_SURFACE_SHADER = preload("res://shaders/terrain_surface.gdshader")
 
 var player: Node3D
 var noise := FastNoiseLite.new()
@@ -79,10 +80,8 @@ func _make_chunk(key: Vector2i) -> Node3D:
 	var terrain_mesh := surface.commit()
 	var view := MeshInstance3D.new()
 	view.mesh = terrain_mesh
-	var ground_mat := StandardMaterial3D.new()
-	ground_mat.vertex_color_use_as_albedo = true
-	ground_mat.roughness = 1.0
-	ground_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var ground_mat := ShaderMaterial.new()
+	ground_mat.shader = TERRAIN_SURFACE_SHADER
 	view.material_override = ground_mat
 	chunk.add_child(view)
 	var collision := CollisionShape3D.new()
