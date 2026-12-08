@@ -2,6 +2,9 @@ extends CharacterBody3D
 class_name FrontierVillager
 
 var route: Array = []
+var daily_routes: Dictionary = {}
+var _schedule_phase := ""
+var schedule_speed := 1.0
 var route_index := 0
 var walk_speed := 1.05
 var display_name := "Villager"
@@ -87,7 +90,27 @@ func _build_villager() -> void:
 	_part(self, sphere, Vector3(-0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
 	_part(self, sphere, Vector3(0.13, 0.13, -0.045), Vector3(0.18, 0.14, 0.27), leather)
 
+func _update_daily_schedule() -> void:
+	var hour := GameState.world_time
+	var phase := "night"
+	if hour >= 6.0 and hour < 10.0:
+		phase = "morning"
+	elif hour >= 10.0 and hour < 17.0:
+		phase = "work"
+	elif hour >= 17.0 and hour < 21.0:
+		phase = "evening"
+	if phase == _schedule_phase:
+		return
+	_schedule_phase = phase
+	schedule_speed = 0.42 if phase == "night" else (0.78 if phase == "evening" else 1.0)
+	var scheduled_route: Array = daily_routes.get(phase, route)
+	if scheduled_route.size() >= 2:
+		route = scheduled_route.duplicate()
+		route_index = 0
+		pause_timer = randf_range(0.5, 1.5) if phase != "night" else randf_range(2.0, 4.0)
+
 func _physics_process(delta: float) -> void:
+	_update_daily_schedule()
 	walk_clock += delta
 	interaction_timer = maxf(0.0, interaction_timer - delta)
 	if pause_timer > 0.0:
@@ -107,8 +130,8 @@ func _physics_process(delta: float) -> void:
 		pause_timer = randf_range(1.2, 3.4)
 		return
 	var direction := offset.normalized()
-	velocity.x = direction.x * walk_speed
-	velocity.z = direction.z * walk_speed
+	velocity.x = direction.x * walk_speed * schedule_speed
+	velocity.z = direction.z * walk_speed * schedule_speed
 	rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), clampf(delta * 5.0, 0.0, 1.0))
 	if is_instance_valid(_world) and _world.has_method("_terrain_height"):
 		var ground_y := float(_world.call("_terrain_height", global_position.x, global_position.z))
