@@ -46,6 +46,39 @@ func _ready() -> void:
 			material.albedo_color = Color(0.25, 0.52, 0.24)
 	visual.material_override = material
 	_visual_root.add_child(visual)
+	if resource_type == "wood":
+		var bark_mat := StandardMaterial3D.new()
+		bark_mat.albedo_color = Color(0.22, 0.12, 0.065)
+		for i in range(7):
+			var groove := MeshInstance3D.new()
+			var groove_mesh := BoxMesh.new()
+			groove_mesh.size = Vector3(0.025, randf_range(0.25, 0.85), 0.035)
+			groove.mesh = groove_mesh
+			groove.position = Vector3(randf_range(-0.16, 0.16), randf_range(0.2, 1.05), 0.19)
+			groove.material_override = bark_mat
+			_visual_root.add_child(groove)
+		var cut := MeshInstance3D.new()
+		var cut_mesh := CylinderMesh.new()
+		cut_mesh.top_radius = 0.17
+		cut_mesh.bottom_radius = 0.17
+		cut_mesh.height = 0.018
+		cut.mesh = cut_mesh
+		cut.position.y = 1.31
+		cut.material_override = _make_material(Color(0.68, 0.43, 0.22))
+		_visual_root.add_child(cut)
+	elif resource_type == "stone":
+		var chip_mat := StandardMaterial3D.new()
+		chip_mat.albedo_color = Color(0.64, 0.67, 0.68)
+		for i in range(8):
+			var chip := MeshInstance3D.new()
+			var chip_mesh := SphereMesh.new()
+			chip_mesh.radius = randf_range(0.06, 0.13)
+			chip.mesh = chip_mesh
+			var angle := TAU * float(i) / 8.0
+			chip.position = Vector3(cos(angle) * 0.38, 0.35 + randf_range(-0.08, 0.20), sin(angle) * 0.38)
+			chip.scale = Vector3(1.0, 0.55, 0.8)
+			chip.material_override = chip_mat
+			_visual_root.add_child(chip)
 	if resource_type in ["berries", "herb"]:
 		var accent := StandardMaterial3D.new()
 		accent.albedo_color = Color(0.72, 0.12, 0.22) if resource_type == "berries" else Color(0.28, 0.78, 0.32)
@@ -53,6 +86,16 @@ func _ready() -> void:
 		accent.emission = accent.albedo_color
 		accent.emission_energy_multiplier = 0.28
 		for i in range(5):
+			var stem := MeshInstance3D.new()
+			var stem_mesh := CylinderMesh.new()
+			stem_mesh.top_radius = 0.012
+			stem_mesh.bottom_radius = 0.018
+			stem_mesh.height = 0.18
+			stem.mesh = stem_mesh
+			var angle := TAU * float(i) / 5.0
+			stem.position = Vector3(cos(angle) * 0.38, 0.60 + sin(angle * 2.0) * 0.12, sin(angle) * 0.38)
+			stem.material_override = _make_material(Color(0.16, 0.30, 0.12))
+			_visual_root.add_child(stem)
 			var fruit := MeshInstance3D.new()
 			var fruit_mesh := SphereMesh.new()
 			fruit_mesh.radius = 0.11 if resource_type == "berries" else 0.075
@@ -67,6 +110,12 @@ func _ready() -> void:
 	collision.shape = shape
 	collision.position.y = 0.55
 	add_child(collision)
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.9
+	return mat
 
 func _process(delta: float) -> void:
 	if _taken or not is_instance_valid(_visual_root):
