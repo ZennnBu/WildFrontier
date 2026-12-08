@@ -37,6 +37,8 @@ var head_visual: MeshInstance3D
 var weapon_equipped := false
 var attack_cooldown := 0.0
 var equipped_tool: Node3D
+var player_skeleton: Skeleton3D
+var limb_bone_indices: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("player")
@@ -155,6 +157,7 @@ func _build_body() -> void:
 	right_arm = _make_limb(Vector3(0.43, 1.28, 0.0), Color(0.16, 0.25, 0.30), 0.12, 0.78)
 	left_leg = _make_limb(Vector3(-0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
 	right_leg = _make_limb(Vector3(0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
+	_build_player_skeleton()
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
@@ -162,6 +165,30 @@ func _build_body() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	add_child(collision)
+
+func _build_player_skeleton() -> void:
+	player_skeleton = Skeleton3D.new()
+	player_skeleton.name = "ExplorerSkeleton"
+	visual_root.add_child(player_skeleton)
+	var root_bone := player_skeleton.add_bone("Root")
+	player_skeleton.set_bone_rest(root_bone, Transform3D.IDENTITY)
+	var limb_parts := {
+		"left_arm": left_arm,
+		"right_arm": right_arm,
+		"left_leg": left_leg,
+		"right_leg": right_leg
+	}
+	for limb_name in limb_parts.keys():
+		var pivot: Node3D = limb_parts[limb_name]
+		var bone_index := player_skeleton.add_bone(str(limb_name).capitalize())
+		player_skeleton.set_bone_parent(bone_index, root_bone)
+		player_skeleton.set_bone_rest(bone_index, Transform3D(Basis.IDENTITY, pivot.position))
+		var attachment := BoneAttachment3D.new()
+		attachment.name = str(limb_name).capitalize() + "Attachment"
+		attachment.bone_name = player_skeleton.get_bone_name(bone_index)
+		player_skeleton.add_child(attachment)
+		pivot.reparent(attachment, true)
+		limb_bone_indices[limb_name] = bone_index
 
 func _add_detail_box(at: Vector3, dimensions: Vector3, material: Material, part_name: String) -> MeshInstance3D:
 	var detail := MeshInstance3D.new()
@@ -542,12 +569,20 @@ func _physics_process(delta: float) -> void:
 			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(walk_clock) * animation_blend * 0.025, delta * 6.0)
 
 func _animate_limbs(amount: float) -> void:
-	if not is_instance_valid(left_arm):
+	if not is_instance_valid(player_skeleton):
 		return
-	left_arm.rotation.x = lerpf(left_arm.rotation.x, amount, 0.25)
-	right_arm.rotation.x = lerpf(right_arm.rotation.x, -amount, 0.25)
-	left_leg.rotation.x = lerpf(left_leg.rotation.x, -amount, 0.25)
-	right_leg.rotation.x = lerpf(right_leg.rotation.x, amount, 0.25)
+	_pose_limb_bone("left_arm", amount)
+	_pose_limb_bone("right_arm", -amount)
+	_pose_limb_bone("left_leg", -amount)
+	_pose_limb_bone("right_leg", amount)
+
+func _pose_limb_bone(limb_name: String, angle: float) -> void:
+	if not limb_bone_indices.has(limb_name):
+		return
+	var bone_index: int = limb_bone_indices[limb_name]
+	var current := player_skeleton.get_bone_pose_rotation(bone_index)
+	var target := Quaternion(Vector3.RIGHT, angle)
+	player_skeleton.set_bone_pose_rotation(bone_index, current.slerp(target, 0.28))
 
 func load_saved_game() -> void:
 	var data := GameState.load_game()
