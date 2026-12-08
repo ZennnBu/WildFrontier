@@ -1,41 +1,45 @@
 # Wild Frontier
 
-**A mobile-first 3D wilderness survival adventure** built with Godot 4 and the Compatibility renderer.
+**Wild Frontier** is a mobile-first 3D wilderness survival prototype built with Godot 4.4.1 and the Compatibility renderer.
 
-Wild Frontier uses an original colorful cinematic wilderness direction. It does not use GTA assets or copied game content.
+The visual direction is original: colorful cinematic skies, forests, lakes and frontier landmarks. It does not use GTA assets or copied game content.
 
-## Implemented prototype systems
+## Implemented systems
 
-- Procedural rolling terrain mesh, forest scatter, rocks, cabin, lake surface and cave landmark.
+- Procedural terrain streaming: 64x64 world chunks load around the player and unload when far away.
+- Per-chunk terrain collision and deterministic terrain generation.
+- Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
 - Third-person and first-person camera toggle.
-- On-screen mobile virtual joystick, camera drag, jump, sprint, interact, eat, drink, craft, save/load, graphics and action controls.
+- Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
+- Procedural player silhouette with a simple walk-cycle animation.
 - Survival values: health, hunger, thirst and stamina.
-- Harvestable wood, stone, berry and herb resource nodes.
-- Inventory counters, food/water/medicine consumption and a campfire crafting recipe.
-- Wildlife prototypes with wander, flee and chase behaviours: deer, rabbits, boars, wolves and bears.
-- Frontier guide NPC with a starter gathering quest.
-- Day/night lighting cycle and a simple weather/fog state cycle.
-- Four lightweight graphics presets that adjust fog and shadow distance/enabling.
-- Local JSON save data stored in the Android app's user data directory.
+- Collectable wood, stone, berries and herbs.
+- Inventory, food/water/medicine consumption and campfire crafting.
+- Placeable campfires with a light source and a rest interaction.
+- Wildlife prototypes: deer, rabbits, boars, wolves and bears with basic wandering, fleeing and chase states.
+- Frontier Guide with a two-stage gathering and campfire quest.
+- Achievement notifications for gathering, quest progress and first campfire.
+- Day/night lighting, fog changes and a local rain-particle effect.
+- Swimming movement in the lake area.
+- Four lightweight graphics presets that adjust shadows, fog and ambient lighting.
+- Versioned JSON saves that retain inventory, quest progress and achievements while defaulting newly introduced fields when reading older saves.
 - GitHub Actions workflow for cloud Android APK export.
 
 ## Controls
 
-**Touch:** left virtual joystick to move; drag the right side to look. Use the on-screen buttons for jump, sprint, interact, eat, drink, craft, save/load, graphics and attack.
+**Touch:** left virtual joystick to move; drag the right side to look. On-screen buttons provide jump, sprint, view, interact, eat, drink, craft, place campfire, save/load and graphics controls. Swimming activates automatically in the lake; use jump to rise.
 
-**Keyboard:** WASD / arrow keys to move, Space to jump, V to switch camera, E to interact, F to attack, F5 to save. Click to capture the mouse and right-click to release it on desktop.
+**Keyboard:** WASD / arrow keys to move, Space to jump or rise in water, V to switch camera, E to interact and F5 to save. Click to capture the mouse and right-click to release it on desktop.
 
-## Build an Android APK
+## Android APK
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Wild Frontier Android APK**.
 3. Choose **Run workflow**.
 4. When the workflow succeeds, open its run and download the **WildFrontier-Android-APK** artifact.
 
-The workflow uses Godot 4.4.1, its matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device.
+The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device.
 
-## Current development status
+## Current limitations
 
-This is an expanded gameplay prototype, **not yet a finished commercial-scale open-world game**. The current terrain is a single bounded region rather than an endless streamed world. Character and animal visuals are procedural placeholder meshes; full rigged models, animation sets, advanced pathfinding, proper swimming/climbing, full weather particles, deeper quest chains, boss encounters, a complete building-placement system and device-tested performance tuning still need dedicated implementation and testing.
-
-The Android export workflow has not been run as part of this development pass. Do not treat the APK as verified until a workflow run succeeds and the game is tested on a phone.
+This is an evolving prototype, not a finished commercial-scale open-world game. The terrain now streams procedural chunks, but the world still needs authored regions, roads, settlements and richer points of interest. Character and animal visuals remain procedural placeholders; production-quality rigged models, authored animation sets, advanced navigation, climbing, deeper quests, boss encounters, a full building-placement system, robust device-specific performance profiling and actual phone testing still need dedicated work. The prototype has not been build-tested in this development pass, so the APK export and runtime behaviour must not be considered verified until the workflow succeeds and the game is tested on a device.
