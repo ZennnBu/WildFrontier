@@ -17,6 +17,8 @@ var status_label: Label
 func open_for(target_player: Node3D, target_world: Node, _fps_label: Label) -> void:
 	player = target_player
 	world = target_world
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 	_build_ui()
 	_load_settings()
 
@@ -26,10 +28,11 @@ func _build_ui() -> void:
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-270, -245)
-	panel.size = Vector2(540, 490)
-	panel.custom_minimum_size = Vector2(540, 490)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = 12
+	panel.offset_top = 12
+	panel.offset_right = -12
+	panel.offset_bottom = -12
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.065, 0.085, 0.98)
 	style.border_color = Color(0.30, 0.63, 0.67, 0.95)
@@ -41,9 +44,15 @@ func _build_ui() -> void:
 	style.content_margin_bottom = 18
 	panel.add_theme_stylebox_override("panel", style)
 	add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 7)
-	panel.add_child(content)
+	scroll.add_child(content)
 	var heading := Label.new()
 	heading.text = "WILD FRONTIER  /  SETTINGS"
 	heading.add_theme_font_size_override("font_size", 23)
@@ -155,7 +164,12 @@ func _save_and_close() -> void:
 	config.set_value("audio", "master", volume_slider.value)
 	var result := config.save(SAVE_PATH)
 	GameState.notification.emit("Settings saved." if result == OK else "Could not save settings.")
+	get_tree().paused = false
 	queue_free()
+
+func _exit_tree() -> void:
+	if get_tree().paused:
+		get_tree().paused = false
 
 func _reset_defaults() -> void:
 	quality_option.select(3)
