@@ -33,6 +33,8 @@ var _imported_animal_animation_state := ""
 var _wildlife_call_timer := 0.0
 var _alert_timer := 0.0
 var _lod_timer := 0.0
+var _sense_timer := 0.0
+var _alarm_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -324,6 +326,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_lod_timer = 0.0
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_alarm_cooldown = maxf(0.0, _alarm_cooldown - delta)
+	_sense_timer -= delta
 	_alert_timer = maxf(0.0, _alert_timer - delta)
 	_wildlife_call_timer -= delta
 	if _wildlife_call_timer <= 0.0:
@@ -336,14 +340,20 @@ func _physics_process(delta: float) -> void:
 	think_timer -= delta
 	if is_instance_valid(player):
 		var distance := global_position.distance_to(player.global_position)
-		if hostile and distance < 12.0:
+		var sight_range := 15.0 if species in ["wolf", "fox", "lynx"] else 11.5
+		if hostile and distance < sight_range:
 			behaviour = Behaviour.CHASE
-		elif not hostile and distance < 10.5:
+		elif not hostile and distance < (13.0 if species in ["rabbit", "deer"] else 10.5):
+			if behaviour != Behaviour.FLEE:
+				_broadcast_alarm()
 			behaviour = Behaviour.FLEE
-		elif not hostile and distance < 16.0:
+		elif not hostile and distance < 19.0:
 			_alert_timer = maxf(_alert_timer, 1.5)
-		elif distance > 18.0 and behaviour != Behaviour.WANDER:
+		elif distance > 23.0 and behaviour != Behaviour.WANDER:
 			behaviour = Behaviour.WANDER
+	if _sense_timer <= 0.0:
+		_sense_timer = 1.2
+		_scan_for_predators()
 	if think_timer <= 0.0:
 		think_timer = randf_range(2.0, 4.0)
 		if behaviour == Behaviour.WANDER:
@@ -380,7 +390,7 @@ func _physics_process(delta: float) -> void:
 	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing else "idle")))
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
-		_grazing = randf() < 0.62 and species not in ["wolf", "fox", "lynx", "bear"]
+		_grazing = randf() < (0.72 if species in ["cow", "horse", "donkey", "alpaca", "bison"] else 0.52) and species not in ["wolf", "fox", "lynx", "bear"]
 	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
@@ -407,6 +417,38 @@ func _physics_process(delta: float) -> void:
 		_attack_cooldown = 1.35
 		if player.has_method("receive_damage"):
 			player.receive_damage(5.0 if species != "bear" else 8.0)
+
+func _broadcast_alarm() -> void:
+	if _alarm_cooldown > 0.0:
+		return
+	_alarm_cooldown = 5.0
+	for animal in get_tree().get_nodes_in_group("wildlife"):
+		if animal == self or not is_instance_valid(animal) or not animal is Node3D:
+			continue
+		if animal.get("hostile") == true:
+			continue
+		if global_position.distance_to(animal.global_position) <= 13.0 and animal.has_method("receive_alarm"):
+			animal.call("receive_alarm", global_position)
+
+func receive_alarm(source_position: Vector3) -> void:
+	if hostile or global_position.distance_to(source_position) > 18.0:
+		return
+	behaviour = Behaviour.FLEE
+	_alert_timer = 3.0
+	destination = global_position + (global_position - source_position).normalized() * randf_range(9.0, 15.0)
+	think_timer = randf_range(0.7, 1.4)
+
+func _scan_for_predators() -> void:
+	if hostile:
+		return
+	for animal in get_tree().get_nodes_in_group("wildlife"):
+		if animal == self or not is_instance_valid(animal) or not animal is Node3D:
+			continue
+		if animal.get("hostile") != true:
+			continue
+		if global_position.distance_to(animal.global_position) < 9.0:
+			receive_alarm(animal.global_position)
+			return
 
 func _pick_destination() -> void:
 	var herd_species := species in ["deer", "elk", "moose", "mountain_goat", "bison"]
