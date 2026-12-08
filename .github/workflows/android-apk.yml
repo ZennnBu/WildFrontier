@@ -32,7 +32,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.1.13356709 cmake;3.10.2'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.1.13356709'
           accept-android-sdk-licenses: true
 
       - name: Setup Godot
