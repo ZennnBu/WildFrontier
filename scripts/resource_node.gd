@@ -109,8 +109,8 @@ func _ready() -> void:
 			var fruit_mesh := SphereMesh.new()
 			fruit_mesh.radius = 0.11 if resource_type == "berries" else 0.075
 			fruit.mesh = fruit_mesh
-			var angle := TAU * float(i) / 5.0
-			fruit.position = Vector3(cos(angle) * 0.38, 0.55 + sin(angle * 2.0) * 0.12, sin(angle) * 0.38)
+			var fruit_angle := TAU * float(i) / 5.0
+			fruit.position = Vector3(cos(fruit_angle) * 0.38, 0.55 + sin(fruit_angle * 2.0) * 0.12, sin(fruit_angle) * 0.38)
 			fruit.material_override = accent
 			_visual_root.add_child(fruit)
 	_collision_shape = CollisionShape3D.new()
