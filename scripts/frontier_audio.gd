@@ -219,6 +219,11 @@ func play_footstep(at: Vector3, sprinting: bool = false, surface: String = "gras
 		_footstep_streams[key] = _make_one_shot(base_frequency * run_factor, 0.13, noise_mix, abs(hash(key)) + 302)
 	_play_at(_footstep_streams[key], at, -13.0 if sprinting else -16.0, randf_range(0.92, 1.08))
 
+func play_thunder(at: Vector3) -> void:
+	# A low, rolling original thunder sound; generated locally to avoid extra audio assets.
+	var thunder := _make_one_shot(46.0, 2.1, 0.94, 77123)
+	_play_at(thunder, at + Vector3(0, 18, 0), -7.0, randf_range(0.72, 0.88))
+
 func play_wildlife_call(at: Vector3, species: String) -> void:
 	if not _wildlife_streams.has(species):
 		var frequency := 540.0
