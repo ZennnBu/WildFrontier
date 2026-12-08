@@ -127,6 +127,9 @@ func _build_creature() -> void:
 	var dark_fur := _mat(dark_color)
 	var nose := _mat(nose_color, 0.35)
 	var eye_mat := _mat(Color(0.035, 0.025, 0.018), 0.15)
+	var eye_glint := _mat(Color(0.96, 0.91, 0.72), 0.12)
+	var marking_mat := _mat(light_color.lerp(dark_color, 0.28))
+	var nose_highlight := _mat(Color(0.34, 0.25, 0.21), 0.3)
 	_sphere(_body_root, Vector3(0, leg_height + 0.38, 0.08), body_size, fur, "Torso")
 	_sphere(_body_root, Vector3(0, leg_height + 0.48, -0.22), Vector3(body_size.x * 0.78, body_size.y * 0.72, body_size.z * 0.45), light_fur, "Chest")
 	var head_y := leg_height + (1.03 if species != "bear" else 1.18)
@@ -135,6 +138,7 @@ func _build_creature() -> void:
 	_sphere(_body_root, Vector3(0, head_y - 0.10, -1.00), Vector3(0.16, 0.12, 0.12), nose, "Nose")
 	for side in [-1.0, 1.0]:
 		_sphere(_body_root, Vector3(side * head_size.x * 0.43, head_y + 0.08, -0.70), Vector3(0.075, 0.085, 0.055), eye_mat, "Eye")
+		_sphere(_body_root, Vector3(side * head_size.x * 0.43 - 0.012, head_y + 0.105, -0.748), Vector3(0.025, 0.026, 0.012), eye_glint, "EyeCatchlight")
 		var ear := _sphere(_body_root, Vector3(side * head_size.x * 0.52, head_y + 0.32, -0.48), Vector3(0.14, 0.34 if species == "rabbit" else 0.18, 0.10), fur, "Ear")
 		ear.rotation.z = side * -0.22
 		if species == "rabbit":
@@ -155,6 +159,28 @@ func _build_creature() -> void:
 	if species == "lynx":
 		for side in [-1.0, 1.0]:
 			_sphere(_body_root, Vector3(side * 0.14, head_y + 0.40, -0.48), Vector3(0.07, 0.22, 0.07), dark_fur, "EarTuft")
+			_sphere(_body_root, Vector3(side * 0.24, head_y - 0.16, -0.82), Vector3(0.13, 0.18, 0.10), light_fur, "WhiskerPad")
+	if species in ["deer", "elk"]:
+		for side in [-1.0, 1.0]:
+			for spot in range(4):
+				_sphere(_body_root, Vector3(side * (0.24 + float(spot % 2) * 0.10), leg_height + 0.67 + float(spot / 2) * 0.13, 0.43 + float(spot % 2) * 0.18), Vector3(0.045, 0.035, 0.045), light_fur, "CoatSpot")
+	if species == "wolf":
+		_sphere(_body_root, Vector3(0.0, leg_height + 0.76, 0.30), Vector3(0.78, 0.34, 0.76), dark_fur, "BackSaddle")
+		for side in [-1.0, 1.0]:
+			_sphere(_body_root, Vector3(side * 0.18, head_y - 0.24, -0.76), Vector3(0.11, 0.09, 0.10), light_fur, "CheekMark")
+	if species == "bear":
+		_sphere(_body_root, Vector3(0.0, leg_height + 0.73, -0.20), Vector3(0.66, 0.50, 0.38), light_fur, "ChestPatch")
+		for side in [-1.0, 1.0]:
+			_sphere(_body_root, Vector3(side * 0.27, head_y + 0.31, -0.48), Vector3(0.20, 0.20, 0.15), dark_fur, "RoundEar")
+	if species == "fox":
+		_sphere(_body_root, Vector3(0.0, head_y - 0.12, -0.83), Vector3(0.24, 0.16, 0.18), light_fur, "WhiteMuzzle")
+	if species == "rabbit":
+		_sphere(_body_root, Vector3(0.0, leg_height + 0.38, 0.48), Vector3(0.20, 0.20, 0.20), light_fur, "CottonTail")
+	if species == "bison":
+		_sphere(_body_root, Vector3(0.0, leg_height + 0.30, -0.48), Vector3(0.82, 0.72, 0.42), dark_fur, "Forelock")
+	if species == "mountain_goat":
+		for side in [-1.0, 1.0]:
+			_sphere(_body_root, Vector3(side * 0.27, leg_height + 0.72, 0.18), Vector3(0.16, 0.24, 0.28), light_fur, "ShoulderFur")
 	if species == "fox":
 		_sphere(_body_root, Vector3(0, leg_height + 0.54, 0.92), Vector3(0.30, 0.34, 0.62), light_fur, "TailTip")
 	if species == "boar":
@@ -168,6 +194,7 @@ func _build_creature() -> void:
 			var leg := _part(_body_root, CapsuleMesh.new(), Vector3(side * body_size.x * 0.30, leg_height * 0.52, front * 0.34), Vector3(0.19, leg_height, 0.19), dark_fur if species == "boar" else fur, "Leg")
 			_legs.append(leg)
 			_sphere(_body_root, Vector3(side * body_size.x * 0.30, 0.08, front * 0.34 - 0.02), Vector3(0.20, 0.12, 0.25), dark_fur, "Hoof")
+			_sphere(_body_root, Vector3(side * body_size.x * 0.30, 0.15, front * 0.34 - 0.13), Vector3(0.07, 0.055, 0.035), nose_highlight, "ToeDetail")
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = maxf(body_size.x * 0.42, 0.22)
