@@ -14,6 +14,7 @@ const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const TERRAIN_SURFACE_SHADER = preload("res://shaders/terrain_surface.gdshader")
+const BARK_DETAIL_SHADER = preload("res://shaders/bark_detail.gdshader")
 
 var player: Node3D
 var noise := FastNoiseLite.new()
@@ -163,9 +164,8 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		trunks.set_instance_transform(i, trunk_transforms[i])
 	var trunk_node := MultiMeshInstance3D.new()
 	trunk_node.multimesh = trunks
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.25, 0.15, 0.085)
-	bark.roughness = 0.94
+	var bark := ShaderMaterial.new()
+	bark.shader = BARK_DETAIL_SHADER
 	trunk_node.material_override = bark
 	chunk.add_child(trunk_node)
 	var crowns := MultiMesh.new()
