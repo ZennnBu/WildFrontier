@@ -21,6 +21,7 @@ func _ready() -> void:
 	randomize()
 	_setup_environment()
 	_setup_rain()
+	_setup_rain()
 	_build_landmarks()
 	_spawn_resources()
 	_spawn_player()
@@ -43,6 +44,8 @@ func _process(delta: float) -> void:
 		GameState.notification.emit("Rain is moving in." if rain_active else "The clouds are clearing.")
 		if world_environment.environment:
 			world_environment.environment.fog_density = 0.003 if rain_active else 0.0018
+		if is_instance_valid(rain_particles):
+			rain_particles.emitting = rain_active
 		if is_instance_valid(rain_particles):
 			rain_particles.emitting = rain_active
 
@@ -282,7 +285,7 @@ func _setup_streamer() -> void:
 
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
-	var water_y := _terrain_height(lake_center.x, lake_center.y) - 0.35
+	var water_y := _terrain_height(lake_center.x, lake_center.y) - 0.6
 	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2
 
 func _setup_rain() -> void:
@@ -324,3 +327,29 @@ func place_campfire(at: Vector3) -> bool:
 	GameState.unlock_achievement("first_campfire")
 	GameState.notification.emit("Campfire placed. Tap INTERACT beside it to rest.")
 	return true
+
+func _setup_rain() -> void:
+	rain_particles = GPUParticles3D.new()
+	rain_particles.name = "RainParticles"
+	rain_particles.amount = 220
+	rain_particles.lifetime = 1.1
+	rain_particles.emitting = false
+	rain_particles.visibility_aabb = AABB(Vector3(-22, -15, -22), Vector3(44, 30, 44))
+	var process_material := ParticleProcessMaterial.new()
+	process_material.direction = Vector3(0, -1, 0)
+	process_material.spread = 5.0
+	process_material.initial_velocity_min = 14.0
+	process_material.initial_velocity_max = 20.0
+	process_material.gravity = Vector3(0, -9.8, 0)
+	process_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process_material.emission_box_extents = Vector3(18, 1, 18)
+	rain_particles.process_material = process_material
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.025, 0.38)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.62, 0.78, 0.9, 0.65)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop.material = material
+	rain_particles.draw_pass_1 = drop
+	add_child(rain_particles)
