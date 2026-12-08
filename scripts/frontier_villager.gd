@@ -1,7 +1,7 @@
 extends CharacterBody3D
 class_name FrontierVillager
 
-var route: Array[Vector3] = []
+var route: Array = []
 var route_index := 0
 var walk_speed := 1.05
 var display_name := "Villager"
