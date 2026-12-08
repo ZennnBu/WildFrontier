@@ -3,6 +3,7 @@ class_name FrontierCampfire
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("player_structure")
 	var ring := MeshInstance3D.new()
 	var ring_mesh := CylinderMesh.new()
 	ring_mesh.top_radius = 0.38
