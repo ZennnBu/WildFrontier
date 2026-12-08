@@ -21,6 +21,11 @@ var _head_visual: MeshInstance3D
 var _attack_cooldown := 0.0
 var _idle_action_timer := 0.0
 var _grazing := false
+var _skeleton: Skeleton3D
+var _leg_bone_indices: Array[int] = []
+var _ear_bone_indices: Array[int] = []
+var _head_bone_index := -1
+var _tail_bone_index := -1
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -220,6 +225,34 @@ func _build_creature() -> void:
 	collision.shape = shape
 	collision.position.y = shape.height * 0.5
 	add_child(collision)
+	_build_skeletal_rig()
+
+func _build_skeletal_rig() -> void:
+	_skeleton = Skeleton3D.new()
+	_skeleton.name = "WildlifeSkeleton"
+	_body_root.add_child(_skeleton)
+	var root_bone := _skeleton.add_bone("AnimalRoot")
+	_skeleton.set_bone_rest(root_bone, Transform3D.IDENTITY)
+	for index in range(_legs.size()):
+		_leg_bone_indices.append(_attach_mesh_to_bone("Leg_%d" % index, _legs[index], root_bone))
+	if is_instance_valid(_head_visual):
+		_head_bone_index = _attach_mesh_to_bone("Head", _head_visual, root_bone)
+	for index in range(_ears.size()):
+		_ear_bone_indices.append(_attach_mesh_to_bone("Ear_%d" % index, _ears[index], root_bone))
+	if is_instance_valid(_tail_visual):
+		_tail_bone_index = _attach_mesh_to_bone("Tail", _tail_visual, root_bone)
+
+func _attach_mesh_to_bone(bone_name: String, mesh_part: Node3D, parent_bone: int) -> int:
+	var rest_origin := mesh_part.position
+	var bone_index := _skeleton.add_bone(bone_name)
+	_skeleton.set_bone_parent(bone_index, parent_bone)
+	_skeleton.set_bone_rest(bone_index, Transform3D(Basis.IDENTITY, rest_origin))
+	var attachment := BoneAttachment3D.new()
+	attachment.name = bone_name + "Attachment"
+	attachment.bone_name = _skeleton.get_bone_name(bone_index)
+	_skeleton.add_child(attachment)
+	mesh_part.reparent(attachment, true)
+	return bone_index
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -259,31 +292,39 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 2.0)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 2.0)
-	for i in range(_legs.size()):
+	for i in range(_leg_bone_indices.size()):
 		var gait_offset := PI if i % 2 == 0 else 0.0
 		var gait_amount := 0.38 if behaviour != Behaviour.WANDER else 0.28
 		var target_leg_angle := sin(_leg_phase + gait_offset) * gait_amount if direction.length() > 0.05 else 0.0
-		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target_leg_angle, delta * 9.0)
+		var bone_index := _leg_bone_indices[i]
+		var current_pose := _skeleton.get_bone_pose_rotation(bone_index)
+		var target_pose := Quaternion(Vector3.RIGHT, target_leg_angle)
+		_skeleton.set_bone_pose_rotation(bone_index, current_pose.slerp(target_pose, clampf(delta * 9.0, 0.0, 1.0)))
 	var moving := direction.length() > 0.05
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
 		_grazing = randf() < 0.62 and species not in ["wolf", "fox", "lynx", "bear"]
-	if _grazing and is_instance_valid(_head_visual):
-		_head_visual.rotation.x = lerpf(_head_visual.rotation.x, 0.32, delta * 2.0)
-	elif is_instance_valid(_head_visual):
-		_head_visual.rotation.x = lerpf(_head_visual.rotation.x, 0.0, delta * 1.5)
 	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
 	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)
-	if is_instance_valid(_head_visual):
-		_head_visual.rotation.y = sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
-	for ear_index in range(_ears.size()):
+	if _head_bone_index >= 0:
+		var head_pitch := 0.32 if _grazing else 0.0
+		var head_yaw := sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
+		var head_target := Quaternion(Vector3.UP, head_yaw) * Quaternion(Vector3.RIGHT, head_pitch)
+		var head_current := _skeleton.get_bone_pose_rotation(_head_bone_index)
+		_skeleton.set_bone_pose_rotation(_head_bone_index, head_current.slerp(head_target, clampf(delta * 2.5, 0.0, 1.0)))
+	for ear_index in range(_ear_bone_indices.size()):
 		var ear_target := sin(Time.get_ticks_msec() * 0.0021 + float(ear_index) * 2.4) * 0.045
-		_ears[ear_index].rotation.x = lerpf(_ears[ear_index].rotation.x, ear_target, delta * 3.0)
-	if is_instance_valid(_tail_visual):
-		_tail_visual.rotation.x = sin(Time.get_ticks_msec() * 0.004 + global_position.x) * 0.16
-		_tail_visual.rotation.y = sin(Time.get_ticks_msec() * 0.003 + global_position.z) * 0.12
+		var ear_bone := _ear_bone_indices[ear_index]
+		var ear_current := _skeleton.get_bone_pose_rotation(ear_bone)
+		_skeleton.set_bone_pose_rotation(ear_bone, ear_current.slerp(Quaternion(Vector3.RIGHT, ear_target), clampf(delta * 3.0, 0.0, 1.0)))
+	if _tail_bone_index >= 0:
+		var tail_pitch := sin(Time.get_ticks_msec() * 0.004 + global_position.x) * 0.16
+		var tail_yaw := sin(Time.get_ticks_msec() * 0.003 + global_position.z) * 0.12
+		var tail_target := Quaternion(Vector3.RIGHT, tail_pitch) * Quaternion(Vector3.UP, tail_yaw)
+		var tail_current := _skeleton.get_bone_pose_rotation(_tail_bone_index)
+		_skeleton.set_bone_pose_rotation(_tail_bone_index, tail_current.slerp(tail_target, clampf(delta * 5.0, 0.0, 1.0)))
 	move_and_slide()
 	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.65 and _attack_cooldown <= 0.0:
 		_attack_cooldown = 1.35
