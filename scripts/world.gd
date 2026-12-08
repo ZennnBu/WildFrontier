@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const WILDLIFE_SCRIPT = preload("res://scripts/wildlife.gd")
 const NPC_SCRIPT = preload("res://scripts/frontier_npc.gd")
+const VILLAGER_SCRIPT = preload("res://scripts/frontier_villager.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/resource_node.gd")
 const STREAMER_SCRIPT = preload("res://scripts/terrain_streamer.gd")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
@@ -536,6 +537,23 @@ func _build_frontier_village() -> void:
 		door.position = Vector3(0.41, 0.96, 0.0)
 		door.material_override = timber
 		door_pivot.add_child(door)
+	# Small resident population follows compact loops around the village square.
+	var resident_routes := [
+		[Vector3(-7, 0, -6), Vector3(6, 0, -6), Vector3(7, 0, 5), Vector3(-6, 0, 6)],
+		[Vector3(-5, 0, 7), Vector3(-7, 0, 0), Vector3(5, 0, -2), Vector3(7, 0, 7)],
+		[Vector3(0, 0, -8), Vector3(7, 0, -3), Vector3(1, 0, 8), Vector3(-7, 0, 2)]
+	]
+	var resident_names := ["Mara • Herbalist", "Tomas • Carpenter", "Edda • Trader"]
+	for resident_index in range(resident_routes.size()):
+		var resident := CharacterBody3D.new()
+		resident.set_script(VILLAGER_SCRIPT)
+		resident.name = "VillageResident_%02d" % resident_index
+		resident.set("route", resident_routes[resident_index])
+		resident.set("display_name", resident_names[resident_index])
+		var start_point: Vector3 = resident_routes[resident_index][0]
+		resident.position = Vector3(start_point.x, _terrain_height(-132.0 + start_point.x, 18.0 + start_point.z), start_point.z)
+		resident.set("walk_speed", 0.82 + float(resident_index) * 0.12)
+		village.add_child(resident)
 	var well := MeshInstance3D.new()
 	var well_mesh := CylinderMesh.new()
 	well_mesh.top_radius = 1.2
