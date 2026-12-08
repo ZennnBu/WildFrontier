@@ -475,8 +475,8 @@ func _hit_nearby() -> void:
 	for candidate in get_tree().get_nodes_in_group("wildlife"):
 		if not is_instance_valid(candidate) or not candidate is Node3D:
 			continue
-		var offset := candidate.global_position - global_position
-		var distance := offset.length()
+		var offset: Vector3 = candidate.global_position - global_position
+		var distance: float = offset.length()
 		if distance < nearest_distance and distance > 0.1 and forward.dot(offset.normalized()) > -0.15:
 			nearest = candidate
 			nearest_distance = distance
