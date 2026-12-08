@@ -6,6 +6,7 @@ const NPC_SCRIPT = preload("res://scripts/frontier_npc.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/resource_node.gd")
 const STREAMER_SCRIPT = preload("res://scripts/terrain_streamer.gd")
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
+const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
 const WORLD_SIZE := 220.0
 const TREE_COUNT := 165
 var player: Node3D
@@ -282,6 +283,7 @@ func _setup_streamer() -> void:
 	terrain_streamer.set_script(STREAMER_SCRIPT)
 	terrain_streamer.set("player", player)
 	add_child(terrain_streamer)
+	_restore_saved_structures()
 
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
@@ -324,6 +326,44 @@ func place_campfire(at: Vector3) -> bool:
 	fire.set_script(CAMPFIRE_SCRIPT)
 	fire.position = at
 	add_child(fire)
+	GameState.placed_structures.append({"kind": "campfire", "position": [at.x, at.y, at.z]})
 	GameState.unlock_achievement("first_campfire")
 	GameState.notification.emit("Campfire placed. Tap INTERACT beside it to rest.")
 	return true
+
+func place_shelter(at: Vector3) -> bool:
+	if int(GameState.inventory.get("shelter_kit", 0)) <= 0:
+		GameState.notification.emit("Craft a field shelter kit first.")
+		return false
+	GameState.inventory["shelter_kit"] = int(GameState.inventory["shelter_kit"]) - 1
+	GameState.inventory_changed.emit()
+	var shelter := Node3D.new()
+	shelter.set_script(SHELTER_SCRIPT)
+	shelter.position = at
+	add_child(shelter)
+	GameState.placed_structures.append({"kind": "shelter", "position": [at.x, at.y, at.z]})
+	GameState.unlock_achievement("first_shelter")
+	GameState.notification.emit("Field shelter built. Interact with it to rest.")
+	return true
+
+func _restore_saved_structures() -> void:
+	for structure in get_tree().get_nodes_in_group("player_structure"):
+		structure.queue_free()
+	for entry in GameState.placed_structures:
+		var saved_position: Array = entry.get("position", [])
+		if saved_position.size() != 3:
+			continue
+		var at := Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+		var kind := str(entry.get("kind", ""))
+		var placed := Node3D.new()
+		if kind == "campfire":
+			placed.set_script(CAMPFIRE_SCRIPT)
+		elif kind == "shelter":
+			placed.set_script(SHELTER_SCRIPT)
+		else:
+			continue
+		placed.position = at
+		add_child(placed)
+
+func restore_saved_structures() -> void:
+	_restore_saved_structures()
