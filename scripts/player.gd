@@ -250,6 +250,24 @@ func _dress_imported_explorer(model: Node3D) -> void:
 	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "ExplorerBackpack", Vector3(0.0, 0.08, -0.19), Vector3(0.34, 0.46, 0.16), Color(0.075, 0.095, 0.075))
 
 
+func refresh_backpack_appearance() -> void:
+	if not is_instance_valid(imported_skeleton):
+		return
+	var attachment := imported_skeleton.get_node_or_null("ExplorerBackpackAttachment")
+	if attachment == null:
+		return
+	var pack := attachment.get_node_or_null("ExplorerBackpack") as MeshInstance3D
+	if pack == null:
+		return
+	var tier := clampi(GameState.backpack_level, 0, 3)
+	pack.scale = Vector3(0.34, 0.46, 0.16) * [1.0, 1.08, 1.16, 1.24][tier]
+	var colors := [Color(0.075, 0.095, 0.075), Color(0.12, 0.19, 0.13), Color(0.16, 0.13, 0.085), Color(0.12, 0.17, 0.21)]
+	if pack.material_override is StandardMaterial3D:
+		(pack.material_override as StandardMaterial3D).albedo_color = colors[tier]
+	var roll := pack.get_node_or_null("Bedroll")
+	if is_instance_valid(roll):
+		roll.visible = tier >= 1
+
 func _find_character_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node
