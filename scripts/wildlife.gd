@@ -30,12 +30,15 @@ var _head_bone_index := -1
 var _tail_bone_index := -1
 var _imported_animal_animation_player: AnimationPlayer
 var _imported_animal_animation_state := ""
+var _wildlife_call_timer := 0.0
+var _alert_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("wildlife")
 	_build_creature()
 	_pick_destination()
 	_idle_action_timer = randf_range(2.0, 6.0)
+	_wildlife_call_timer = randf_range(9.0, 18.0)
 
 func _mat(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -248,6 +251,10 @@ func _load_imported_animal() -> void:
 	_body_root.add_child(imported_root)
 	var target_height := 1.25
 	match species:
+		"horse", "bull", "cow", "donkey":
+			target_height = 1.45
+		"alpaca", "husky", "shiba_inu":
+			target_height = 0.95
 		"bear", "moose", "bison":
 			target_height = 1.65
 		"rabbit":
@@ -268,7 +275,7 @@ func _update_imported_animal_animation(state: String) -> void:
 	if clip.is_empty() or clip == _imported_animal_animation_state:
 		return
 	_imported_animal_animation_state = clip
-	_imported_animal_animation_player.play(clip, 0.2, 1.0)
+	_imported_animal_animation_player.play(clip, 0.28, 1.0 if state != "run" else 1.12)
 
 func _build_skeletal_rig() -> void:
 	_skeleton = Skeleton3D.new()
@@ -301,14 +308,24 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_alert_timer = maxf(0.0, _alert_timer - delta)
+	_wildlife_call_timer -= delta
+	if _wildlife_call_timer <= 0.0:
+		_wildlife_call_timer = randf_range(22.0, 38.0)
+		if is_instance_valid(player) and global_position.distance_to(player.global_position) < 34.0 and randf() < 0.42:
+			var audio_nodes := get_tree().get_nodes_in_group("frontier_audio")
+			if not audio_nodes.is_empty() and audio_nodes[0].has_method("play_wildlife_call"):
+				audio_nodes[0].call("play_wildlife_call", global_position, species)
 	_idle_action_timer -= delta
 	think_timer -= delta
 	if is_instance_valid(player):
 		var distance := global_position.distance_to(player.global_position)
 		if hostile and distance < 12.0:
 			behaviour = Behaviour.CHASE
-		elif not hostile and distance < 8.0:
+		elif not hostile and distance < 10.5:
 			behaviour = Behaviour.FLEE
+		elif not hostile and distance < 16.0:
+			_alert_timer = maxf(_alert_timer, 1.5)
 		elif distance > 18.0 and behaviour != Behaviour.WANDER:
 			behaviour = Behaviour.WANDER
 	if think_timer <= 0.0:
@@ -344,7 +361,7 @@ func _physics_process(delta: float) -> void:
 		var target_pose := Quaternion(Vector3.RIGHT, target_leg_angle)
 		_skeleton.set_bone_pose_rotation(bone_index, current_pose.slerp(target_pose, clampf(delta * 9.0, 0.0, 1.0)))
 	var moving := direction.length() > 0.05
-	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else "idle"))
+	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing else "idle")))
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
 		_grazing = randf() < 0.62 and species not in ["wolf", "fox", "lynx", "bear"]
@@ -353,7 +370,7 @@ func _physics_process(delta: float) -> void:
 	_body_root.position.y = _body_bob
 	_body_root.rotation.z = lerpf(_body_root.rotation.z, sin(_leg_phase) * 0.025 if moving else 0.0, delta * 5.0)
 	if _head_bone_index >= 0:
-		var head_pitch := 0.32 if _grazing else 0.0
+		var head_pitch := 0.32 if _grazing else (0.12 if _alert_timer > 0.0 else 0.0)
 		var head_yaw := sin(Time.get_ticks_msec() * 0.0012 + global_position.x) * 0.045
 		var head_target := Quaternion(Vector3.UP, head_yaw) * Quaternion(Vector3.RIGHT, head_pitch)
 		var head_current := _skeleton.get_bone_pose_rotation(_head_bone_index)
