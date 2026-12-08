@@ -110,7 +110,13 @@ func _spawn_imported_forest_props() -> void:
 		["fern_02", Vector2(16.0, -22.0), 0.82, 0.45],
 		["grass_medium_01", Vector2(-8.0, -31.0), 0.72, 2.70],
 		["pine_sapling_medium", Vector2(38.0, 12.0), 0.58, 0.90],
-		["fir_sapling_medium", Vector2(-48.0, -12.0), 0.64, 1.80]
+		["fir_sapling_medium", Vector2(-48.0, -12.0), 0.64, 1.80],
+		["jacaranda_tree", Vector2(34.0, -38.0), 0.82, 0.65],
+		["tree_small_02", Vector2(-58.0, 46.0), 0.88, 2.20],
+		["shrub_01", Vector2(-29.0, 18.0), 0.72, 0.25],
+		["shrub_02", Vector2(18.0, -34.0), 0.76, 1.75],
+		["flower_gazania", Vector2(-36.0, 36.0), 0.62, 0.40],
+		["flower_ursinia", Vector2(42.0, 34.0), 0.58, 2.40]
 	]
 	for placement in placements:
 		var asset_id: String = placement[0]
@@ -210,6 +216,7 @@ func _build_landmarks() -> void:
 	_add_rock(Vector3(-25, _terrain_height(-25, -34), -34), Vector3(8, 4, 6))
 	_add_cabin(Vector3(9, _terrain_height(9, 13), 13))
 	_add_lake(Vector3(-42, _terrain_height(-42, 28), 28))
+	_add_lake_dock(Vector3(-42, _terrain_height(-42, 28), 28))
 	_add_cave_entrance(Vector3(55, _terrain_height(55, -48), -48))
 
 func _add_rock(at: Vector3, dimensions: Vector3) -> void:
@@ -279,6 +286,9 @@ func _add_cabin(at: Vector3) -> void:
 	glass.albedo_color = Color(0.12, 0.29, 0.36)
 	glass.metallic = 0.18
 	glass.roughness = 0.22
+	glass.emission_enabled = true
+	glass.emission = Color(0.95, 0.48, 0.16)
+	glass.emission_energy_multiplier = 0.32
 	for side in [-1.0, 1.0]:
 		var window := MeshInstance3D.new()
 		var window_mesh := BoxMesh.new()
@@ -339,6 +349,59 @@ func _add_lake(at: Vector3) -> void:
 	water_material.set_shader_parameter("wave_speed", 0.85)
 	water.material_override = water_material
 	add_child(water)
+
+
+func _add_lake_dock(center: Vector3) -> void:
+	var dock := Node3D.new()
+	dock.name = "LakesideTimberDock"
+	dock.position = center + Vector3(0.0, 0.18, -13.0)
+	add_child(dock)
+	var timber := StandardMaterial3D.new()
+	timber.albedo_color = Color(0.30, 0.19, 0.11)
+	timber.roughness = 0.92
+	var dark_wood := StandardMaterial3D.new()
+	dark_wood.albedo_color = Color(0.18, 0.12, 0.08)
+	dark_wood.roughness = 0.98
+	for plank_index in range(12):
+		var plank := MeshInstance3D.new()
+		var plank_mesh := BoxMesh.new()
+		plank_mesh.size = Vector3(3.6, 0.16, 0.72)
+		plank.mesh = plank_mesh
+		plank.position = Vector3(0.0, 0.0, float(plank_index) * 0.72)
+		plank.material_override = timber
+		dock.add_child(plank)
+	for side in [-1.0, 1.0]:
+		for support_index in range(4):
+			var support := MeshInstance3D.new()
+			var support_mesh := CylinderMesh.new()
+			support_mesh.top_radius = 0.12
+			support_mesh.bottom_radius = 0.16
+			support_mesh.height = 1.65
+			support.mesh = support_mesh
+			support.position = Vector3(side * 1.45, -0.68, float(support_index) * 2.15 + 0.4)
+			support.material_override = dark_wood
+			dock.add_child(support)
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.14, 1.1, 0.14)
+		post.mesh = post_mesh
+		post.position = Vector3(side * 1.58, 0.48, 7.3)
+		post.material_override = dark_wood
+		dock.add_child(post)
+	var end_beam := MeshInstance3D.new()
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(3.25, 0.13, 0.14)
+	end_beam.mesh = beam_mesh
+	end_beam.position = Vector3(0.0, 0.86, 7.3)
+	end_beam.material_override = timber
+	dock.add_child(end_beam)
+	var lantern := OmniLight3D.new()
+	lantern.position = Vector3(0.0, 1.12, 7.25)
+	lantern.light_color = Color(1.0, 0.61, 0.29)
+	lantern.light_energy = 0.55
+	lantern.omni_range = 7.0
+	dock.add_child(lantern)
 
 func _add_cave_entrance(at: Vector3) -> void:
 	var cave := MeshInstance3D.new()
