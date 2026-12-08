@@ -18,6 +18,9 @@ var sprint_requested := false
 var sprint_toggled := false
 var hud_label: Label
 var notice_label: Label
+var context_button: Button
+var action_menu: PopupMenu
+var context_scan_timer := 0.0
 var visual_root: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
@@ -109,11 +112,11 @@ func _build_mobile_hud() -> void:
 	add_child(layer)
 	hud_label = Label.new()
 	hud_label.position = Vector2(18, 14)
-	hud_label.add_theme_font_size_override("font_size", 16)
-	hud_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+	hud_label.add_theme_font_size_override("font_size", 15)
+	hud_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
 	layer.add_child(hud_label)
 	notice_label = Label.new()
-	notice_label.position = Vector2(18, 94)
+	notice_label.position = Vector2(18, 82)
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
@@ -129,19 +132,93 @@ func _build_mobile_hud() -> void:
 	joystick.offset_right = 194
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
-	_add_button(layer, "JUMP", Vector2(-132, -92), Vector2(-20, -28), func(): jump_requested = true)
-	_add_button(layer, "SPRINT", Vector2(-246, -158), Vector2(-134, -104), func(): sprint_toggled = not sprint_toggled)
-	_add_button(layer, "VIEW", Vector2(-116, 18), Vector2(-18, 66), toggle_view)
-	_add_button(layer, "INTERACT", Vector2(-246, -92), Vector2(-134, -28), interact_nearby)
-	_add_button(layer, "EAT", Vector2(-246, -226), Vector2(-134, -172), func(): GameState.consume("berries"))
-	_add_button(layer, "DRINK", Vector2(-132, -226), Vector2(-20, -172), func(): GameState.consume("water"))
-	_add_button(layer, "CRAFT", Vector2(-360, -92), Vector2(-254, -28), func(): GameState.craft_campfire())
-	_add_button(layer, "SAVE", Vector2(-360, -158), Vector2(-254, -104), func(): GameState.save_game(global_position))
-	_add_button(layer, "LOAD", Vector2(-360, -226), Vector2(-254, -172), load_saved_game)
-	_add_button(layer, "GFX", Vector2(-116, 78), Vector2(-18, 126), cycle_graphics)
-	_add_button(layer, "PLACE", Vector2(-360, -294), Vector2(-254, -240), place_campfire)
-	_add_button(layer, "SHELTER", Vector2(-246, -294), Vector2(-134, -240), func(): GameState.craft_shelter())
-	_add_button(layer, "BUILD", Vector2(-360, -360), Vector2(-254, -306), place_shelter)
+	_add_left_button(layer, "SPRINT", Vector2(34, -258), Vector2(142, -208), func(): sprint_toggled = not sprint_toggled)
+	_add_button(layer, "JUMP", Vector2(-126, -122), Vector2(-22, -22), func(): jump_requested = true)
+	_add_button(layer, "VIEW", Vector2(-104, 18), Vector2(-22, 66), toggle_view)
+	_add_button(layer, "MENU", Vector2(-112, 78), Vector2(-22, 126), _open_action_menu)
+	context_button = Button.new()
+	context_button.text = "INTERACT"
+	context_button.visible = false
+	context_button.custom_minimum_size = Vector2(172, 54)
+	context_button.anchor_left = 1.0
+	context_button.anchor_top = 1.0
+	context_button.anchor_right = 1.0
+	context_button.anchor_bottom = 1.0
+	context_button.offset_left = -206
+	context_button.offset_top = -190
+	context_button.offset_right = -22
+	context_button.offset_bottom = -132
+	context_button.add_theme_font_size_override("font_size", 16)
+	context_button.pressed.connect(interact_nearby)
+	layer.add_child(context_button)
+	action_menu = PopupMenu.new()
+	action_menu.add_item("Craft Campfire", 1)
+	action_menu.add_item("Place Campfire", 2)
+	action_menu.add_item("Craft Shelter", 3)
+	action_menu.add_item("Place Shelter", 4)
+	action_menu.add_separator()
+	action_menu.add_item("Eat Berries", 5)
+	action_menu.add_item("Drink Water", 6)
+	action_menu.add_separator()
+	action_menu.add_item("Save Game", 7)
+	action_menu.add_item("Load Game", 8)
+	action_menu.add_item("Graphics Quality", 9)
+	action_menu.id_pressed.connect(_on_action_menu_selected)
+	layer.add_child(action_menu)
+
+func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = bottom_right - top_left
+	button.anchor_left = 0.0
+	button.anchor_top = 1.0
+	button.anchor_right = 0.0
+	button.anchor_bottom = 1.0
+	button.offset_left = top_left.x
+	button.offset_top = top_left.y
+	button.offset_right = bottom_right.x
+	button.offset_bottom = bottom_right.y
+	button.add_theme_font_size_override("font_size", 13)
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+func _open_action_menu() -> void:
+	if not is_instance_valid(action_menu):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	action_menu.position = Vector2i(int(viewport_size.x - 250.0), int(viewport_size.y - 470.0))
+	action_menu.popup()
+
+func _on_action_menu_selected(id: int) -> void:
+	match id:
+		1: GameState.craft_campfire()
+		2: place_campfire()
+		3: GameState.craft_shelter()
+		4: place_shelter()
+		5: GameState.consume("berries")
+		6: GameState.consume("water")
+		7: GameState.save_game(global_position)
+		8: load_saved_game()
+		9: cycle_graphics()
+
+func _update_context_prompt() -> void:
+	if not is_instance_valid(context_button):
+		return
+	var nearest: Node = null
+	var nearest_distance := 3.8
+	for candidate in get_tree().get_nodes_in_group("interactable"):
+		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest = candidate
+			nearest_distance = distance
+	if nearest != null:
+		var prompt := str(nearest.call("get_interaction_prompt")) if nearest.has_method("get_interaction_prompt") else "INTERACT"
+		context_button.text = prompt
+		context_button.visible = true
+	else:
+		context_button.visible = false
 
 func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -189,6 +266,10 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	hud_refresh_timer += delta
+	context_scan_timer += delta
+	if context_scan_timer >= 0.18:
+		context_scan_timer = 0.0
+		_update_context_prompt()
 	if hud_refresh_timer >= 0.25:
 		hud_refresh_timer = 0.0
 		_refresh_hud()
