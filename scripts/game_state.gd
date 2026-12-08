@@ -75,7 +75,7 @@ func craft_backpack_upgrade() -> bool:
 	var cost: Dictionary = costs[next_level - 1]
 	for item in cost:
 		if int(inventory.get(item, 0)) < int(cost[item]):
-			notification.emit("Backpack upgrade needs %s." % ", ".join(PackedStringArray(cost.keys()).map(func(k): return "%d %s" % [int(cost[k]), k])))
+			notification.emit("Not enough materials for the next backpack upgrade.")
 			return false
 	for item in cost:
 		inventory[item] = int(inventory[item]) - int(cost[item])
