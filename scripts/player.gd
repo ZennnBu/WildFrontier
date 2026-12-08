@@ -43,6 +43,8 @@ var limb_bone_indices: Dictionary = {}
 var imported_character: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_state := ""
+var perf_label: Label
+var perf_refresh_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -278,6 +280,32 @@ func _build_mobile_hud() -> void:
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
+	perf_label = Label.new()
+	perf_label.name = "DevicePerformanceOverlay"
+	perf_label.anchor_left = 1.0
+	perf_label.anchor_top = 0.0
+	perf_label.anchor_right = 1.0
+	perf_label.anchor_bottom = 0.0
+	perf_label.offset_left = -220
+	perf_label.offset_top = 64
+	perf_label.offset_right = -16
+	perf_label.offset_bottom = 164
+	perf_label.visible = false
+	perf_label.add_theme_font_size_override("font_size", 14)
+	perf_label.add_theme_color_override("font_color", Color(0.72, 0.95, 1.0))
+	layer.add_child(perf_label)
+	var perf_button := Button.new()
+	perf_button.text = "FPS"
+	perf_button.anchor_left = 1.0
+	perf_button.anchor_top = 0.0
+	perf_button.anchor_right = 1.0
+	perf_button.anchor_bottom = 0.0
+	perf_button.offset_left = -86
+	perf_button.offset_top = 16
+	perf_button.offset_right = -16
+	perf_button.offset_bottom = 54
+	perf_button.pressed.connect(_toggle_performance_overlay)
+	layer.add_child(perf_button)
 	joystick = Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.name = "MoveJoystick"
@@ -416,6 +444,11 @@ func _update_context_prompt() -> void:
 	else:
 		context_button.visible = false
 
+func _toggle_performance_overlay() -> void:
+	if is_instance_valid(perf_label):
+		perf_label.visible = not perf_label.visible
+		perf_refresh_timer = 0.0
+
 func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
@@ -537,6 +570,15 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	hud_refresh_timer += delta
+	if is_instance_valid(perf_label) and perf_label.visible:
+		perf_refresh_timer += delta
+		if perf_refresh_timer >= 0.5:
+			perf_refresh_timer = 0.0
+			var fps := Performance.get_monitor(Performance.TIME_FPS)
+			var frame_ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			var draw_calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			var video_mb := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+			perf_label.text = "DEVICE PERFORMANCE\\nFPS %d  |  Frame %.1f ms\\nDraw calls %d  |  Video %.1f MB" % [int(fps), frame_ms, int(draw_calls), video_mb]
 	context_scan_timer += delta
 	if context_scan_timer >= 0.18:
 		context_scan_timer = 0.0
