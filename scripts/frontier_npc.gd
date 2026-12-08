@@ -5,6 +5,7 @@ var nearby := false
 var _label: Label3D
 
 func _ready() -> void:
+	add_to_group("interactable")
 	var body := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.34
