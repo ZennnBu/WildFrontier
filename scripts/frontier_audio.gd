@@ -3,12 +3,14 @@ extends Node
 var _ambience: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _night_ambience: AudioStreamPlayer
+var _cave_ambience: AudioStreamPlayer
 var _footstep_streams: Dictionary = {}
 var _wildlife_streams: Dictionary = {}
 var _zone := "wilderness"
 var _rain_active := false
 var _ambience_target_db := -27.0
 var _rain_target_db := -60.0
+var _cave_target_db := -60.0
 
 func _ready() -> void:
 	add_to_group("frontier_audio")
@@ -29,6 +31,12 @@ func _ready() -> void:
 	_night_ambience.stream = _make_night_loop()
 	add_child(_night_ambience)
 	_night_ambience.play()
+	_cave_ambience = AudioStreamPlayer.new()
+	_cave_ambience.name = "UndergroundCaveResonance"
+	_cave_ambience.volume_db = -60.0
+	_cave_ambience.stream = _make_cave_loop()
+	add_child(_cave_ambience)
+	_cave_ambience.play()
 
 func _process(delta: float) -> void:
 	var blend := clampf(delta * 1.8, 0.0, 1.0)
@@ -47,6 +55,8 @@ func _process(delta: float) -> void:
 		var night_amount := maxf(evening, dawn)
 		var target_volume := lerpf(-60.0, -31.0, night_amount)
 		_night_ambience.volume_db = lerpf(_night_ambience.volume_db, target_volume, clampf(delta * 0.7, 0.0, 1.0))
+	if is_instance_valid(_cave_ambience):
+		_cave_ambience.volume_db = lerpf(_cave_ambience.volume_db, _cave_target_db, blend)
 
 func _refresh_mix_targets() -> void:
 	var base_ambience := -27.0
@@ -63,6 +73,7 @@ func _refresh_mix_targets() -> void:
 			rain_volume = -31.0
 	_ambience_target_db = base_ambience - (3.0 if _rain_active else 0.0)
 	_rain_target_db = rain_volume if _rain_active else -60.0
+	_cave_target_db = -30.0 if _zone == "cave" else -60.0
 
 func _make_ambience() -> AudioStreamWAV:
 	# Original low-cost wind and distant bird ambience, synthesized locally.
@@ -105,6 +116,22 @@ func _make_night_loop() -> AudioStreamWAV:
 		var low_wind := sin(TAU * 0.18 * time) * 0.008
 		var sample_value := cricket_a + cricket_b + low_wind
 		pcm.encode_s16(i * 2, int(clampf(sample_value, -0.12, 0.12) * 32767.0))
+	return _make_wav(pcm, sample_rate, true)
+
+func _make_cave_loop() -> AudioStreamWAV:
+	# Quiet original low resonance with slow water-like pulses for enclosed spaces.
+	var sample_rate := 11025
+	var sample_count := sample_rate * 6
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var pulse := 0.72 + 0.28 * sin(TAU * 0.11 * time)
+		var low := sin(TAU * 54.0 * time) * 0.026
+		var overtone := sin(TAU * 81.0 * time + 0.4) * 0.012
+		var drip_tone := sin(TAU * 620.0 * time) * pow(maxf(0.0, sin(TAU * 0.23 * time)), 18.0) * 0.008
+		var value := (low + overtone) * pulse + drip_tone
+		pcm.encode_s16(i * 2, int(clampf(value, -0.06, 0.06) * 32767.0))
 	return _make_wav(pcm, sample_rate, true)
 
 func _make_rain_loop() -> AudioStreamWAV:
