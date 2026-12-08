@@ -35,6 +35,11 @@ void fragment() {
     float blend = clamp(broad * 0.48 + medium * 0.34 + fine * 0.12 + fleck * 0.06, 0.0, 1.0);
     vec3 procedural_color = mix(ground_base, ground_accent, blend);
     procedural_color *= 1.0 + (fine - 0.5) * micro_detail;
+    float frost_noise = noise2(UV * 58.0 + vec2(4.2, 9.1));
+    float frost = smoothstep(0.72, 0.93, frost_noise);
+    float grit = smoothstep(0.982, 0.998, hash21(floor(UV * 350.0)));
+    procedural_color = mix(procedural_color, vec3(0.90, 0.95, 1.0), frost * 0.16);
+    procedural_color = mix(procedural_color, vec3(0.34, 0.43, 0.50), grit * 0.16);
     if (use_ground_texture) {
         vec3 imported_color = texture(ground_texture, uv).rgb;
         procedural_color = mix(procedural_color, imported_color * mix(ground_base, vec3(1.0), 0.48), texture_blend);
