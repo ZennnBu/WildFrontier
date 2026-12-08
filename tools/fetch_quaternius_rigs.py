@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 BASE_CHARACTER_ZIP = "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip"
 ANIMAL_RAW = "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack"
@@ -133,12 +133,21 @@ def import_base_character() -> tuple[Path, str, int]:
                         uri = str(resource.get("uri", ""))
                         if not uri or uri.startswith("data:"):
                             continue
-                        relative = Path(uri.replace("\\\\", "/"))
+                        relative = Path(unquote(uri.replace("\\\\", "/")))
                         if ".." in relative.parts or relative.is_absolute():
                             raise RuntimeError("Unsafe external GLTF resource path")
-                        source_name = (source_dir / relative).as_posix()
-                        if source_name not in archive.namelist():
-                            raise RuntimeError(f"Missing GLTF dependency: {source_name}")
+                        archive_names = archive.namelist()
+                        expected = (source_dir / relative).as_posix()
+                        if expected in archive_names:
+                            source_name = expected
+                        else:
+                            suffix = relative.as_posix().lower()
+                            matches = [entry for entry in archive_names if entry.lower().endswith("/" + suffix)]
+                            if not matches:
+                                matches = [entry for entry in archive_names if Path(entry).name.lower() == relative.name.lower()]
+                            if not matches:
+                                raise RuntimeError(f"Missing GLTF dependency: {expected}")
+                            source_name = sorted(matches, key=lambda entry: (len(entry), entry.lower()))[0]
                         output_path = destination_dir / relative
                         output_path.parent.mkdir(parents=True, exist_ok=True)
                         payload = archive.read(source_name)
