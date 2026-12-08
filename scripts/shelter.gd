@@ -43,6 +43,9 @@ func _ready() -> void:
 	label.font_size = 24
 	add_child(label)
 
+func get_interaction_prompt() -> String:
+	return "REST  •  SHELTER"
+
 func interact() -> void:
 	GameState.health = minf(100.0, GameState.health + 8.0)
 	GameState.stamina = 100.0
