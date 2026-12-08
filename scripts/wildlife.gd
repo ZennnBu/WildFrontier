@@ -18,11 +18,15 @@ var _tail_visual: MeshInstance3D
 var _body_bob := 0.0
 var _ears: Array[MeshInstance3D] = []
 var _head_visual: MeshInstance3D
+var _attack_cooldown := 0.0
+var _idle_action_timer := 0.0
+var _grazing := false
 
 func _ready() -> void:
 	add_to_group("wildlife")
 	_build_creature()
 	_pick_destination()
+	_idle_action_timer = randf_range(2.0, 6.0)
 
 func _mat(color: Color, roughness := 0.88) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -220,6 +224,8 @@ func _build_creature() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_idle_action_timer -= delta
 	think_timer -= delta
 	if is_instance_valid(player):
 		var distance := global_position.distance_to(player.global_position)
@@ -243,8 +249,11 @@ func _physics_process(delta: float) -> void:
 	elif global_position.distance_to(destination) > 1.2:
 		direction = (destination - global_position).normalized()
 	if direction.length() > 0.05:
-		velocity.x = direction.x * move_speed * (1.45 if behaviour != Behaviour.WANDER else 1.0)
-		velocity.z = direction.z * move_speed * (1.45 if behaviour != Behaviour.WANDER else 1.0)
+		var night_speed := 1.18 if GameState.world_time < 6.0 or GameState.world_time > 19.0 else 1.0
+		var behaviour_speed := 1.45 if behaviour != Behaviour.WANDER else 1.0
+		velocity.x = direction.x * move_speed * behaviour_speed * night_speed
+		velocity.z = direction.z * move_speed * behaviour_speed * night_speed
+		_grazing = false
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
 		_leg_phase += delta * move_speed * (5.0 if behaviour != Behaviour.WANDER else 3.0)
 	else:
@@ -256,6 +265,13 @@ func _physics_process(delta: float) -> void:
 		var target_leg_angle := sin(_leg_phase + gait_offset) * gait_amount if direction.length() > 0.05 else 0.0
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, target_leg_angle, delta * 9.0)
 	var moving := direction.length() > 0.05
+	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
+		_idle_action_timer = randf_range(3.0, 8.0)
+		_grazing = randf() < 0.62 and species not in ["wolf", "fox", "lynx", "bear"]
+	if _grazing and is_instance_valid(_head_visual):
+		_head_visual.rotation.x = lerpf(_head_visual.rotation.x, 0.32, delta * 2.0)
+	elif is_instance_valid(_head_visual):
+		_head_visual.rotation.x = lerpf(_head_visual.rotation.x, 0.0, delta * 1.5)
 	var gait_bob := absf(sin(_leg_phase * 2.0)) * (0.075 if species == "rabbit" else 0.035) if moving else 0.0
 	_body_bob = lerpf(_body_bob, gait_bob + sin(Time.get_ticks_msec() * 0.0018) * 0.012, delta * 7.0)
 	_body_root.position.y = _body_bob
@@ -269,9 +285,10 @@ func _physics_process(delta: float) -> void:
 		_tail_visual.rotation.x = sin(Time.get_ticks_msec() * 0.004 + global_position.x) * 0.16
 		_tail_visual.rotation.y = sin(Time.get_ticks_msec() * 0.003 + global_position.z) * 0.12
 	move_and_slide()
-	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.55:
-		if Engine.get_process_frames() % 45 == 0 and player.has_method("receive_damage"):
-			player.receive_damage(5.0)
+	if hostile and is_instance_valid(player) and global_position.distance_to(player.global_position) < 1.65 and _attack_cooldown <= 0.0:
+		_attack_cooldown = 1.35
+		if player.has_method("receive_damage"):
+			player.receive_damage(5.0 if species != "bear" else 8.0)
 
 func _pick_destination() -> void:
 	destination = global_position + Vector3(randf_range(-9.0, 9.0), 0.0, randf_range(-9.0, 9.0))
