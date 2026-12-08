@@ -18,6 +18,11 @@ var sprint_requested := false
 var hud_label: Label
 var notice_label: Label
 var visual_root: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var walk_clock := 0.0
 var attack_cooldown := 0.0
 var settings_quality := 0
 var hud_refresh_timer := 0.0
@@ -56,6 +61,10 @@ func _build_body() -> void:
 	skin.albedo_color = Color(0.68, 0.48, 0.34)
 	head.material_override = skin
 	visual_root.add_child(head)
+	left_arm = _make_limb(Vector3(-0.43, 1.28, 0.0), Color(0.16, 0.25, 0.30), 0.12, 0.78)
+	right_arm = _make_limb(Vector3(0.43, 1.28, 0.0), Color(0.16, 0.25, 0.30), 0.12, 0.78)
+	left_leg = _make_limb(Vector3(-0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
+	right_leg = _make_limb(Vector3(0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
@@ -63,6 +72,23 @@ func _build_body() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	add_child(collision)
+
+func _make_limb(at: Vector3, tint: Color, radius: float, height: float) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = at
+	var mesh_instance := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = radius
+	capsule.height = height
+	mesh_instance.mesh = capsule
+	mesh_instance.position.y = -height * 0.34
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.9
+	mesh_instance.material_override = material
+	pivot.add_child(mesh_instance)
+	visual_root.add_child(pivot)
+	return pivot
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -193,7 +219,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - rotation.y, delta * 9.0)
+		walk_clock += delta * (13.0 if wants_sprint else 9.0)
+		_animate_limbs(sin(walk_clock) * (0.75 if not swimming else 0.25))
 	else:
+		_animate_limbs(0.0)
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
 	if swimming and (Input.is_action_just_pressed("jump") or jump_requested):
@@ -203,6 +232,14 @@ func _physics_process(delta: float) -> void:
 	jump_requested = false
 	sprint_requested = false
 	move_and_slide()
+
+func _animate_limbs(amount: float) -> void:
+	if not is_instance_valid(left_arm):
+		return
+	left_arm.rotation.x = lerpf(left_arm.rotation.x, amount, 0.25)
+	right_arm.rotation.x = lerpf(right_arm.rotation.x, -amount, 0.25)
+	left_leg.rotation.x = lerpf(left_leg.rotation.x, -amount, 0.25)
+	right_leg.rotation.x = lerpf(right_leg.rotation.x, amount, 0.25)
 
 func load_saved_game() -> void:
 	var data := GameState.load_game()
@@ -280,9 +317,10 @@ func _show_notice(message: String) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d" % [
+	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  KITS %d\nQUEST %d" % [
 		GameState.day, int(GameState.world_time), int(fposmod(GameState.world_time * 60.0, 60.0)),
 		int(GameState.health), int(GameState.hunger), int(GameState.thirst), int(GameState.stamina),
 		int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0)),
-		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0))
+		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0)),
+		int(GameState.inventory.get("campfire_kit", 0)), GameState.quest_stage
 	]
