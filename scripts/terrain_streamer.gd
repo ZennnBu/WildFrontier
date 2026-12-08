@@ -3,8 +3,8 @@ extends Node3D
 const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 2
 const RESOLUTION := 16
-const TREES_PER_CHUNK := 46
-const GRASS_CLUMPS_PER_CHUNK := 520
+const TREES_PER_CHUNK := 58
+const GRASS_CLUMPS_PER_CHUNK := 700
 const GRASS_WIND_SHADER = preload("res://shaders/grass_wind.gdshader")
 const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 
