@@ -847,6 +847,7 @@ func interact_nearby() -> void:
 		GameState.notification.emit("Nothing nearby to interact with.")
 
 func receive_damage(amount: float) -> void:
+	_play_action_animation("hurt", 0.48)
 	GameState.health = maxf(0.0, GameState.health - amount)
 	GameState.stats_changed.emit()
 	if GameState.health <= 0.0:
