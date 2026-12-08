@@ -257,9 +257,19 @@ func _attach_rigged_clothing(skeleton: Skeleton3D, bone_candidates: Array, part_
 	skeleton.add_child(attachment)
 	var clothing := MeshInstance3D.new()
 	clothing.name = part_name
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	clothing.mesh = mesh
+	if part_name == "ExplorerBackpack":
+		var pack_mesh := BoxMesh.new()
+		pack_mesh.size = Vector3.ONE
+		clothing.mesh = pack_mesh
+		clothing.scale = dimensions
+	else:
+		# Rounded fitted pieces avoid the hard block silhouette while staying
+		# attached to the animated skeleton bones.
+		var fitted_mesh := CapsuleMesh.new()
+		fitted_mesh.radius = 0.5
+		fitted_mesh.height = 1.0
+		clothing.mesh = fitted_mesh
+		clothing.scale = dimensions
 	clothing.position = local_position
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
