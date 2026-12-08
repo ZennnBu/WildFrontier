@@ -8,6 +8,7 @@ on:
       - "scripts/wildlife.gd"
       - "tests/validate_imported_rigs.gd"
       - "assets/imported_models/**"
+      - "shaders/biomes/*_ground.gdshader"
       - ".github/workflows/validate-imported-rigs.yml"
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
       - name: Import model resources
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit > /tmp/godot-import.log 2>&1 || true
-          if grep -E "Parse Error.*(imported_rig_library|validate_imported_rigs)|Failed to load script.*(imported_rig_library|validate_imported_rigs)" /tmp/godot-import.log; then
+          if grep -E "Parse Error.*(imported_rig_library|validate_imported_rigs)|Failed to load script.*(imported_rig_library|validate_imported_rigs)|Shader compilation failed|Shader error" /tmp/godot-import.log; then
             exit 1
           fi
       - name: Validate imported explorer and animal animation libraries
