@@ -24,7 +24,6 @@ var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var walk_clock := 0.0
-var attack_cooldown := 0.0
 var settings_quality := 0
 var hud_refresh_timer := 0.0
 
@@ -141,6 +140,8 @@ func _build_mobile_hud() -> void:
 	_add_button(layer, "LOAD", Vector2(-360, -226), Vector2(-254, -172), load_saved_game)
 	_add_button(layer, "GFX", Vector2(-116, 78), Vector2(-18, 126), cycle_graphics)
 	_add_button(layer, "PLACE", Vector2(-360, -294), Vector2(-254, -240), place_campfire)
+	_add_button(layer, "SHELTER", Vector2(-246, -294), Vector2(-134, -240), func(): GameState.craft_shelter())
+	_add_button(layer, "BUILD", Vector2(-360, -360), Vector2(-254, -306), place_shelter)
 
 func _add_button(parent: Control, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -175,8 +176,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			interact_nearby()
 		elif event.keycode == KEY_F5:
 			GameState.save_game(global_position)
-		elif event.keycode == KEY_F:
-			attack()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if not DisplayServer.is_touchscreen_available():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -193,7 +192,6 @@ func _physics_process(delta: float) -> void:
 	if hud_refresh_timer >= 0.25:
 		hud_refresh_timer = 0.0
 		_refresh_hud()
-	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	var swimming := false
 	for manager in get_tree().get_nodes_in_group("world_manager"):
 		if manager.has_method("is_in_water"):
@@ -248,6 +246,9 @@ func load_saved_game() -> void:
 		var saved: Array = data["player_position"]
 		if saved.size() == 3:
 			global_position = Vector3(float(saved[0]), float(saved[1]), float(saved[2]))
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("restore_saved_structures"):
+			manager.restore_saved_structures()
 
 func cycle_graphics() -> void:
 	settings_quality = (settings_quality + 1) % 4
@@ -265,6 +266,14 @@ func place_campfire() -> void:
 			manager.place_campfire(target)
 			return
 
+func place_shelter() -> void:
+	var target := global_position - global_transform.basis.z * 3.0
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("place_shelter"):
+			target.y = manager._terrain_height(target.x, target.z)
+			manager.place_shelter(target)
+			return
+
 func interact_nearby() -> void:
 	var nearest: Node = null
 	var nearest_distance := 3.8
@@ -277,23 +286,6 @@ func interact_nearby() -> void:
 		nearest.interact()
 	else:
 		GameState.notification.emit("Nothing nearby to interact with.")
-
-func attack() -> void:
-	if attack_cooldown > 0.0:
-		return
-	attack_cooldown = 0.65
-	var target: Node = null
-	var closest := 3.2
-	for animal in get_tree().get_nodes_in_group("wildlife"):
-		var distance := global_position.distance_to(animal.global_position)
-		if distance < closest and (animal.global_position - global_position).normalized().dot(-global_transform.basis.z) > 0.15:
-			target = animal
-			closest = distance
-	if target and target.has_method("receive_damage"):
-		target.receive_damage(20.0)
-		GameState.notification.emit("You hit the animal.")
-	else:
-		GameState.notification.emit("No wildlife in range.")
 
 func receive_damage(amount: float) -> void:
 	GameState.health = maxf(0.0, GameState.health - amount)
