@@ -4,6 +4,8 @@ class_name FrontierNPC
 var player: Node3D
 var nearby := false
 var _label: Label3D
+var _model: Node3D
+var _idle_clock := 0.0
 
 func _material(color: Color, roughness := 0.86) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -39,9 +41,10 @@ func _ready() -> void:
 	add_child(_label)
 
 func _build_ranger() -> void:
-	var model := Node3D.new()
-	model.name = "RangerCharacter"
-	add_child(model)
+	_model = Node3D.new()
+	_model.name = "RangerCharacter"
+	add_child(_model)
+	var model := _model
 	var skin := _material(Color(0.66, 0.43, 0.29))
 	var shirt := _material(Color(0.22, 0.30, 0.24))
 	var trousers := _material(Color(0.18, 0.20, 0.19))
@@ -124,3 +127,13 @@ func interact() -> void:
 			GameState.notification.emit("Guide: Explore the lake to the west and the cave beyond the eastern ridge, then return.")
 	else:
 		GameState.notification.emit("Guide: You have mapped the valley. Keep exploring and make it your home.")
+
+func _process(delta: float) -> void:
+	_idle_clock += delta
+	if is_instance_valid(_model):
+		_model.position.y = sin(_idle_clock * 1.7) * 0.018
+		_model.rotation.z = sin(_idle_clock * 0.85) * 0.012
+	if is_instance_valid(player):
+		var offset := player.global_position - global_position
+		if Vector2(offset.x, offset.z).length() > 0.2:
+			rotation.y = lerp_angle(rotation.y, atan2(-offset.x, -offset.z), delta * 2.0)
