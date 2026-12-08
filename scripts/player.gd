@@ -64,6 +64,64 @@ func _build_body() -> void:
 	skin.albedo_color = Color(0.68, 0.48, 0.34)
 	head.material_override = skin
 	visual_root.add_child(head)
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.105
+	neck_mesh.bottom_radius = 0.12
+	neck_mesh.height = 0.18
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0, 1.48, 0)
+	neck.material_override = skin
+	visual_root.add_child(neck)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.225
+	hair_mesh.height = 0.19
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.88, 0.015)
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = Color(0.12, 0.085, 0.055)
+	hair_mat.roughness = 0.94
+	hair.material_override = hair_mat
+	visual_root.add_child(hair)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.035, 0.025, 0.018)
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.025
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.078, 1.74, -0.195)
+		eye.material_override = eye_mat
+		visual_root.add_child(eye)
+	var jacket_detail := StandardMaterial3D.new()
+	jacket_detail.albedo_color = Color(0.24, 0.34, 0.37)
+	jacket_detail.roughness = 0.82
+	var strap_mat := StandardMaterial3D.new()
+	strap_mat.albedo_color = Color(0.12, 0.095, 0.065)
+	strap_mat.roughness = 0.9
+	var buckle_mat := StandardMaterial3D.new()
+	buckle_mat.albedo_color = Color(0.68, 0.48, 0.22)
+	buckle_mat.metallic = 0.45
+	buckle_mat.roughness = 0.42
+	_add_detail_box(Vector3(0, 1.43, -0.315), Vector3(0.34, 0.10, 0.055), jacket_detail, "JacketCollar")
+	var chest_strap := _add_detail_box(Vector3(0.10, 1.13, -0.305), Vector3(0.105, 0.78, 0.055), strap_mat, "ChestStrap")
+	chest_strap.rotation.z = -0.28
+	_add_detail_box(Vector3(0, 0.77, -0.015), Vector3(0.62, 0.12, 0.42), strap_mat, "UtilityBelt")
+	_add_detail_box(Vector3(0, 0.78, -0.235), Vector3(0.13, 0.10, 0.035), buckle_mat, "BeltBuckle")
+	_add_detail_box(Vector3(0.40, 1.13, 0.24), Vector3(0.48, 0.58, 0.25), strap_mat, "FieldBackpack")
+	_add_detail_box(Vector3(0.40, 1.13, 0.105), Vector3(0.31, 0.25, 0.04), jacket_detail, "BackpackPocket")
+	for side in [-1.0, 1.0]:
+		_add_detail_box(Vector3(side * 0.18, 0.14, -0.055), Vector3(0.27, 0.22, 0.42), strap_mat, "TrailBoot")
+		_add_detail_box(Vector3(side * 0.44, 0.91, -0.015), Vector3(0.18, 0.16, 0.18), strap_mat, "Glove")
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.17
+		shoulder.mesh = shoulder_mesh
+		shoulder.scale = Vector3(1.0, 0.72, 1.0)
+		shoulder.position = Vector3(side * 0.34, 1.43, 0.0)
+		shoulder.material_override = cloth
+		visual_root.add_child(shoulder)
 	left_arm = _make_limb(Vector3(-0.43, 1.28, 0.0), Color(0.16, 0.25, 0.30), 0.12, 0.78)
 	right_arm = _make_limb(Vector3(0.43, 1.28, 0.0), Color(0.16, 0.25, 0.30), 0.12, 0.78)
 	left_leg = _make_limb(Vector3(-0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
@@ -75,6 +133,17 @@ func _build_body() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	add_child(collision)
+
+func _add_detail_box(at: Vector3, dimensions: Vector3, material: Material, part_name: String) -> MeshInstance3D:
+	var detail := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	detail.mesh = mesh
+	detail.position = at
+	detail.material_override = material
+	detail.name = part_name
+	visual_root.add_child(detail)
+	return detail
 
 func _make_limb(at: Vector3, tint: Color, radius: float, height: float) -> Node3D:
 	var pivot := Node3D.new()
