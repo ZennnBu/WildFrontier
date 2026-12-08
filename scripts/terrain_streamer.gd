@@ -208,12 +208,9 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 	var foliage_material := ShaderMaterial.new()
 	var biome_name := _biome_at(chunk.position.x + CHUNK_SIZE * 0.5, chunk.position.z + CHUNK_SIZE * 0.5)
 	foliage_material.shader = BIOME_FOLIAGE_SHADERS[biome_name]
+	foliage_material.set_shader_parameter("wind_strength", 0.085)
+	foliage_material.set_shader_parameter("wind_speed", 0.82)
 	crown_node.material_override = foliage_material
-	var leaves := ShaderMaterial.new()
-	leaves.shader = LEAF_WIND_SHADER
-	leaves.set_shader_parameter("wind_strength", 0.045)
-	leaves.set_shader_parameter("wind_speed", 0.72)
-	crown_node.material_override = leaves
 	chunk.add_child(crown_node)
 
 func _add_grass(chunk: Node3D, key: Vector2i) -> void:
@@ -228,7 +225,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(0.5, CHUNK_SIZE - 0.5)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
-		if Vector2(wx, wz).length() < 12.0:
+		if Vector2(wx, wz).length() < 1.8:
 			continue
 		var base := Vector3(px, _height(wx, wz) + 0.17, pz)
 		for blade_index in range(3):
@@ -242,6 +239,7 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 	multi.use_colors = true
 	multi.mesh = blade
 	multi.instance_count = transforms.size()
+	multi.custom_aabb = AABB(Vector3(0.0, -5.0, 0.0), Vector3(CHUNK_SIZE, 12.0, CHUNK_SIZE))
 	for i in range(transforms.size()):
 		multi.set_instance_transform(i, transforms[i])
 		multi.set_instance_color(i, colors[i])
