@@ -8,6 +8,7 @@ var MOUSE_SENSITIVITY := 0.0025
 var TOUCH_SENSITIVITY := 0.004
 var camera_sensitivity_multiplier := 1.0
 const SETTINGS_SCRIPT = preload("res://scripts/frontier_settings.gd")
+const JOURNAL_SCRIPT = preload("res://scripts/frontier_journal.gd")
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const IMPORTED_RIG_LIBRARY = preload("res://scripts/imported_rig_library.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -460,6 +461,7 @@ func _build_mobile_hud() -> void:
 	action_menu.add_separator()
 	action_menu.add_item("Credits & Licenses", 10)
 	action_menu.add_item("Settings", 11)
+	action_menu.add_item("Field Journal", 12)
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
 
@@ -533,6 +535,7 @@ func _on_action_menu_selected(id: int) -> void:
 		9: cycle_graphics()
 		10: GameState.notification.emit("Forest models: Poly Haven (CC0).")
 		11: _open_settings()
+		12: _open_journal()
 
 func _update_context_prompt() -> void:
 	if not is_instance_valid(context_button):
@@ -552,6 +555,11 @@ func _update_context_prompt() -> void:
 		context_button.visible = true
 	else:
 		context_button.visible = false
+
+func _open_journal() -> void:
+	var journal := JOURNAL_SCRIPT.new()
+	add_child(journal)
+	journal.open_for(self)
 
 func _open_settings() -> void:
 	var settings := SETTINGS_SCRIPT.new()
