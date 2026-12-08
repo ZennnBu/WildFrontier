@@ -346,13 +346,13 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_wildlife() -> void:
-	var species_list := ["deer", "deer", "rabbit", "boar", "wolf", "bear"]
+	var species_list := ["deer", "deer", "deer", "elk", "elk", "moose", "rabbit", "rabbit", "fox", "fox", "boar", "boar", "wolf", "wolf", "bear", "bear", "mountain_goat", "mountain_goat", "bison", "lynx"]
 	for species_name in species_list:
 		var animal := CharacterBody3D.new()
 		animal.set_script(WILDLIFE_SCRIPT)
 		animal.set("species", species_name)
-		animal.set("hostile", species_name in ["wolf", "bear", "boar"])
-		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit"] else 2.3)
+		animal.set("hostile", species_name in ["wolf", "bear", "boar", "lynx"])
+		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit", "fox", "mountain_goat"] else 2.3)
 		animal.position = Vector3(randf_range(-65, 65), 5, randf_range(-65, 65))
 		animal.set("player", player)
 		add_child(animal)
