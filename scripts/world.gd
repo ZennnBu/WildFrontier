@@ -990,6 +990,27 @@ func _setup_streamer() -> void:
 	add_child(terrain_streamer)
 	_restore_saved_structures()
 
+func surface_audio_at(pos: Vector3) -> String:
+	if absf(pos.x + 132.0) < 38.0 and absf(pos.z - 18.0) < 34.0:
+		return "wood"
+	if absf(pos.x - 132.0) < 20.0 and absf(pos.z + 78.0) < 42.0:
+		return "stone"
+	var biome := "forest"
+	if pos.x > 105.0:
+		biome = "desert"
+	elif pos.z < -105.0:
+		biome = "snow"
+	elif pos.x < -105.0:
+		biome = "autumn"
+	elif pos.z > 105.0:
+		biome = "swamp"
+	match biome:
+		"desert": return "sand"
+		"snow": return "snow"
+		"autumn": return "leaves"
+		"swamp": return "mud"
+		_: return "grass"
+
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
 	var water_y := _terrain_height(lake_center.x, lake_center.y) + 0.2
