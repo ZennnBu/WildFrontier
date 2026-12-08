@@ -106,7 +106,11 @@ def main() -> None:
 
     animals = [r for r in rows if r.get("animated") and safe_clips(r) and str(r.get("kit_slug", "")).lower() in ANIMAL_PACKS]
     if not animals:
-        animals = [r for r in rows if r.get("animated") and safe_clips(r) and "ultimateanimatedanimals" in str(r.get("source_url", "")).lower()]
+        animals = [r for r in rows if r.get("animated") and safe_clips(r) and "animal" in str(r.get("source_url", "")).lower()]
+    if not animals:
+        animals = [r for r in rows if r.get("animated") and safe_clips(r) and species_for(str(r.get("title", "")))]
+    # Keep only the existing wildlife species; no unrelated creature packs.
+    animals = [r for r in animals if species_for(str(r.get("title", "")))]
     characters = [r for r in rows if str(r.get("kit_slug", "")).lower() in CHARACTER_PACKS]
     if not characters:
         characters = [r for r in rows if "universalbasecharacters" in str(r.get("source_url", "")).lower()]
