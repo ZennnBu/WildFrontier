@@ -130,6 +130,31 @@ func _add_cabin(at: Vector3) -> void:
 	roof_mat.albedo_color = Color(0.20, 0.16, 0.13)
 	roof.material_override = roof_mat
 	add_child(roof)
+func _spawn_resources() -> void:
+	var spots := [
+		[Vector3(5, 0, -8), "wood"], [Vector3(-8, 0, 10), "wood"],
+		[Vector3(20, 0, 5), "stone"], [Vector3(-18, 0, -12), "stone"],
+		[Vector3(-37, 0, 23), "berries"], [Vector3(31, 0, 28), "herb"],
+		[Vector3(44, 0, -8), "wood"], [Vector3(-48, 0, -22), "stone"]
+	]
+	for entry in spots:
+		var resource := StaticBody3D.new()
+		resource.set_script(RESOURCE_SCRIPT)
+		resource.resource_type = entry[1]
+		resource.position = Vector3(entry[0].x, _terrain_height(entry[0].x, entry[0].z), entry[0].z)
+		add_child(resource)
+
+func set_quality(preset: int) -> String:
+	var names := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
+	var quality := clampi(preset, 0, 3)
+	if is_instance_valid(sun):
+		sun.shadow_enabled = quality >= 2
+		sun.directional_shadow_max_distance = 28.0 if quality == 0 else (42.0 if quality == 1 else 65.0)
+	if is_instance_valid(world_environment) and world_environment.environment:
+		world_environment.environment.fog_enabled = quality >= 1
+		world_environment.environment.fog_density = 0.0025 if quality == 1 else 0.0018
+	return names[quality]
+
 func _spawn_player() -> void:
 	var player := CharacterBody3D.new()
 	player.set_script(PLAYER_SCRIPT)
