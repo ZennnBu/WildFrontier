@@ -26,6 +26,8 @@ var _leg_bone_indices: Array[int] = []
 var _ear_bone_indices: Array[int] = []
 var _head_bone_index := -1
 var _tail_bone_index := -1
+var _imported_animal_animation_player: AnimationPlayer
+var _imported_animal_animation_state := ""
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -226,6 +228,45 @@ func _build_creature() -> void:
 	collision.position.y = shape.height * 0.5
 	add_child(collision)
 	_build_skeletal_rig()
+	_load_imported_animal()
+
+func _load_imported_animal() -> void:
+	var model := IMPORTED_RIG_LIBRARY.instantiate_animal(species)
+	if model == null:
+		return
+	var animation_player := IMPORTED_RIG_LIBRARY.find_animation_player(model)
+	if animation_player == null:
+		model.queue_free()
+		return
+	for child in _body_root.get_children():
+		if child is Node3D:
+			child.visible = false
+	var imported_root := Node3D.new()
+	imported_root.name = "ImportedAnimalModel"
+	_body_root.add_child(imported_root)
+	var target_height := 1.25
+	match species:
+		"bear", "moose", "bison":
+			target_height = 1.65
+		"rabbit":
+			target_height = 0.48
+		"fox", "wolf", "lynx":
+			target_height = 0.82
+		"mountain_goat":
+			target_height = 1.0
+	IMPORTED_RIG_LIBRARY.fit_model(model, target_height)
+	imported_root.add_child(model)
+	_imported_animal_animation_player = animation_player
+	_update_imported_animal_animation("idle")
+
+func _update_imported_animal_animation(state: String) -> void:
+	if not is_instance_valid(_imported_animal_animation_player):
+		return
+	var clip := IMPORTED_RIG_LIBRARY.choose_clip(_imported_animal_animation_player, state)
+	if clip.is_empty() or clip == _imported_animal_animation_state:
+		return
+	_imported_animal_animation_state = clip
+	_imported_animal_animation_player.play(clip, 0.2, 1.0)
 
 func _build_skeletal_rig() -> void:
 	_skeleton = Skeleton3D.new()
@@ -301,6 +342,7 @@ func _physics_process(delta: float) -> void:
 		var target_pose := Quaternion(Vector3.RIGHT, target_leg_angle)
 		_skeleton.set_bone_pose_rotation(bone_index, current_pose.slerp(target_pose, clampf(delta * 9.0, 0.0, 1.0)))
 	var moving := direction.length() > 0.05
+	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else "idle"))
 	if not moving and behaviour == Behaviour.WANDER and _idle_action_timer <= 0.0:
 		_idle_action_timer = randf_range(3.0, 8.0)
 		_grazing = randf() < 0.62 and species not in ["wolf", "fox", "lynx", "bear"]
