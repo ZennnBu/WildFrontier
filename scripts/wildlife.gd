@@ -13,6 +13,7 @@ var health := 40.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
+	add_to_group("wildlife")
 	_build_creature()
 	_pick_destination()
 
