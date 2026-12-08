@@ -417,9 +417,9 @@ func _build_ancient_dungeon() -> void:
 	crystal.emission_energy_multiplier = 1.1
 	var entrance := MeshInstance3D.new()
 	var arch_mesh := BoxMesh.new()
-	arch_mesh.size = Vector3(8.0, 7.0, 1.2)
+	arch_mesh.size = Vector3(8.0, 1.0, 1.2)
 	entrance.mesh = arch_mesh
-	entrance.position = Vector3(0.0, 3.5, 0.0)
+	entrance.position = Vector3(0.0, 6.5, 0.0)
 	entrance.material_override = stone
 	dungeon.add_child(entrance)
 	var entry_pivot := Node3D.new()
