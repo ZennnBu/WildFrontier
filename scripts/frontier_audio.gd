@@ -1,18 +1,26 @@
 extends Node
 
 var _ambience: AudioStreamPlayer
+var _rain: AudioStreamPlayer
+var _footstep_streams: Dictionary = {}
+var _wildlife_streams: Dictionary = {}
 
 func _ready() -> void:
+	add_to_group("frontier_audio")
 	_ambience = AudioStreamPlayer.new()
 	_ambience.name = "ProceduralWildernessAmbience"
 	_ambience.volume_db = -27.0
 	_ambience.stream = _make_ambience()
 	add_child(_ambience)
 	_ambience.play()
+	_rain = AudioStreamPlayer.new()
+	_rain.name = "ProceduralRainBed"
+	_rain.volume_db = -31.0
+	_rain.stream = _make_rain_loop()
+	add_child(_rain)
 
 func _make_ambience() -> AudioStreamWAV:
-	# A tiny original wind-and-distant-bird ambience loop, synthesized locally.
-	# No large audio asset is loaded, keeping the Android package lightweight.
+	# Original low-cost wind and distant bird ambience, synthesized locally.
 	var sample_rate := 11025
 	var seconds := 6
 	var sample_count := sample_rate * seconds
@@ -25,28 +33,96 @@ func _make_ambience() -> AudioStreamWAV:
 	for i in range(sample_count):
 		var time := float(i) / float(sample_rate)
 		noise_state = lerpf(noise_state, rng.randf_range(-1.0, 1.0), 0.035)
-		var wind := noise_state * 0.10
-		wind += sin(time * TAU * 0.19) * 0.025
-		wind += sin(time * TAU * 0.37 + 0.8) * 0.012
+		var wind := noise_state * 0.10 + sin(time * TAU * 0.19) * 0.025 + sin(time * TAU * 0.37 + 0.8) * 0.012
 		var bird := 0.0
 		for center in chirp_centers:
 			var age := float(i - center) / float(sample_rate)
 			if age >= 0.0 and age < 0.22:
 				var envelope := sin(PI * age / 0.22)
-				var frequency := 1850.0 + age * 2100.0
-				bird += sin(TAU * frequency * age) * envelope * 0.045
-		var sample_value := clampf(wind + bird, -0.22, 0.22)
-		pcm.encode_s16(i * 2, int(sample_value * 32767.0))
+				bird += sin(TAU * (1850.0 + age * 2100.0) * age) * envelope * 0.045
+		pcm.encode_s16(i * 2, int(clampf(wind + bird, -0.22, 0.22) * 32767.0))
+	return _make_wav(pcm, sample_rate, true)
+
+func _make_rain_loop() -> AudioStreamWAV:
+	var sample_rate := 11025
+	var sample_count := sample_rate * 4
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 47219
+	var filtered := 0.0
+	for i in range(sample_count):
+		filtered = lerpf(filtered, rng.randf_range(-1.0, 1.0), 0.22)
+		var sample_value := filtered * 0.11 + rng.randf_range(-0.025, 0.025)
+		pcm.encode_s16(i * 2, int(clampf(sample_value, -0.18, 0.18) * 32767.0))
+	return _make_wav(pcm, sample_rate, true)
+
+func _make_wav(pcm: PackedByteArray, sample_rate: int, looping: bool) -> AudioStreamWAV:
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = sample_rate
 	stream.stereo = false
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if looping else AudioStreamWAV.LOOP_DISABLED
 	stream.loop_begin = 0
-	stream.loop_end = sample_count
+	stream.loop_end = pcm.size() / 2 if looping else 0
 	stream.data = pcm
 	return stream
 
+func _make_one_shot(frequency: float, duration: float, noise_mix: float, seed_value: int) -> AudioStreamWAV:
+	var sample_rate := 11025
+	var sample_count := maxi(1, int(sample_rate * duration))
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var progress := float(i) / float(sample_count)
+		var envelope := pow(1.0 - progress, 2.2)
+		var tone := sin(TAU * frequency * time) * (1.0 - noise_mix)
+		var noise := rng.randf_range(-1.0, 1.0) * noise_mix
+		var sample_value := clampf((tone + noise) * envelope * 0.36, -0.8, 0.8)
+		pcm.encode_s16(i * 2, int(sample_value * 32767.0))
+	return _make_wav(pcm, sample_rate, false)
+
+func _play_at(stream: AudioStream, at: Vector3, volume_db: float, pitch: float) -> void:
+	if stream == null:
+		return
+	var one_shot := AudioStreamPlayer3D.new()
+	one_shot.stream = stream
+	one_shot.volume_db = volume_db
+	one_shot.pitch_scale = pitch
+	one_shot.max_distance = 42.0
+	one_shot.unit_size = 8.0
+	one_shot.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	add_child(one_shot)
+	one_shot.global_position = at
+	one_shot.finished.connect(one_shot.queue_free)
+	one_shot.play()
+
+func play_footstep(at: Vector3, sprinting: bool = false) -> void:
+	var key := "run" if sprinting else "walk"
+	if not _footstep_streams.has(key):
+		_footstep_streams[key] = _make_one_shot(92.0 if sprinting else 76.0, 0.13, 0.72, 501 if sprinting else 302)
+	_play_at(_footstep_streams[key], at, -13.0 if sprinting else -16.0, randf_range(0.92, 1.08))
+
+func play_wildlife_call(at: Vector3, species: String) -> void:
+	if not _wildlife_streams.has(species):
+		var frequency := 540.0
+		if species in ["wolf", "husky", "shiba_inu"]:
+			frequency = 360.0
+		elif species in ["bear", "bull", "bison", "cow"]:
+			frequency = 145.0
+		elif species in ["deer", "elk", "moose", "horse", "donkey"]:
+			frequency = 720.0
+		_wildlife_streams[species] = _make_one_shot(frequency, 0.42, 0.28, abs(hash(species)) + 917)
+	_play_at(_wildlife_streams[species], at, -20.0, randf_range(0.86, 1.14))
+
 func set_rain_active(active: bool) -> void:
-	if is_instance_valid(_ambience):
-		_ambience.volume_db = -25.0 if active else -27.0
+	if not is_instance_valid(_ambience) or not is_instance_valid(_rain):
+		return
+	_ambience.volume_db = -30.0 if active else -27.0
+	if active and not _rain.playing:
+		_rain.play()
+	elif not active and _rain.playing:
+		_rain.stop()
