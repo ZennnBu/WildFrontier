@@ -1,33 +1,60 @@
 extends CharacterBody3D
 class_name FrontierPlayer
-const WALK_SPEED := 5.0
-const SPRINT_SPEED := 8.0
+
+const WALK_SPEED := 4.8
+const SPRINT_SPEED := 7.2
 const JUMP_VELOCITY := 5.2
 const MOUSE_SENSITIVITY := 0.0025
 const TOUCH_SENSITIVITY := 0.004
+const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
+var joystick: Control
 var first_person := false
 var jump_requested := false
+var sprint_requested := false
+var hud_label: Label
+var notice_label: Label
+var visual_root: Node3D
+var attack_cooldown := 0.0
+var settings_quality := 1
+
 func _ready() -> void:
+	add_to_group("player")
 	_build_body()
 	_build_camera()
 	_build_mobile_hud()
+	GameState.notification.connect(_show_notice)
+	GameState.stats_changed.connect(_refresh_hud)
+	GameState.inventory_changed.connect(_refresh_hud)
+	_refresh_hud()
+
 func _build_body() -> void:
-	var visual := MeshInstance3D.new()
-	visual.name = "PlayerVisual"
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.38
-	capsule.height = 1.8
-	visual.mesh = capsule
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.16, 0.25, 0.30)
-	material.roughness = 0.82
-	visual.material_override = material
-	visual.position.y = 0.9
-	add_child(visual)
+	visual_root = Node3D.new()
+	visual_root.name = "PlayerVisual"
+	add_child(visual_root)
+	var torso := MeshInstance3D.new()
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.32
+	torso_mesh.height = 1.0
+	torso.mesh = torso_mesh
+	torso.position.y = 1.05
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.16, 0.25, 0.30)
+	cloth.roughness = 0.86
+	torso.material_override = cloth
+	visual_root.add_child(torso)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head.mesh = head_mesh
+	head.position.y = 1.72
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.68, 0.48, 0.34)
+	head.material_override = skin
+	visual_root.add_child(head)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
@@ -35,6 +62,7 @@ func _build_body() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	add_child(collision)
+
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.position.y = 1.55
@@ -47,72 +75,175 @@ func _build_camera() -> void:
 	camera.fov = 76.0
 	spring_arm.add_child(camera)
 	camera.current = true
+
 func _build_mobile_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "MobileHUD"
 	add_child(layer)
-	var switch_button := Button.new()
-	switch_button.text = "VIEW"
-	switch_button.custom_minimum_size = Vector2(94, 48)
-	switch_button.anchor_left = 1.0
-	switch_button.anchor_right = 1.0
-	switch_button.offset_left = -112
-	switch_button.offset_right = -18
-	switch_button.offset_top = 18
-	switch_button.offset_bottom = 66
-	switch_button.pressed.connect(toggle_view)
-	layer.add_child(switch_button)
-	var jump_button := Button.new()
-	jump_button.text = "JUMP"
-	jump_button.custom_minimum_size = Vector2(100, 58)
-	jump_button.anchor_left = 1.0
-	jump_button.anchor_top = 1.0
-	jump_button.anchor_right = 1.0
-	jump_button.anchor_bottom = 1.0
-	jump_button.offset_left = -126
-	jump_button.offset_top = -92
-	jump_button.offset_right = -20
-	jump_button.offset_bottom = -24
-	jump_button.pressed.connect(func(): jump_requested = true)
-	layer.add_child(jump_button)
-	var hint := Label.new()
-	hint.text = "WASD: MOVE  •  DRAG: LOOK"
-	hint.position = Vector2(18, 18)
-	hint.add_theme_font_size_override("font_size", 16)
-	layer.add_child(hint)
+	hud_label = Label.new()
+	hud_label.position = Vector2(18, 14)
+	hud_label.add_theme_font_size_override("font_size", 16)
+	hud_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+	layer.add_child(hud_label)
+	notice_label = Label.new()
+	notice_label.position = Vector2(18, 94)
+	notice_label.add_theme_font_size_override("font_size", 17)
+	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
+	layer.add_child(notice_label)
+	joystick = Control.new()
+	joystick.set_script(JOYSTICK_SCRIPT)
+	joystick.name = "MoveJoystick"
+	joystick.anchor_left = 0.0
+	joystick.anchor_top = 1.0
+	joystick.anchor_right = 0.0
+	joystick.anchor_bottom = 1.0
+	joystick.offset_left = 24
+	joystick.offset_top = -194
+	joystick.offset_right = 194
+	joystick.offset_bottom = -24
+	layer.add_child(joystick)
+	_add_button(layer, "JUMP", Vector2(-132, -92), Vector2(-20, -28), func(): jump_requested = true)
+	_add_button(layer, "SPRINT", Vector2(-246, -158), Vector2(-134, -104), func(): sprint_requested = true)
+	_add_button(layer, "VIEW", Vector2(-116, 18), Vector2(-18, 66), toggle_view)
+	_add_button(layer, "INTERACT", Vector2(-246, -92), Vector2(-134, -28), interact_nearby)
+	_add_button(layer, "EAT", Vector2(-246, -226), Vector2(-134, -172), func(): GameState.consume("berries"))
+	_add_button(layer, "DRINK", Vector2(-132, -226), Vector2(-20, -172), func(): GameState.consume("water"))
+	_add_button(layer, "CRAFT", Vector2(-360, -92), Vector2(-254, -28), func(): GameState.craft_campfire())
+	_add_button(layer, "SAVE", Vector2(-360, -158), Vector2(-254, -104), func(): GameState.save_game(global_position))
+
+func _add_button(parent: Control, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = bottom_right - top_left
+	button.anchor_left = 1.0
+	button.anchor_top = 1.0
+	button.anchor_right = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = top_left.x
+	button.offset_top = top_left.y
+	button.offset_right = bottom_right.x
+	button.offset_bottom = bottom_right.y
+	button.add_theme_font_size_override("font_size", 13)
+	button.pressed.connect(action)
+	parent.add_child(button)
+
 func toggle_view() -> void:
 	first_person = not first_person
 	spring_arm.spring_length = 0.0 if first_person else 4.5
-	$PlayerVisual.visible = not first_person
+	visual_root.visible = not first_person
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_view(event.relative, MOUSE_SENSITIVITY)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
 		_rotate_view(event.relative, TOUCH_SENSITIVITY)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_V:
-		toggle_view()
+	elif event is InputEventKey and event.pressed:
+		if event.keycode == KEY_V:
+			toggle_view()
+		elif event.keycode == KEY_E:
+			interact_nearby()
+		elif event.keycode == KEY_F5:
+			GameState.save_game(global_position)
+		elif event.keycode == KEY_F:
+			attack()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if not DisplayServer.is_touchscreen_available():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	rotate_y(-relative.x * sensitivity)
 	camera_pivot.rotate_x(-relative.y * sensitivity)
-	camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
+
 func _physics_process(delta: float) -> void:
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	var input_vector := Vector2(Input.get_action_strength("move_right") - Input.get_action_strength("move_left"), Input.get_action_strength("move_forward") - Input.get_action_strength("move_back"))
-	input_vector = input_vector.normalized()
-	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else WALK_SPEED
-	if direction:
+	var stick := Vector2.ZERO
+	if is_instance_valid(joystick) and joystick.has_method("get"):
+		stick = joystick.get("vector")
+	var input_vector := Vector2(
+		Input.get_action_strength("move_right") - Input.get_action_strength("move_left") + stick.x,
+		Input.get_action_strength("move_forward") - Input.get_action_strength("move_back") - stick.y
+	).limit_length(1.0)
+	var direction := (transform.basis * Vector3(input_vector.x, 0.0, -input_vector.y)).normalized()
+	var wants_sprint := sprint_requested or Input.is_action_pressed("sprint")
+	var speed := WALK_SPEED
+	if wants_sprint and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
+		speed = SPRINT_SPEED
+	else:
+		GameState.restore_stamina(0.12)
+	if direction.length() > 0.05:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
+		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - rotation.y, delta * 9.0)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
 	if (Input.is_action_just_pressed("jump") or jump_requested) and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 	jump_requested = false
+	sprint_requested = false
 	move_and_slide()
+
+func interact_nearby() -> void:
+	var nearest: Node = null
+	var nearest_distance := 3.8
+	for candidate in get_tree().get_nodes_in_group("interactable"):
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest = candidate
+			nearest_distance = distance
+	if nearest and nearest.has_method("interact"):
+		nearest.interact()
+	else:
+		GameState.notification.emit("Nothing nearby to interact with.")
+
+func attack() -> void:
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = 0.65
+	var target: Node = null
+	var closest := 3.2
+	for animal in get_tree().get_nodes_in_group("wildlife"):
+		var distance := global_position.distance_to(animal.global_position)
+		if distance < closest and (animal.global_position - global_position).normalized().dot(-global_transform.basis.z) > 0.15:
+			target = animal
+			closest = distance
+	if target and target.has_method("receive_damage"):
+		target.receive_damage(20.0)
+		GameState.notification.emit("You hit the animal.")
+	else:
+		GameState.notification.emit("No wildlife in range.")
+
+func receive_damage(amount: float) -> void:
+	GameState.health = maxf(0.0, GameState.health - amount)
+	GameState.stats_changed.emit()
+	if GameState.health <= 0.0:
+		GameState.health = 65.0
+		GameState.hunger = maxf(15.0, GameState.hunger - 20.0)
+		GameState.thirst = maxf(15.0, GameState.thirst - 20.0)
+		global_position = Vector3(0, 5, 0)
+		GameState.notification.emit("You recovered at camp. Check your supplies.")
+		GameState.stats_changed.emit()
+
+func _show_notice(message: String) -> void:
+	if is_instance_valid(notice_label):
+		notice_label.text = message
+		var timer := get_tree().create_timer(3.0)
+		timer.timeout.connect(func():
+			if is_instance_valid(notice_label) and notice_label.text == message:
+				notice_label.text = ""
+		)
+
+func _refresh_hud() -> void:
+	if not is_instance_valid(hud_label):
+		return
+	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d" % [
+		GameState.day, int(GameState.world_time), int(fposmod(GameState.world_time * 60.0, 60.0)),
+		int(GameState.health), int(GameState.hunger), int(GameState.thirst), int(GameState.stamina),
+		int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0)),
+		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0))
+	]
