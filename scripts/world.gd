@@ -8,6 +8,7 @@ const STREAMER_SCRIPT = preload("res://scripts/terrain_streamer.gd")
 const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.gd")
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
 const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
+const LEAF_WIND_SHADER = preload("res://shaders/leaf_wind.gdshader")
 const WORLD_SIZE := 220.0
 const TREE_COUNT := 165
 var player: Node3D
@@ -204,9 +205,11 @@ func _add_tree(at: Vector3, scale_factor: float, rng: RandomNumberGenerator) -> 
 	crown_mesh.height = crown_mesh.radius * 2.0
 	crown.mesh = crown_mesh
 	crown.position.y = 3.25
-	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.10 + rng.randf() * 0.09, 0.24 + rng.randf() * 0.14, 0.12)
-	leaves.roughness = 0.95
+	var leaves := ShaderMaterial.new()
+	leaves.shader = LEAF_WIND_SHADER
+	leaves.set_shader_parameter("wind_strength", 0.075)
+	leaves.set_shader_parameter("wind_speed", 0.72)
+	leaves.set_shader_parameter("flutter_strength", 0.055)
 	crown.material_override = leaves
 	tree.add_child(crown)
 	add_child(tree)
