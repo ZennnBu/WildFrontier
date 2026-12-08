@@ -8,6 +8,9 @@ uniform float texture_blend : hint_range(0.0, 1.0) = 0.34;
 uniform float micro_detail : hint_range(0.0, 0.35) = 0.12;
 uniform sampler2D ground_texture : source_color;
 uniform bool use_ground_texture = false;
+uniform sampler2D ground_texture_secondary : source_color;
+uniform bool use_ground_texture_secondary = false;
+uniform float secondary_texture_blend : hint_range(0.0, 0.5) = 0.16;
 uniform sampler2D ground_roughness_texture;
 uniform sampler2D ground_normal_texture;
 uniform bool use_ground_pbr = false;
@@ -35,6 +38,10 @@ void fragment() {
     if (use_ground_texture) {
         vec3 imported_color = texture(ground_texture, uv).rgb;
         procedural_color = mix(procedural_color, imported_color * mix(ground_base, vec3(1.0), 0.48), texture_blend);
+    }
+    if (use_ground_texture_secondary) {
+        vec3 detail_color = texture(ground_texture_secondary, uv * 1.73 + vec2(0.17, 0.31)).rgb;
+        procedural_color = mix(procedural_color, procedural_color * mix(vec3(0.72), detail_color * 1.25, 0.58), secondary_texture_blend);
     }
     ALBEDO = procedural_color;
     if (use_ground_pbr) {
