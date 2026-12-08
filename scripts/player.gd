@@ -566,6 +566,11 @@ func _hit_nearby() -> void:
 		return
 	attack_cooldown = 0.48
 	_play_action_animation("attack", 0.62)
+	if weapon_equipped and is_instance_valid(equipped_tool):
+		equipped_tool.rotation = Vector3.ZERO
+		var tool_swing := create_tween()
+		tool_swing.tween_property(equipped_tool, "rotation:z", deg_to_rad(-58.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tool_swing.tween_property(equipped_tool, "rotation:z", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var nearest: Node3D = null
 	var nearest_distance := 3.8
 	var forward := -global_transform.basis.z
