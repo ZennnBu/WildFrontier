@@ -544,12 +544,14 @@ func _build_frontier_village() -> void:
 		[Vector3(0, 0, -8), Vector3(7, 0, -3), Vector3(1, 0, 8), Vector3(-7, 0, 2)]
 	]
 	var resident_names := ["Mara • Herbalist", "Tomas • Carpenter", "Edda • Trader"]
+	var resident_roles := ["herbalist", "carpenter", "trader"]
 	for resident_index in range(resident_routes.size()):
 		var resident := CharacterBody3D.new()
 		resident.set_script(VILLAGER_SCRIPT)
 		resident.name = "VillageResident_%02d" % resident_index
 		resident.set("route", resident_routes[resident_index])
 		resident.set("display_name", resident_names[resident_index])
+		resident.set("role", resident_roles[resident_index])
 		var start_point: Vector3 = resident_routes[resident_index][0]
 		resident.position = Vector3(start_point.x, _terrain_height(-132.0 + start_point.x, 18.0 + start_point.z), start_point.z)
 		resident.set("walk_speed", 0.82 + float(resident_index) * 0.12)
