@@ -1,0 +1,108 @@
+extends Node
+signal stats_changed
+signal inventory_changed
+signal notification(text: String)
+
+const SAVE_PATH := "user://wild_frontier_save.json"
+var health := 100.0
+var hunger := 100.0
+var thirst := 100.0
+var stamina := 100.0
+var inventory: Dictionary = {"wood": 0, "stone": 0, "berries": 2, "water": 1, "herb": 0}
+var day := 1
+var world_time := 8.0
+var quest_stage := 0
+var elapsed := 0.0
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	world_time += delta * 0.025
+	if world_time >= 24.0:
+		world_time -= 24.0
+		day += 1
+	if elapsed >= 12.0:
+		elapsed = 0.0
+		hunger = maxf(0.0, hunger - 0.28)
+		thirst = maxf(0.0, thirst - 0.42)
+		if hunger <= 0.0 or thirst <= 0.0:
+			health = maxf(0.0, health - 1.0)
+		stats_changed.emit()
+
+func spend_stamina(amount: float) -> bool:
+	if stamina < amount:
+		return false
+	stamina = maxf(0.0, stamina - amount)
+	stats_changed.emit()
+	return true
+
+func restore_stamina(amount: float) -> void:
+	stamina = minf(100.0, stamina + amount)
+	stats_changed.emit()
+
+func add_item(item: String, amount: int = 1) -> void:
+	inventory[item] = int(inventory.get(item, 0)) + amount
+	inventory_changed.emit()
+	notification.emit("+%d %s" % [amount, item.capitalize()])
+
+func consume(item: String) -> bool:
+	if int(inventory.get(item, 0)) <= 0:
+		notification.emit("You don't have %s." % item)
+		return false
+	inventory[item] = int(inventory[item]) - 1
+	match item:
+		"berries":
+			hunger = minf(100.0, hunger + 22.0)
+		"water":
+			thirst = minf(100.0, thirst + 35.0)
+		"herb":
+			health = minf(100.0, health + 18.0)
+	inventory_changed.emit()
+	stats_changed.emit()
+	notification.emit("Used %s" % item)
+	return true
+
+func craft_campfire() -> bool:
+	if int(inventory.get("wood", 0)) < 4 or int(inventory.get("stone", 0)) < 3:
+		notification.emit("Campfire needs 4 wood and 3 stone.")
+		return false
+	inventory["wood"] = int(inventory["wood"]) - 4
+	inventory["stone"] = int(inventory["stone"]) - 3
+	add_item("campfire_kit")
+	notification.emit("Campfire kit crafted.")
+	return true
+
+func save_game(player_position: Vector3) -> void:
+	var data := {
+		"health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
+		"inventory": inventory, "day": day, "world_time": world_time,
+		"quest_stage": quest_stage,
+		"player_position": [player_position.x, player_position.y, player_position.z]
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+		notification.emit("Game saved.")
+
+func load_game() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_PATH):
+		notification.emit("No save found.")
+		return {}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		notification.emit("Save file could not be read.")
+		return {}
+	health = float(parsed.get("health", 100.0))
+	hunger = float(parsed.get("hunger", 100.0))
+	thirst = float(parsed.get("thirst", 100.0))
+	stamina = float(parsed.get("stamina", 100.0))
+	inventory = parsed.get("inventory", inventory)
+	day = int(parsed.get("day", 1))
+	world_time = float(parsed.get("world_time", 8.0))
+	quest_stage = int(parsed.get("quest_stage", 0))
+	stats_changed.emit()
+	inventory_changed.emit()
+	notification.emit("Save loaded.")
+	return parsed
