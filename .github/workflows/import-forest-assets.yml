@@ -1,40 +1,46 @@
-name: Import CC0 Forest Assets
+name: Import CC0 Game Assets
 
 on:
+  push:
+    paths:
+      - "tools/fetch_polyhaven_assets.py"
+      - "tools/fetch_quaternius_rigs.py"
+      - ".github/workflows/import-forest-assets.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: wildfrontier-cc0-assets
+  cancel-in-progress: false
+
 jobs:
   import-assets:
-    name: Download and commit Poly Haven forest models
+    name: Download and commit CC0 models, rigs and PBR textures
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-
-      - name: Download verified CC0 models and dependencies
+          python-version: "3.12"
+      - name: Download verified Poly Haven environment assets
         run: python tools/fetch_polyhaven_assets.py
-
+      - name: Download rigged Quaternius character and animal models
+        run: python tools/fetch_quaternius_rigs.py
       - name: Commit imported assets
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/polyhaven
+          git add assets/polyhaven assets/imported_models
           if git diff --cached --quiet; then
-            echo "No new asset files to commit."
+            echo "No new CC0 assets to commit."
             exit 0
           fi
-          git commit -m "Import CC0 forest asset pack from Poly Haven"
+          git commit -m "Import CC0 environment, character and wildlife assets"
           git push
