@@ -10,6 +10,8 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - MultiMesh gravel trails connect the starting camp, guide cabin, lake and cave approach.
 - Per-chunk terrain collision and deterministic terrain generation.
 - Forest rendering with MultiMesh batches rather than hundreds of separate tree nodes.
+- Layered terrain surface shader with broad grassland colour variation, soil mottling, fine ground breakup and slope-aware shading.
+- Sparse per-chunk scatter of imported CC0 forest props when the verified asset manifest is installed, with procedural scenery retained as fallback.
 - Third-person and first-person camera toggle.
 - Mobile virtual joystick, right-side touch camera drag, jump, sprint, interact, eat, drink, craft, place, save/load and graphics controls.
 - Procedural player silhouette with a simple walk-cycle animation.
