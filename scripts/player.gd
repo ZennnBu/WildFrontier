@@ -387,13 +387,10 @@ func _build_mobile_hud() -> void:
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
-	quest_tracker_label = Label.new()
-	quest_tracker_label.name = "QuestTracker"
-	quest_tracker_label.position = Vector2(18, 142)
-	quest_tracker_label.size = Vector2(300, 58)
-	quest_tracker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	quest_tracker_label.add_theme_font_size_override("font_size", 13)
-	quest_tracker_label.add_theme_color_override("font_color", Color(0.82, 0.91, 0.88))
+	var quest_panel := PanelContainer.new()
+	quest_panel.name = "QuestTrackerPanel"
+	quest_panel.position = Vector2(18, 142)
+	quest_panel.size = Vector2(300, 58)
 	var quest_style := StyleBoxFlat.new()
 	quest_style.bg_color = Color(0.018, 0.045, 0.055, 0.78)
 	quest_style.border_color = Color(0.22, 0.48, 0.49, 0.72)
@@ -403,8 +400,15 @@ func _build_mobile_hud() -> void:
 	quest_style.content_margin_right = 9
 	quest_style.content_margin_top = 6
 	quest_style.content_margin_bottom = 6
-	quest_tracker_label.add_theme_stylebox_override("normal", quest_style)
-	layer.add_child(quest_tracker_label)
+	quest_panel.add_theme_stylebox_override("panel", quest_style)
+	layer.add_child(quest_panel)
+	quest_tracker_label = Label.new()
+	quest_tracker_label.name = "QuestTracker"
+	quest_tracker_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_tracker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_tracker_label.add_theme_font_size_override("font_size", 13)
+	quest_tracker_label.add_theme_color_override("font_color", Color(0.82, 0.91, 0.88))
+	quest_panel.add_child(quest_tracker_label)
 	perf_label = Label.new()
 	perf_label.name = "DevicePerformanceOverlay"
 	perf_label.anchor_left = 1.0
