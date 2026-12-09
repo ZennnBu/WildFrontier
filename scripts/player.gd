@@ -65,6 +65,8 @@ var dodge_requested := false
 var dodge_timer := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
+var oxygen := 100.0
+var underwater := false
 var player_collision: CollisionShape3D
 var player_capsule: CapsuleShape3D
 
@@ -910,6 +912,7 @@ func _physics_process(delta: float) -> void:
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	var swimming := false
+	underwater = false
 	if is_on_floor():
 		coyote_timer = 0.14
 	else:
@@ -921,9 +924,22 @@ func _physics_process(delta: float) -> void:
 	for manager in get_tree().get_nodes_in_group("world_manager"):
 		if manager.has_method("is_in_water"):
 			swimming = manager.is_in_water(global_position)
+			if swimming and manager.has_method("is_underwater"):
+				underwater = manager.is_underwater(global_position)
 	if swimming:
-		velocity.y = move_toward(velocity.y, -0.15, delta * 1.4)
-	elif not is_on_floor():
+		var vertical_target := -1.65 if crouch_toggled else 0.0
+		velocity.y = move_toward(velocity.y, vertical_target, delta * (3.2 if crouch_toggled else 2.0))
+		if underwater:
+			oxygen = maxf(0.0, oxygen - 12.0 * delta)
+			if oxygen <= 0.0:
+				GameState.health = maxf(0.0, GameState.health - 4.0 * delta)
+				velocity.y = maxf(velocity.y, 1.1)
+		else:
+			oxygen = minf(100.0, oxygen + 24.0 * delta)
+	else:
+		oxygen = minf(100.0, oxygen + 35.0 * delta)
+	if not swimming and not is_on_floor():
+		velocity.y -= gravity * delta
 		velocity.y -= gravity * delta
 	var stick := Vector2.ZERO
 	if is_instance_valid(joystick):
@@ -984,7 +1000,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 13.0 * delta)
 		idle_animation_clock += delta
 	if swimming and jump_buffer_timer > 0.0:
-		velocity.y = 3.4
+		velocity.y = 3.8
+		crouch_toggled = false
 		jump_buffer_timer = 0.0
 	elif jump_buffer_timer > 0.0 and coyote_timer > 0.0:
 		velocity.y = JUMP_VELOCITY
