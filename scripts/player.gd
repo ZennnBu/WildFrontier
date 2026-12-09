@@ -11,6 +11,10 @@ const SETTINGS_SCRIPT = preload("res://scripts/frontier_settings.gd")
 const JOURNAL_SCRIPT = preload("res://scripts/frontier_journal.gd")
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const IMPORTED_RIG_LIBRARY = preload("res://scripts/imported_rig_library.gd")
+const STAT_COMPONENT_SCRIPT = preload("res://addons/stats_skills_lite/stats_component_lite.gd")
+const STAT_DEFINITION_SCRIPT = preload("res://addons/stats_skills_lite/stat_definition_lite.gd")
+const EQUIPMENT_RIG_SCRIPT = preload("res://addons/equipment_lite/equipment_lite.gd")
+const EQUIPMENT_ITEM_SCRIPT = preload("res://addons/equipment_lite/item_resource.gd")
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
@@ -46,6 +50,9 @@ var animation_blend := 0.0
 var torso_visual: MeshInstance3D
 var head_visual: MeshInstance3D
 var weapon_equipped := false
+var character_stats: Node
+var equipment_rig: Node
+var hatchet_item: Resource
 var attack_cooldown := 0.0
 var equipped_tool: Node3D
 var player_skeleton: Skeleton3D
@@ -92,6 +99,7 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available():
 		Input.emulate_mouse_from_touch = false
 	_build_body()
+	_setup_character_systems()
 	floor_snap_length = 0.72
 	floor_max_angle = deg_to_rad(58.0)
 	safe_margin = 0.025
@@ -102,6 +110,29 @@ func _ready() -> void:
 	GameState.inventory_changed.connect(_refresh_hud)
 	GameState.inventory_changed.connect(refresh_backpack_appearance)
 	_refresh_hud()
+
+func _setup_character_systems() -> void:
+	character_stats = Node.new()
+	character_stats.name = "CharacterStats"
+	character_stats.set_script(STAT_COMPONENT_SCRIPT)
+	add_child(character_stats)
+	var damage_stat: StatDefinitionLite = STAT_DEFINITION_SCRIPT.new()
+	damage_stat.id = "melee_damage"
+	damage_stat.display_name = "Melee Damage"
+	damage_stat.base_value = 9.0
+	damage_stat.min_value = 0.0
+	damage_stat.max_value = 60.0
+	var definitions: Array[StatDefinitionLite] = [damage_stat]
+	character_stats.set("definitions", definitions)
+	equipment_rig = Node.new()
+	equipment_rig.name = "EquipmentRig"
+	equipment_rig.set_script(EQUIPMENT_RIG_SCRIPT)
+	add_child(equipment_rig)
+	hatchet_item = EQUIPMENT_ITEM_SCRIPT.new()
+	hatchet_item.set("id", "trail_hatchet")
+	hatchet_item.set("name", "Trail Hatchet")
+	hatchet_item.set("metadata", {"equip_slot": "weapon_main"})
+
 
 func _build_body() -> void:
 	visual_root = Node3D.new()
@@ -971,7 +1002,7 @@ func _hit_nearby() -> void:
 			nearest = candidate
 			nearest_distance = distance
 	if nearest != null and nearest.has_method("receive_damage"):
-		nearest.call("receive_damage", 22.0 if weapon_equipped else 9.0)
+		nearest.call("receive_damage", float(character_stats.call("get_stat", "melee_damage")) if is_instance_valid(character_stats) else (22.0 if weapon_equipped else 9.0))
 		GameState.notification.emit("Hit! " + ("Hatchet strike" if weapon_equipped else "Unarmed strike"))
 		if is_instance_valid(right_arm):
 			right_arm.rotation.x = -1.15
@@ -984,6 +1015,10 @@ func _toggle_equipment() -> void:
 	_play_action_animation("equip", 0.58)
 	weapon_equipped = not weapon_equipped
 	if weapon_equipped:
+		if is_instance_valid(equipment_rig):
+			equipment_rig.call("equip", "weapon_main", hatchet_item)
+		if is_instance_valid(character_stats):
+			character_stats.call("add_modifier", {"stat": "melee_damage", "op": "flat", "amount": 13.0, "source_id": "trail_hatchet"})
 		if not is_instance_valid(equipped_tool):
 			equipped_tool = Node3D.new()
 			equipped_tool.name = "EquippedTrailHatchet"
@@ -1012,13 +1047,17 @@ func _toggle_equipment() -> void:
 			equipped_tool.add_child(blade)
 			_attach_equipped_tool()
 		_play_action_animation("equip", 0.58)
-		GameState.notification.emit("Trail hatchet equipped. HIT damage increased.")
+		GameState.notification.emit("Trail hatchet equipped. Melee damage: 22.")
 	else:
+		if is_instance_valid(equipment_rig):
+			equipment_rig.call("unequip", "weapon_main")
+		if is_instance_valid(character_stats):
+			character_stats.call("remove_modifier", "trail_hatchet")
 		if is_instance_valid(equipped_tool):
 			equipped_tool.queue_free()
 			equipped_tool = null
 		_play_action_animation("equip", 0.58)
-		GameState.notification.emit("Hatchet unequipped.")
+		GameState.notification.emit("Hatchet unequipped. Melee damage: 9.")
 
 func _use_item() -> void:
 	_play_action_animation("use", 0.52)
