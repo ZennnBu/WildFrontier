@@ -504,6 +504,23 @@ func _build_frontier_village() -> void:
 				table_leg.position = Vector3(1.15 + leg_x, 0.48, -0.8 + leg_z)
 				table_leg.material_override = timber
 				house.add_child(table_leg)
+		# Replace a few placeholder props with authored CC0 furniture models.
+		# Each cottage gets a different furnishing so interiors feel lived-in.
+		var cottage_props := [
+			["Rockingchair_01", Vector3(1.55, 0.0, 0.55), 0.72, 0.35],
+			["wooden_crate_01", Vector3(1.72, 0.0, 0.55), 0.78, 0.0],
+			["wooden_barrels_01", Vector3(1.72, 0.0, 0.52), 0.68, 0.0],
+			["painted_wooden_chair_01", Vector3(1.52, 0.0, 0.52), 0.72, -0.25],
+			["GothicCabinet_01", Vector3(1.82, 0.0, -1.30), 0.58, 0.0]
+		]
+		var cottage_prop: Array = cottage_props[i]
+		var imported_furniture: Node3D = POLYHAVEN_ASSET_LIBRARY.instantiate_asset(str(cottage_prop[0]))
+		if imported_furniture != null:
+			imported_furniture.name = "Imported_" + str(cottage_prop[0])
+			imported_furniture.position = cottage_prop[1]
+			imported_furniture.rotation.y = float(cottage_prop[3])
+			imported_furniture.scale = Vector3.ONE * float(cottage_prop[2])
+			house.add_child(imported_furniture)
 		var roof := MeshInstance3D.new()
 		var roof_mesh := PrismMesh.new()
 		roof_mesh.size = Vector3(5.6, 1.8, 4.8)
