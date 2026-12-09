@@ -835,13 +835,13 @@ func _toggle_crouch() -> void:
 		player_capsule.height = 1.8
 		player_collision.position.y = 0.9
 		sprint_toggled = false
-		GameState.notification.emit("Standing")
+		GameState.notification.emit("Surfacing" if is_in_water_at_player() else "Standing")
 	else:
 		crouch_toggled = true
 		player_capsule.height = 1.24
 		player_collision.position.y = 0.62
 		sprint_toggled = false
-		GameState.notification.emit("Crouching")
+		GameState.notification.emit("Diving" if is_in_water_at_player() else "Crouching")
 
 
 func toggle_view() -> void:
@@ -934,6 +934,9 @@ func _physics_process(delta: float) -> void:
 			if oxygen <= 0.0:
 				GameState.health = maxf(0.0, GameState.health - 4.0 * delta)
 				velocity.y = maxf(velocity.y, 1.1)
+				crouch_toggled = false
+				player_capsule.height = 1.8
+				player_collision.position.y = 0.9
 		else:
 			oxygen = minf(100.0, oxygen + 24.0 * delta)
 	else:
@@ -1002,6 +1005,8 @@ func _physics_process(delta: float) -> void:
 	if swimming and jump_buffer_timer > 0.0:
 		velocity.y = 3.8
 		crouch_toggled = false
+		player_capsule.height = 1.8
+		player_collision.position.y = 0.9
 		jump_buffer_timer = 0.0
 	elif jump_buffer_timer > 0.0 and coyote_timer > 0.0:
 		velocity.y = JUMP_VELOCITY
