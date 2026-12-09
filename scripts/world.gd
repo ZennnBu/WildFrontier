@@ -1245,10 +1245,16 @@ func surface_audio_at(pos: Vector3) -> String:
 		"swamp": return "mud"
 		_: return "grass"
 
+func water_surface_height() -> float:
+	return _terrain_height(-42.0, 28.0) + 0.26
+
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
-	var water_y := _terrain_height(lake_center.x, lake_center.y) + 0.2
-	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2
+	var water_y := water_surface_height()
+	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2 and pos.y > _terrain_height(pos.x, pos.z) - 0.35
+
+func is_underwater(pos: Vector3) -> bool:
+	return is_in_water(pos) and pos.y < water_surface_height() - 0.95
 
 func _setup_lightning() -> void:
 	lightning_light = OmniLight3D.new()
