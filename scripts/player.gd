@@ -278,6 +278,16 @@ func _dress_imported_explorer(model: Node3D) -> void:
 	_attach_outfit_detail(skeleton, ["pelvis", "hips"], "UtilityBeltBuckle", Vector3(0.0, -0.02, -0.135), Vector3(0.09, 0.07, 0.025), Color(0.48, 0.39, 0.22))
 	_attach_outfit_detail(skeleton, ["thigh_l", "upperleg_l"], "LeftCargoPocket", Vector3(0.0, -0.18, -0.13), Vector3(0.16, 0.17, 0.035), Color(0.065, 0.09, 0.105))
 	_attach_outfit_detail(skeleton, ["thigh_r", "upperleg_r"], "RightCargoPocket", Vector3(0.0, -0.18, -0.13), Vector3(0.16, 0.17, 0.035), Color(0.065, 0.09, 0.105))
+	# Expedition harness, field-kit storage and footwear complete the outdoor silhouette.
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "LeftShoulderHarness", Vector3(-0.18, 0.16, -0.145), Vector3(0.075, 0.46, 0.045), Color(0.055, 0.075, 0.065))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "RightShoulderHarness", Vector3(0.18, 0.16, -0.145), Vector3(0.075, 0.46, 0.045), Color(0.055, 0.075, 0.065))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "BackpackTopBedroll", Vector3(0.0, 0.31, -0.19), Vector3(0.34, 0.12, 0.15), Color(0.34, 0.25, 0.16))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "BackpackLeftSidePouch", Vector3(-0.19, -0.06, -0.17), Vector3(0.12, 0.22, 0.14), Color(0.10, 0.14, 0.10))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "BackpackRightSidePouch", Vector3(0.19, -0.06, -0.17), Vector3(0.12, 0.22, 0.14), Color(0.10, 0.14, 0.10))
+	_attach_outfit_detail(skeleton, ["thigh_l", "upperleg_l"], "LeftKneePad", Vector3(0.0, -0.39, -0.13), Vector3(0.20, 0.12, 0.055), Color(0.16, 0.19, 0.17))
+	_attach_outfit_detail(skeleton, ["thigh_r", "upperleg_r"], "RightKneePad", Vector3(0.0, -0.39, -0.13), Vector3(0.20, 0.12, 0.055), Color(0.16, 0.19, 0.17))
+	_attach_outfit_detail(skeleton, ["foot_l", "leftfoot", "ankle_l"], "LeftHikingBoot", Vector3(0.0, -0.035, -0.045), Vector3(0.22, 0.15, 0.31), Color(0.12, 0.085, 0.055))
+	_attach_outfit_detail(skeleton, ["foot_r", "rightfoot", "ankle_r"], "RightHikingBoot", Vector3(0.0, -0.035, -0.045), Vector3(0.22, 0.15, 0.31), Color(0.12, 0.085, 0.055))
 
 
 func _attach_outfit_detail(skeleton: Skeleton3D, bone_candidates: Array, part_name: String, local_position: Vector3, dimensions: Vector3, tint: Color) -> void:
