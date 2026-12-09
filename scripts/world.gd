@@ -42,10 +42,13 @@ var performance_sample_timer := 0.0
 var performance_low_fps_timer := 0.0
 var performance_high_fps_timer := 0.0
 var adaptive_quality_enabled := true
+var terrain_noise := FastNoiseLite.new()
 
 func _ready() -> void:
 	add_to_group("world_manager")
 	randomize()
+	terrain_noise.seed = 73291
+	terrain_noise.frequency = 0.018
 	_setup_environment()
 	frontier_audio = Node.new()
 	frontier_audio.set_script(AUDIO_SCRIPT)
@@ -315,10 +318,7 @@ func _build_terrain() -> void:
 	add_child(ground)
 
 func _terrain_height(x: float, z: float) -> float:
-	var noise := FastNoiseLite.new()
-	noise.seed = 73291
-	noise.frequency = 0.018
-	return noise.get_noise_2d(x, z) * 4.0 - _lake_basin_depth(x, z)
+	return terrain_noise.get_noise_2d(x, z) * 4.0 - _lake_basin_depth(x, z)
 
 func _lake_basin_depth(x: float, z: float) -> float:
 	var distance := Vector2(x + 42.0, z - 28.0).length()
