@@ -3,7 +3,7 @@ extends Node3D
 const CHUNK_SIZE := 64.0
 const VIEW_RADIUS := 1
 const RESOLUTION := 16
-const TREES_PER_CHUNK := 38
+const TREES_PER_CHUNK := 42
 const GRASS_CLUMPS_PER_CHUNK := 760
 const SHRUBS_PER_CHUNK := 40
 const FLOWER_PATCHES_PER_CHUNK := 30
@@ -210,9 +210,10 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		var yaw := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_factor)
 		trunk_transforms.append(Transform3D(basis, base + Vector3(0, 1.6 * scale_factor, 0)))
-		for cluster in range(3):
-			var offset := Vector3(rng.randf_range(-0.60, 0.60), rng.randf_range(2.65, 3.65), rng.randf_range(-0.60, 0.60)) * scale_factor
-			var crown_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.72, 1.18), rng.randf_range(0.78, 1.20), rng.randf_range(0.72, 1.18)) * scale_factor)
+		for cluster in range(4):
+			var canopy_spread := 0.72 if cluster == 0 else 0.92
+			var offset := Vector3(rng.randf_range(-canopy_spread, canopy_spread), rng.randf_range(2.35, 4.05), rng.randf_range(-canopy_spread, canopy_spread)) * scale_factor
+			var crown_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.78, 1.24), rng.randf_range(0.82, 1.28), rng.randf_range(0.78, 1.24)) * scale_factor)
 			crown_transforms.append(Transform3D(crown_basis, base + offset))
 			var green := rng.randf_range(0.20, 0.42)
 			crown_colors.append(Color(rng.randf_range(0.07, 0.16), green, rng.randf_range(0.08, 0.17)))
