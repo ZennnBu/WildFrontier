@@ -86,6 +86,7 @@ This is an evolving prototype, not a finished commercial-scale open-world game. 
 - Improved the explorer's face, harness, backpack fittings, utility pouches, and equipment presentation.
 - Expanded Arin's imported-rig field outfit with bone-attached shoulder harness straps, backpack bedroll and side pouches, cargo knee pads and hiking boots. The pieces follow the imported skeleton rather than floating as world-space props.
 - Increased streamed forest trees from 38 to 42 per chunk and added a fourth varied canopy cluster per tree, with wider and more irregular crown silhouettes. Trees remain MultiMesh-batched to limit draw-call growth.
+- Added weather-aware sky presentation: cloud cover builds during rain, aurora intensity responds to night and graphics quality, and fog color shifts with daylight and storms. Atmospheric fog density now follows the selected mobile quality preset instead of overriding it with one fixed value.
 - Added animal idle head/ear motion and extra species-specific silhouette details, plus a subtle guide idle animation and collectible resource glows.
 - Expanded the deterministic world resource field with up to 56 additional biome-weighted gathering spots across the wider map (desert stone/herbs, snowfield stone/wood, autumn berries/herbs/wood and swamp herbs/berries).
 - Gathered resource nodes now enter a regrowth cycle instead of disappearing permanently: wood/stone return after 150 seconds, while berries/herbs return after 75 seconds.
