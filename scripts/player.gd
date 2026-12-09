@@ -72,6 +72,14 @@ var underwater := false
 var was_swimming := false
 var _last_underwater_audio_state := false
 var _camera_touch_indices: Dictionary = {}
+var mobile_control_nodes: Array[Control] = []
+var control_edit_mode := false
+var control_drag_node: Control
+var control_drag_pointer := Vector2.ZERO
+var control_drag_offset := Vector2.ZERO
+var control_scale := 1.0
+var control_opacity := 0.92
+const CONTROL_LAYOUT_PATH := "user://wild_frontier_controls.cfg"
 var oxygen_bar: ProgressBar
 var oxygen_caption: Label
 var player_collision: CollisionShape3D
@@ -615,6 +623,8 @@ func _build_mobile_hud() -> void:
 	joystick.offset_right = 194
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
+	mobile_control_nodes.append(joystick)
+	joystick.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, joystick))
 	_add_left_button(layer, "SPRINT", Vector2(34, -258), Vector2(142, -208), func(): sprint_toggled = not sprint_toggled)
 	_add_left_button(layer, "CROUCH", Vector2(34, -312), Vector2(142, -268), _toggle_crouch)
 	_add_action_circle_button(layer, "DODGE", Vector2(-214, -322), Vector2(-126, -234), _request_dodge, Color(0.18, 0.28, 0.38, 0.94))
@@ -655,6 +665,15 @@ func _build_mobile_hud() -> void:
 	action_menu.add_item("Credits & Licenses", 10)
 	action_menu.add_item("Settings", 11)
 	action_menu.add_item("Field Journal", 12)
+	action_menu.add_separator()
+	action_menu.add_item("Customize Touch Controls", 13)
+	action_menu.add_item("Save Control Layout", 14)
+	action_menu.add_item("Reset Control Layout", 15)
+	action_menu.add_item("Button Size +", 16)
+	action_menu.add_item("Button Size -", 17)
+	action_menu.add_item("Opacity +", 18)
+	action_menu.add_item("Opacity -", 19)
+	_load_mobile_control_layout()
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
 
@@ -687,8 +706,11 @@ func _add_action_circle_button(parent: Node, caption: String, top_left: Vector2,
 	var pressed := normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = tint.darkened(0.18)
 	button.add_theme_stylebox_override("pressed", pressed)
+	button.name = "Touch_" + caption
 	button.pressed.connect(action)
 	parent.add_child(button)
+	mobile_control_nodes.append(button)
+	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
 
 func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
@@ -702,9 +724,12 @@ func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_r
 	button.offset_top = top_left.y
 	button.offset_right = bottom_right.x
 	button.offset_bottom = bottom_right.y
+	button.name = "Touch_" + caption
 	button.add_theme_font_size_override("font_size", 13)
 	button.pressed.connect(action)
 	parent.add_child(button)
+	mobile_control_nodes.append(button)
+	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
 
 func _open_action_menu() -> void:
 	if not is_instance_valid(action_menu):
@@ -729,6 +754,111 @@ func _on_action_menu_selected(id: int) -> void:
 		10: GameState.notification.emit("Forest models: Poly Haven (CC0).")
 		11: _open_settings()
 		12: _open_journal()
+		13: _toggle_control_edit_mode()
+		14: _save_mobile_control_layout()
+		15: _reset_mobile_control_layout()
+		16: _adjust_control_scale(0.05)
+		17: _adjust_control_scale(-0.05)
+		18: _adjust_control_opacity(0.05)
+		19: _adjust_control_opacity(-0.05)
+
+func _toggle_control_edit_mode() -> void:
+	control_edit_mode = not control_edit_mode
+	control_drag_node = null
+	for control in mobile_control_nodes:
+		if is_instance_valid(control):
+			control.modulate.a = minf(control_opacity, 1.0) if not control_edit_mode else 1.0
+	GameState.notification.emit("HUD edit ON: drag buttons to move. Use MENU to resize, adjust opacity or save." if control_edit_mode else "HUD edit OFF.")
+
+func _on_mobile_control_gui_input(event: InputEvent, control: Control) -> void:
+	if not control_edit_mode or not is_instance_valid(control):
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			control_drag_node = control
+			control_drag_pointer = event.position
+			control_drag_offset = Vector2(control.offset_left, control.offset_top)
+			control.accept_event()
+		else:
+			if control_drag_node == control:
+				control_drag_node = null
+				control.accept_event()
+	elif event is InputEventScreenDrag and control_drag_node == control:
+		var delta := event.position - control_drag_pointer
+		control.offset_left = control_drag_offset.x + delta.x
+		control.offset_right = control.offset_left + control.size.x
+		control.offset_top = control_drag_offset.y + delta.y
+		control.offset_bottom = control.offset_top + control.size.y
+		control.accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			control_drag_node = control
+			control_drag_pointer = get_viewport().get_mouse_position()
+			control_drag_offset = Vector2(control.offset_left, control.offset_top)
+		else:
+			control_drag_node = null
+	elif event is InputEventMouseMotion and control_drag_node == control:
+		var delta := get_viewport().get_mouse_position() - control_drag_pointer
+		control.offset_left = control_drag_offset.x + delta.x
+		control.offset_right = control.offset_left + control.size.x
+		control.offset_top = control_drag_offset.y + delta.y
+		control.offset_bottom = control.offset_top + control.size.y
+
+func _apply_mobile_control_style() -> void:
+	for control in mobile_control_nodes:
+		if not is_instance_valid(control):
+			continue
+		control.scale = Vector2.ONE * control_scale
+		control.modulate.a = 1.0 if control_edit_mode else control_opacity
+
+func _save_mobile_control_layout() -> void:
+	var config := ConfigFile.new()
+	config.set_value("style", "scale", control_scale)
+	config.set_value("style", "opacity", control_opacity)
+	for control in mobile_control_nodes:
+		if is_instance_valid(control):
+			config.set_value("controls", control.name, {
+				"left": control.offset_left, "top": control.offset_top,
+				"right": control.offset_right, "bottom": control.offset_bottom
+			})
+	var result := config.save(CONTROL_LAYOUT_PATH)
+	GameState.notification.emit("Control layout saved." if result == OK else "Could not save control layout.")
+
+func _load_mobile_control_layout() -> void:
+	var config := ConfigFile.new()
+	if config.load(CONTROL_LAYOUT_PATH) != OK:
+		_apply_mobile_control_style()
+		return
+	control_scale = clampf(float(config.get_value("style", "scale", 1.0)), 0.75, 1.4)
+	control_opacity = clampf(float(config.get_value("style", "opacity", 0.92)), 0.35, 1.0)
+	for control in mobile_control_nodes:
+		if not is_instance_valid(control):
+			continue
+		var saved: Variant = config.get_value("controls", control.name, {})
+		if saved is Dictionary and not saved.is_empty():
+			control.offset_left = float(saved.get("left", control.offset_left))
+			control.offset_top = float(saved.get("top", control.offset_top))
+			control.offset_right = float(saved.get("right", control.offset_right))
+			control.offset_bottom = float(saved.get("bottom", control.offset_bottom))
+	_apply_mobile_control_style()
+
+func _reset_mobile_control_layout() -> void:
+	var config := ConfigFile.new()
+	config.load(CONTROL_LAYOUT_PATH)
+	config.clear()
+	config.save(CONTROL_LAYOUT_PATH)
+	GameState.notification.emit("Default control layout restored. Reopen the game to refresh all controls.")
+
+func _adjust_control_scale(amount: float) -> void:
+	control_scale = clampf(control_scale + amount, 0.75, 1.4)
+	_apply_mobile_control_style()
+	GameState.notification.emit("Control button size: %d%%" % int(control_scale * 100.0))
+
+func _adjust_control_opacity(amount: float) -> void:
+	control_opacity = clampf(control_opacity + amount, 0.35, 1.0)
+	_apply_mobile_control_style()
+	GameState.notification.emit("Control opacity: %d%%" % int(control_opacity * 100.0))
+
 
 func _update_context_prompt() -> void:
 	if not is_instance_valid(context_button):
