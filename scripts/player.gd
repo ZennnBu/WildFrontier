@@ -609,8 +609,11 @@ func _build_mobile_hud() -> void:
 	perf_button.offset_top = 16
 	perf_button.offset_right = -16
 	perf_button.offset_bottom = 54
-	perf_button.pressed.connect(_toggle_performance_overlay)
+	perf_button.name = "Touch_FPS"
+	perf_button.pressed.connect(_run_mobile_action.bind(_toggle_performance_overlay))
 	layer.add_child(perf_button)
+	mobile_control_nodes.append(perf_button)
+	perf_button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, perf_button))
 	joystick = Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.name = "MoveJoystick"
@@ -647,8 +650,11 @@ func _build_mobile_hud() -> void:
 	context_button.offset_right = -20
 	context_button.offset_bottom = -352
 	context_button.add_theme_font_size_override("font_size", 16)
-	context_button.pressed.connect(interact_nearby)
+	context_button.name = "Touch_INTERACT"
+	context_button.pressed.connect(_run_mobile_action.bind(interact_nearby))
 	layer.add_child(context_button)
+	mobile_control_nodes.append(context_button)
+	context_button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, context_button))
 	action_menu = PopupMenu.new()
 	action_menu.add_item("Craft Campfire", 1)
 	action_menu.add_item("Place Campfire", 2)
