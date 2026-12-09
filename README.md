@@ -30,6 +30,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
 - Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, antlers/horns, ear tufts, coat spots, chest patches, eye catchlights, cheek and muzzle markings, shoulder fur, tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 24 spawned animals per world session, distributed across the Forest, Desert, Snowfields, Autumnwood and Swamplands habitats.
 - Detailed Frontier Guide NPC with ranger hat, eyes, scarf, backpack flap/clasp, cross-body strap, belt, utility pouches and a three-stage gathering, campfire and exploration quest.
+- Branching Frontier Guide conversations powered by SELODEV Dialogue Lite: choose quest updates, supply exchanges or end the conversation; dialogue choices trigger the existing quest and trade logic without replacing the game's inventory or save system.
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
@@ -114,3 +115,7 @@ These are procedural Godot models and code changes. The updated game has not yet
 ## Project validation
 
 A separate **Validate Godot Project** GitHub Actions workflow runs a headless Godot 4.5.2 resource import and script/shader parse pass. It does not export an Android APK, so it can catch project errors while the APK remains on hold until the agreed size milestone.
+
+## Third-party code and licenses
+
+- `addons/dialogue_lite/` includes SELODEV Dialogue Lite source code, used under the MIT License. The original copyright and license notice is preserved in `addons/dialogue_lite/LICENSE`. The rest of Wild Frontier's game systems remain its existing project code.
