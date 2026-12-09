@@ -294,10 +294,10 @@ func _build_terrain() -> void:
 			var z0 := -WORLD_SIZE * 0.5 + float(z) / resolution * WORLD_SIZE
 			var x1 := -WORLD_SIZE * 0.5 + float(x + 1) / resolution * WORLD_SIZE
 			var z1 := -WORLD_SIZE * 0.5 + float(z + 1) / resolution * WORLD_SIZE
-			var a := Vector3(x0, noise.get_noise_2d(x0, z0) * 4.0, z0)
-			var b := Vector3(x1, noise.get_noise_2d(x1, z0) * 4.0, z0)
-			var c := Vector3(x0, noise.get_noise_2d(x0, z1) * 4.0, z1)
-			var d := Vector3(x1, noise.get_noise_2d(x1, z1) * 4.0, z1)
+			var a := Vector3(x0, noise.get_noise_2d(x0, z0) * 4.0 - _lake_basin_depth(x0, z0), z0)
+			var b := Vector3(x1, noise.get_noise_2d(x1, z0) * 4.0 - _lake_basin_depth(x1, z0), z0)
+			var c := Vector3(x0, noise.get_noise_2d(x0, z1) * 4.0 - _lake_basin_depth(x0, z1), z1)
+			var d := Vector3(x1, noise.get_noise_2d(x1, z1) * 4.0 - _lake_basin_depth(x1, z1), z1)
 			var points: Array[Vector3] = [a, c, b, b, c, d]
 			for point in points:
 				surface.set_color(Color(0.19 + maxf(0.0, point.y) * 0.015, 0.31 + maxf(0.0, point.y) * 0.012, 0.17))
@@ -318,7 +318,13 @@ func _terrain_height(x: float, z: float) -> float:
 	var noise := FastNoiseLite.new()
 	noise.seed = 73291
 	noise.frequency = 0.018
-	return noise.get_noise_2d(x, z) * 4.0
+	return noise.get_noise_2d(x, z) * 4.0 - _lake_basin_depth(x, z)
+
+func _lake_basin_depth(x: float, z: float) -> float:
+	var distance := Vector2(x + 42.0, z - 28.0).length()
+	if distance >= 17.0:
+		return 0.0
+	return 2.6 * pow(1.0 - distance / 17.0, 1.35)
 
 func _scatter_forest() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -1246,7 +1252,7 @@ func surface_audio_at(pos: Vector3) -> String:
 		_: return "grass"
 
 func water_surface_height() -> float:
-	return _terrain_height(-42.0, 28.0) + 0.26
+	return _terrain_height(-42.0, 28.0) + _lake_basin_depth(-42.0, 28.0) + 0.26
 
 func is_in_water(pos: Vector3) -> bool:
 	var lake_center := Vector2(-42.0, 28.0)
