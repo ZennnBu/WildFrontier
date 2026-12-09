@@ -77,6 +77,8 @@ var control_edit_mode := false
 var control_drag_node: Control
 var control_drag_pointer := Vector2.ZERO
 var control_drag_offset := Vector2.ZERO
+var control_drag_size := Vector2.ZERO
+var default_mobile_control_layout: Dictionary = {}
 var control_scale := 1.0
 var control_opacity := 0.92
 const CONTROL_LAYOUT_PATH := "user://wild_frontier_controls.cfg"
@@ -679,6 +681,12 @@ func _build_mobile_hud() -> void:
 	action_menu.add_item("Button Size -", 17)
 	action_menu.add_item("Opacity +", 18)
 	action_menu.add_item("Opacity -", 19)
+	for control in mobile_control_nodes:
+		if is_instance_valid(control):
+			default_mobile_control_layout[control.name] = {
+				"left": control.offset_left, "top": control.offset_top,
+				"right": control.offset_right, "bottom": control.offset_bottom
+			}
 	_load_mobile_control_layout()
 	action_menu.id_pressed.connect(_on_action_menu_selected)
 	layer.add_child(action_menu)
@@ -788,6 +796,7 @@ func _on_mobile_control_gui_input(event: InputEvent, control: Control) -> void:
 			control_drag_node = control
 			control_drag_pointer = event.position
 			control_drag_offset = Vector2(control.offset_left, control.offset_top)
+			control_drag_size = control.size
 			control.accept_event()
 		else:
 			if control_drag_node == control:
@@ -796,23 +805,24 @@ func _on_mobile_control_gui_input(event: InputEvent, control: Control) -> void:
 	elif event is InputEventScreenDrag and control_drag_node == control:
 		var delta := event.position - control_drag_pointer
 		control.offset_left = control_drag_offset.x + delta.x
-		control.offset_right = control.offset_left + control.size.x
+		control.offset_right = control.offset_left + control_drag_size.x
 		control.offset_top = control_drag_offset.y + delta.y
-		control.offset_bottom = control.offset_top + control.size.y
+		control.offset_bottom = control.offset_top + control_drag_size.y
 		control.accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			control_drag_node = control
 			control_drag_pointer = get_viewport().get_mouse_position()
 			control_drag_offset = Vector2(control.offset_left, control.offset_top)
+			control_drag_size = control.size
 		else:
 			control_drag_node = null
 	elif event is InputEventMouseMotion and control_drag_node == control:
 		var delta := get_viewport().get_mouse_position() - control_drag_pointer
 		control.offset_left = control_drag_offset.x + delta.x
-		control.offset_right = control.offset_left + control.size.x
+		control.offset_right = control.offset_left + control_drag_size.x
 		control.offset_top = control_drag_offset.y + delta.y
-		control.offset_bottom = control.offset_top + control.size.y
+		control.offset_bottom = control.offset_top + control_drag_size.y
 
 func _apply_mobile_control_style() -> void:
 	for control in mobile_control_nodes:
@@ -821,7 +831,7 @@ func _apply_mobile_control_style() -> void:
 		control.scale = Vector2.ONE * control_scale
 		control.modulate.a = 1.0 if control_edit_mode else control_opacity
 
-func _save_mobile_control_layout() -> void:
+func _save_mobile_control_layout(show_notice: bool = true) -> void:
 	var config := ConfigFile.new()
 	config.set_value("style", "scale", control_scale)
 	config.set_value("style", "opacity", control_opacity)
@@ -832,7 +842,8 @@ func _save_mobile_control_layout() -> void:
 				"right": control.offset_right, "bottom": control.offset_bottom
 			})
 	var result := config.save(CONTROL_LAYOUT_PATH)
-	GameState.notification.emit("Control layout saved." if result == OK else "Could not save control layout.")
+	if show_notice:
+		GameState.notification.emit("Control layout saved." if result == OK else "Could not save control layout.")
 
 func _load_mobile_control_layout() -> void:
 	var config := ConfigFile.new()
@@ -853,11 +864,21 @@ func _load_mobile_control_layout() -> void:
 	_apply_mobile_control_style()
 
 func _reset_mobile_control_layout() -> void:
-	var config := ConfigFile.new()
-	config.load(CONTROL_LAYOUT_PATH)
-	config.clear()
-	config.save(CONTROL_LAYOUT_PATH)
-	GameState.notification.emit("Default control layout restored. Reopen the game to refresh all controls.")
+	control_scale = 1.0
+	control_opacity = 0.92
+	control_drag_node = null
+	for control in mobile_control_nodes:
+		if not is_instance_valid(control):
+			continue
+		var defaults: Variant = default_mobile_control_layout.get(control.name, {})
+		if defaults is Dictionary and not defaults.is_empty():
+			control.offset_left = float(defaults.get("left", control.offset_left))
+			control.offset_top = float(defaults.get("top", control.offset_top))
+			control.offset_right = float(defaults.get("right", control.offset_right))
+			control.offset_bottom = float(defaults.get("bottom", control.offset_bottom))
+	_apply_mobile_control_style()
+	_save_mobile_control_layout(false)
+	GameState.notification.emit("Default control layout restored and saved.")
 
 func _adjust_control_scale(amount: float) -> void:
 	control_scale = clampf(control_scale + amount, 0.75, 1.4)
