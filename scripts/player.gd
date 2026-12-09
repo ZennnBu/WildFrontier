@@ -1252,6 +1252,12 @@ func receive_damage(amount: float) -> void:
 		GameState.notification.emit("You recovered at camp. Check your supplies.")
 		GameState.stats_changed.emit()
 
+func is_in_water_at_player() -> bool:
+	for manager in get_tree().get_nodes_in_group("world_manager"):
+		if manager.has_method("is_in_water"):
+			return bool(manager.call("is_in_water", global_position))
+	return false
+
 func _show_notice(message: String) -> void:
 	if is_instance_valid(notice_label):
 		notice_label.text = message
@@ -1264,13 +1270,18 @@ func _show_notice(message: String) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "%s  •  DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d" % [
+	var water_status := ""
+	if underwater:
+		water_status = "UNDERWATER  •  OXYGEN %d%%  •  C TO SURFACE" % int(oxygen)
+	elif oxygen < 100.0 or is_in_water_at_player():
+		water_status = "SWIMMING  •  OXYGEN %d%%  •  C TO DIVE" % int(oxygen)
+	hud_label.text = "%s  •  DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d\n%s" % [
 		GameState.PLAYER_NAME,
 		GameState.day, int(GameState.world_time), int(fposmod(GameState.world_time * 60.0, 60.0)),
 		int(GameState.health), int(GameState.hunger), int(GameState.thirst), int(GameState.stamina),
 		int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0)),
 		int(GameState.inventory.get("berries", 0)), int(GameState.inventory.get("herb", 0)),
-		int(GameState.inventory.get("campfire_kit", 0)), int(GameState.inventory.get("shelter_kit", 0)), GameState.quest_stage
+		int(GameState.inventory.get("campfire_kit", 0)), int(GameState.inventory.get("shelter_kit", 0)), GameState.quest_stage, water_status
 	]
 	if is_instance_valid(quest_tracker_label):
 		var objectives := [
