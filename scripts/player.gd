@@ -707,10 +707,14 @@ func _add_action_circle_button(parent: Node, caption: String, top_left: Vector2,
 	pressed.bg_color = tint.darkened(0.18)
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.name = "Touch_" + caption
-	button.pressed.connect(_run_mobile_action.bind(action))
+	if caption == "MENU":
+		button.pressed.connect(action)
+	else:
+		button.pressed.connect(_run_mobile_action.bind(action))
 	parent.add_child(button)
-	mobile_control_nodes.append(button)
-	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
+	if caption != "MENU":
+		mobile_control_nodes.append(button)
+		button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
 
 func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_right: Vector2, action: Callable) -> void:
 	var button := Button.new()
