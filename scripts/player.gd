@@ -480,6 +480,21 @@ func _build_mobile_hud() -> void:
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
+	var desktop_help := Label.new()
+	desktop_help.name = "DesktopControlsHint"
+	desktop_help.text = "WASD MOVE  •  SHIFT SPRINT  •  SPACE JUMP  •  C CROUCH\nE INTERACT  •  F / LMB HIT  •  Q EQUIP  •  R USE  •  TAB MENU  •  V VIEW  •  ESC CURSOR"
+	desktop_help.anchor_left = 0.5
+	desktop_help.anchor_right = 0.5
+	desktop_help.offset_left = -310
+	desktop_help.offset_right = 310
+	desktop_help.offset_top = 14
+	desktop_help.offset_bottom = 58
+	desktop_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desktop_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desktop_help.add_theme_font_size_override("font_size", 12)
+	desktop_help.add_theme_color_override("font_color", Color(0.86, 0.94, 0.93, 0.9))
+	desktop_help.visible = not DisplayServer.is_touchscreen_available()
+	layer.add_child(desktop_help)
 	var quest_panel := PanelContainer.new()
 	quest_panel.name = "QuestTrackerPanel"
 	quest_panel.position = Vector2(18, 142)
@@ -828,18 +843,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rotate_view(event.relative, MOUSE_SENSITIVITY * camera_sensitivity_multiplier)
 	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
 		_rotate_view(event.relative, TOUCH_SENSITIVITY * camera_sensitivity_multiplier)
-	elif event is InputEventKey and event.pressed:
-		if event.keycode == KEY_V:
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_V:
 			toggle_view()
 		elif event.keycode == KEY_C:
 			_toggle_crouch()
 		elif event.keycode == KEY_E:
 			interact_nearby()
+		elif event.keycode == KEY_F:
+			_hit_nearby()
+		elif event.keycode == KEY_Q:
+			_toggle_equipment()
+		elif event.keycode == KEY_R:
+			_use_item()
+		elif event.keycode == KEY_TAB:
+			_open_action_menu()
 		elif event.keycode == KEY_F5:
 			GameState.save_game(global_position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if not DisplayServer.is_touchscreen_available():
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			else:
+				_hit_nearby()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
