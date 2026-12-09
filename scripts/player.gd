@@ -67,6 +67,8 @@ var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
 var oxygen := 100.0
 var underwater := false
+var oxygen_bar: ProgressBar
+var oxygen_caption: Label
 var player_collision: CollisionShape3D
 var player_capsule: CapsuleShape3D
 
@@ -486,6 +488,32 @@ func _build_mobile_hud() -> void:
 	notice_label.add_theme_font_size_override("font_size", 17)
 	notice_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48))
 	layer.add_child(notice_label)
+	oxygen_caption = Label.new()
+	oxygen_caption.name = "OxygenCaption"
+	oxygen_caption.position = Vector2(18, 112)
+	oxygen_caption.text = "OXYGEN"
+	oxygen_caption.add_theme_font_size_override("font_size", 10)
+	oxygen_caption.add_theme_color_override("font_color", Color(0.66, 0.91, 0.96))
+	layer.add_child(oxygen_caption)
+	oxygen_bar = ProgressBar.new()
+	oxygen_bar.name = "OxygenBar"
+	oxygen_bar.position = Vector2(18, 128)
+	oxygen_bar.size = Vector2(210, 10)
+	oxygen_bar.min_value = 0.0
+	oxygen_bar.max_value = 100.0
+	oxygen_bar.value = 100.0
+	oxygen_bar.show_percentage = false
+	var oxygen_background := StyleBoxFlat.new()
+	oxygen_background.bg_color = Color(0.025, 0.055, 0.075, 0.82)
+	oxygen_background.set_corner_radius_all(5)
+	oxygen_bar.add_theme_stylebox_override("background", oxygen_background)
+	var oxygen_fill := StyleBoxFlat.new()
+	oxygen_fill.bg_color = Color(0.22, 0.78, 0.88)
+	oxygen_fill.set_corner_radius_all(5)
+	oxygen_bar.add_theme_stylebox_override("fill", oxygen_fill)
+	layer.add_child(oxygen_bar)
+	oxygen_caption.visible = false
+	oxygen_bar.visible = false
 	var desktop_help := Label.new()
 	desktop_help.name = "DesktopControlsHint"
 	desktop_help.text = "WASD MOVE  •  SHIFT SPRINT  •  SPACE JUMP  •  C CROUCH  •  X DODGE\nE INTERACT  •  F / LMB HIT  •  Q EQUIP  •  R USE  •  TAB MENU  •  V VIEW  •  ESC CURSOR"
@@ -1275,6 +1303,13 @@ func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
 	var water_status := ""
+	var show_oxygen := underwater or oxygen < 99.9 or is_in_water_at_player()
+	if is_instance_valid(oxygen_bar):
+		oxygen_bar.value = oxygen
+		oxygen_bar.visible = show_oxygen
+	if is_instance_valid(oxygen_caption):
+		oxygen_caption.visible = show_oxygen
+		oxygen_caption.text = "UNDERWATER OXYGEN" if underwater else "OXYGEN"
 	if underwater:
 		water_status = "UNDERWATER  •  OXYGEN %d%%  •  C TO SURFACE" % int(oxygen)
 	elif oxygen < 100.0 or is_in_water_at_player():
