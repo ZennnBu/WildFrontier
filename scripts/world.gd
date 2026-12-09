@@ -1198,16 +1198,27 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_wildlife() -> void:
-	var species_list := ["deer", "deer", "elk", "moose", "rabbit", "fox", "boar", "wolf", "bear", "mountain_goat", "bison", "lynx", "alpaca", "bull", "cow", "donkey", "horse", "husky", "shiba_inu"]
-	for species_name in species_list:
-		var animal := CharacterBody3D.new()
-		animal.set_script(WILDLIFE_SCRIPT)
-		animal.set("species", species_name)
-		animal.set("hostile", species_name in ["wolf", "bear", "boar", "lynx"])
-		animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit", "fox", "mountain_goat", "alpaca", "cow", "donkey", "shiba_inu"] else (2.8 if species_name in ["horse", "husky"] else 2.3))
-		animal.position = Vector3(randf_range(-65, 65), 5, randf_range(-65, 65))
-		animal.set("player", player)
-		add_child(animal)
+	# Keep the starting forest populated while giving each distant biome its own habitat.
+	# Distant animals remain dormant through the existing wildlife LOD until approached.
+	var habitats := [
+		{"center": Vector2(0.0, 0.0), "spread": Vector2(54.0, 54.0), "species": ["deer", "deer", "elk", "rabbit", "fox", "boar", "wolf", "bear"]},
+		{"center": Vector2(132.0, 0.0), "spread": Vector2(18.0, 58.0), "species": ["alpaca", "bull", "donkey", "horse"]},
+		{"center": Vector2(0.0, -132.0), "spread": Vector2(58.0, 18.0), "species": ["moose", "mountain_goat", "lynx", "husky"]},
+		{"center": Vector2(-132.0, 0.0), "spread": Vector2(18.0, 58.0), "species": ["deer", "fox", "bison", "rabbit"]},
+		{"center": Vector2(0.0, 132.0), "spread": Vector2(58.0, 18.0), "species": ["moose", "boar", "lynx", "deer"]}
+	]
+	for habitat in habitats:
+		var center: Vector2 = habitat["center"]
+		var spread: Vector2 = habitat["spread"]
+		for species_name in habitat["species"]:
+			var animal := CharacterBody3D.new()
+			animal.set_script(WILDLIFE_SCRIPT)
+			animal.set("species", species_name)
+			animal.set("hostile", species_name in ["wolf", "bear", "boar", "lynx"])
+			animal.set("move_speed", 1.8 if species_name in ["deer", "rabbit", "fox", "mountain_goat", "alpaca", "cow", "donkey", "shiba_inu"] else (2.8 if species_name in ["horse", "husky"] else 2.3))
+			animal.position = Vector3(center.x + randf_range(-spread.x, spread.x), 5.0, center.y + randf_range(-spread.y, spread.y))
+			animal.set("player", player)
+			add_child(animal)
 
 func _spawn_guide() -> void:
 	var guide := StaticBody3D.new()
