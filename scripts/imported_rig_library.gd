@@ -75,13 +75,13 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 	player.root_node = NodePath("..")
 	root.add_child(player)
 	var library := AnimationLibrary.new()
-	var states := ["idle", "walk", "run", "jump", "swim", "fall", "attack", "equip", "use", "interact", "land", "hurt"]
+	var states := ["idle", "walk", "run", "crouch", "crouch_walk", "jump", "swim", "fall", "attack", "equip", "use", "interact", "land", "hurt"]
 	for state in states:
 		var animation := Animation.new()
 		animation.resource_name = state
 		var durations := {"attack": 0.62, "equip": 0.58, "use": 0.52, "interact": 0.68, "land": 0.42, "jump": 0.72, "hurt": 0.48}
 		animation.length = float(durations.get(state, 1.0))
-		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "swim", "fall"] else Animation.LOOP_NONE
+		animation.loop_mode = Animation.LOOP_LINEAR if state in ["idle", "walk", "run", "crouch", "crouch_walk", "swim", "fall"] else Animation.LOOP_NONE
 		for bone_index in range(skeleton.get_bone_count()):
 			var bone_name := skeleton.get_bone_name(bone_index)
 			var role := _humanoid_bone_role(bone_name)
@@ -95,7 +95,7 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 			for key_index in range(5):
 				var phase := float(key_index) / 4.0
 				var angle := 0.0
-				if state in ["walk", "run", "swim"]:
+				if state in ["walk", "run", "crouch_walk", "swim"]:
 					angle = amplitude * sin(phase * TAU + (PI if role.begins_with("right") else 0.0))
 				elif state == "jump":
 					angle = amplitude * (0.35 if key_index == 0 or key_index == 4 else 1.0)
@@ -137,6 +137,8 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 	if role == "torso":
 		match state:
 			"walk": return 0.045
+			"crouch": return -0.24
+			"crouch_walk": return -0.22
 			"run": return 0.09
 			"jump": return -0.08
 			"swim": return 0.12
@@ -151,6 +153,8 @@ static func _humanoid_pose_angle(state: String, role: String) -> float:
 	var arm := role.ends_with("_arm")
 	match state:
 		"walk": return 0.52 if arm else 0.58
+		"crouch": return -0.18 if arm else 0.62
+		"crouch_walk": return -0.22 if arm else 0.48
 		"run": return 0.82 if arm else 0.92
 		"jump": return -0.72 if arm else 0.38
 		"swim": return 0.95 if arm else 0.42
@@ -173,6 +177,8 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 	var aliases := {
 		"idle": ["idle", "stand", "breath"],
 		"walk": ["walk", "locomotion"],
+		"crouch": ["crouch", "sneak_idle"],
+		"crouch_walk": ["crouch_walk", "sneak_walk"],
 		"run": ["run", "gallop", "jog", "sprint"],
 		"jump": ["jump", "hop"],
 		"swim": ["swim"],
