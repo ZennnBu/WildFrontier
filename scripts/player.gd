@@ -797,7 +797,7 @@ func _toggle_crouch() -> void:
 		standing_shape.height = 1.76
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = standing_shape
-		query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.88, 0.0))
+		query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.93, 0.0))
 		query.collision_mask = collision_mask
 		query.exclude = [get_rid()]
 		query.margin = 0.015
