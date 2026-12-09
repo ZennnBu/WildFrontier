@@ -1147,6 +1147,8 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	var leg_r := 0.0
 	var elbow_r := 0.0
 	var elbow_l := 0.0
+	var spine_lean := 0.0
+	var head_tilt := 0.0
 	var torso_twist := movement_turn_amount * 0.10
 	var head_turn := -movement_turn_amount * 0.07
 	match state:
@@ -1181,27 +1183,40 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 			torso_twist = -0.20
 		"dodge":
 			arm_l = -0.72
-			arm_r = -0.72
+			arm_r = -0.52
+			elbow_l = -0.38
+			elbow_r = -0.52
 			leg_l = 0.48
 			leg_r = -0.48
 			torso_twist = -0.32
+			spine_lean = -0.18
+			head_tilt = 0.10
 		"jump":
 			arm_l = -0.82
 			arm_r = -0.82
+			elbow_l = -0.22
+			elbow_r = -0.22
 			leg_l = 0.30
 			leg_r = -0.30
+			spine_lean = -0.12
 		"fall":
 			arm_l = -0.48
 			arm_r = -0.48
+			elbow_l = -0.18
+			elbow_r = -0.18
 			leg_l = 0.18
 			leg_r = -0.18
+			spine_lean = -0.08
 		"attack":
 			var p := 1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)
 			var strike := sin(p * PI)
 			arm_r = -1.35 * strike
 			arm_l = 0.20 * strike
 			elbow_r = -0.72 * strike
+			elbow_l = -0.16 * strike
 			torso_twist = 0.18 * strike
+			spine_lean = -0.10 * strike
+			head_tilt = -0.06 * strike
 		"equip":
 			arm_r = -0.88
 			elbow_r = -0.30
@@ -1222,8 +1237,11 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 		"swim":
 			arm_l = sin(phase * 0.7) * 0.68
 			arm_r = -sin(phase * 0.7) * 0.68
+			elbow_l = -0.26 - absf(arm_l) * 0.22
+			elbow_r = -0.26 - absf(arm_r) * 0.22
 			leg_l = sin(phase * 0.7) * 0.24
 			leg_r = -sin(phase * 0.7) * 0.24
+			spine_lean = -0.08
 		"swim_enter":
 			var splash_pose := sin((1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)) * PI)
 			arm_l = -0.95 * splash_pose
@@ -1244,8 +1262,9 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	_apply_imported_bone_pose(["thigh_r", "upperleg_r"], Vector3.RIGHT, leg_r, delta)
 	_apply_imported_bone_pose(["lowerarm_r", "lower_arm_r"], Vector3.RIGHT, elbow_r, delta)
 	_apply_imported_bone_pose(["lowerarm_l", "lower_arm_l"], Vector3.RIGHT, elbow_l, delta)
+	_apply_imported_bone_pose(["spine_02", "spine_01", "chest"], Vector3.RIGHT, spine_lean, delta)
 	_apply_imported_bone_pose(["spine_02", "spine_01", "chest"], Vector3.UP, torso_twist, delta)
-	_apply_imported_bone_pose(["head", "head_end"], Vector3.UP, head_turn, delta)
+	_apply_imported_bone_pose(["head", "head_end"], Vector3.UP, head_turn + head_tilt, delta)
 
 func _apply_imported_bone_pose(candidates: Array, axis: Vector3, angle: float, delta: float) -> void:
 	for candidate in candidates:
