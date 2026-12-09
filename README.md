@@ -56,7 +56,7 @@ There is no fixed ending implemented yet; the current goal is to complete the gu
 
 ## Controls
 
-**Touch:** left virtual joystick to move; drag the right side to look. On-screen buttons provide jump, sprint, view, interact, eat, drink, craft campfire, craft shelter, place campfire/shelter, save/load and graphics controls. Swimming activates automatically in the lake; use jump to rise.
+**Touch:** left virtual joystick to move; drag the right side to look. On-screen buttons provide jump, sprint, crouch, dodge, hit, equip, use, interact, view and menu actions. Open **MENU → Customize Touch Controls** to drag supported HUD controls, then adjust button size and opacity; choose **Save Control Layout** to keep the arrangement on the device or **Reset Control Layout** to restore defaults. The FPS and contextual interaction buttons can also be repositioned. Swimming activates automatically in the lake; use jump to rise.
 
 **Keyboard:** WASD / arrow keys to move, Space to jump or rise in water, V to switch camera, E to interact and F5 to save. Click to capture the mouse and right-click to release it on desktop.
 
