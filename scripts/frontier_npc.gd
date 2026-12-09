@@ -35,6 +35,8 @@ func _piece(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, mat: Materia
 
 func _ready() -> void:
 	add_to_group("interactable")
+	if not DialoguesLite.event_fired.is_connected(_on_dialogue_event):
+		DialoguesLite.event_fired.connect(_on_dialogue_event)
 	_build_ranger()
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -130,48 +132,129 @@ func interact() -> void:
 	_greeting_timer = 1.15
 	if not is_instance_valid(player):
 		return
+	var dialogue := DialogueLite.new()
+	dialogue.id = "frontier_guide_stage_%d" % GameState.quest_stage
+	dialogue.title = "Frontier Guide"
+	dialogue.entry = "intro"
+	var intro := DialogueNodeLite.new()
+	intro.id = "intro"
+	intro.speaker = "FRONTIER GUIDE"
+	intro.text = "Good to see you, Arin. What would you like to discuss?"
+	intro.choices = [
+		_make_dialogue_choice("Quest update", "quest"),
+		_make_dialogue_choice("Supply exchange", "trade"),
+		_make_dialogue_choice("Goodbye", "farewell")
+	]
+	var quest := DialogueNodeLite.new()
+	quest.id = "quest"
+	quest.speaker = "FRONTIER GUIDE"
+	quest.text = _quest_dialogue_text()
+	quest.event = "guide_quest"
+	var trade := DialogueNodeLite.new()
+	trade.id = "trade"
+	trade.speaker = "FRONTIER GUIDE"
+	trade.text = _trade_dialogue_text()
+	trade.event = "guide_trade"
+	var farewell := DialogueNodeLite.new()
+	farewell.id = "farewell"
+	farewell.speaker = "FRONTIER GUIDE"
+	farewell.text = "Stay safe out there. Keep an eye on your supplies."
+	dialogue.nodes = [intro, quest, trade, farewell]
+	DialoguesLite.start_dialogue(dialogue)
+
+
+func _make_dialogue_choice(choice_text: String, next_id: String) -> DialogueChoiceLite:
+	var choice := DialogueChoiceLite.new()
+	choice.text = choice_text
+	choice.next = next_id
+	return choice
+
+
+func _quest_dialogue_text() -> String:
+	match GameState.quest_stage:
+		0:
+			return "The valley needs a careful explorer. Gather 4 wood and 3 stone, then come back to me."
+		1:
+			if int(GameState.inventory.get("wood", 0)) >= 4 and int(GameState.inventory.get("stone", 0)) >= 3:
+				return "Excellent work. You have the supplies I asked for. I can prepare you for the next task."
+			return "Keep gathering. I still need 4 wood and 3 stone before we can move on."
+		2:
+			if bool(GameState.achievements.get("first_campfire", false)):
+				return "Your campfire is ready. Next, discover the lake to the west and the cave beyond the eastern ridge."
+			return "Craft a campfire with 4 wood and 3 stone, place it somewhere safe, then report back."
+		3:
+			if bool(GameState.discovered_locations.get("lake", false)) and bool(GameState.discovered_locations.get("cave", false)):
+				return "You have explored both landmarks. The valley is ready for you."
+			return "Explore the lake to the west and the cave beyond the eastern ridge, then return here."
+		_:
+			return "You have earned your place in this valley. Keep exploring and look after your supplies."
+
+
+func _trade_dialogue_text() -> String:
+	if GameState.quest_stage < 4:
+		return "Finish our first three valley tasks. After that, I can exchange supplies with you."
+	if int(GameState.achievements.get("guide_trade_day", -1)) == GameState.day:
+		return "We have already traded today. Come back tomorrow."
+	if int(GameState.inventory.get("berries", 0)) >= 3:
+		return "I can exchange 3 berries for 2 fresh water. Choose Supply exchange to complete the trade."
+	return "Bring me 3 berries and I can give you 2 fresh water, once each day."
+
+
+func _on_dialogue_event(event_id: String) -> void:
+	match event_id:
+		"guide_quest":
+			_handle_quest_interaction()
+		"guide_trade":
+			_handle_guide_trade()
+
+
+func _handle_quest_interaction() -> void:
 	if GameState.quest_stage == 0:
 		GameState.quest_stage = 1
 		GameState.add_item("wood", 2)
-		GameState.notification.emit("Quest 1: Gather 4 wood and 3 stone. Return to the guide.")
+		GameState.notification.emit("Quest started: Gather 4 wood and 3 stone.")
 	elif GameState.quest_stage == 1:
 		if int(GameState.inventory.get("wood", 0)) >= 4 and int(GameState.inventory.get("stone", 0)) >= 3:
 			GameState.quest_stage = 2
 			GameState.add_item("herb", 2)
-			GameState.notification.emit("Quest 1 complete! Quest 2: Craft and place a campfire.")
+			GameState.notification.emit("Quest complete! Next: Craft and place a campfire.")
 			GameState.unlock_achievement("valley_gatherer")
 		else:
-			GameState.notification.emit("Guide: You still need 4 wood and 3 stone.")
+			GameState.notification.emit("You still need 4 wood and 3 stone.")
 	elif GameState.quest_stage == 2:
 		if bool(GameState.achievements.get("first_campfire", false)):
 			GameState.quest_stage = 3
 			GameState.add_item("water", 2)
 			GameState.add_item("berries", 3)
 			GameState.unlock_achievement("frontier_friend")
-			GameState.notification.emit("Quest 2 complete! Quest 3: Discover the lake and cave, then return to me.")
+			GameState.notification.emit("Next task: Discover the lake and cave.")
 		else:
-			GameState.notification.emit("Guide: Craft a campfire with 4 wood and 3 stone, place it, then return.")
+			GameState.notification.emit("Place your crafted campfire, then return.")
 	elif GameState.quest_stage == 3:
 		if bool(GameState.discovered_locations.get("lake", false)) and bool(GameState.discovered_locations.get("cave", false)):
 			GameState.quest_stage = 4
 			GameState.add_item("herb", 3)
 			GameState.add_item("water", 3)
 			GameState.unlock_achievement("trailblazer")
-			GameState.notification.emit("Exploration quest complete! The whole valley is open to you.")
+			GameState.notification.emit("Exploration quest complete! The valley is open.")
 		else:
-			GameState.notification.emit("Guide: Explore the lake to the west and the cave beyond the eastern ridge, then return.")
+			GameState.notification.emit("Explore both the lake and the cave, then return.")
+
+
+func _handle_guide_trade() -> void:
+	if GameState.quest_stage < 4:
+		return
+	var last_trade_day := int(GameState.achievements.get("guide_trade_day", -1))
+	if last_trade_day == GameState.day:
+		GameState.notification.emit("Come back tomorrow for another supply exchange.")
+	elif int(GameState.inventory.get("berries", 0)) >= 3:
+		GameState.inventory["berries"] = int(GameState.inventory.get("berries", 0)) - 3
+		GameState.inventory_changed.emit()
+		GameState.add_item("water", 2)
+		GameState.achievements["guide_trade_day"] = GameState.day
+		GameState.notification.emit("Trade complete: 3 berries exchanged for 2 fresh water.")
 	else:
-		var last_trade_day := int(GameState.achievements.get("guide_trade_day", -1))
-		if last_trade_day == GameState.day:
-			GameState.notification.emit("Guide: Come back tomorrow for another supply exchange.")
-		elif int(GameState.inventory.get("berries", 0)) >= 3:
-			GameState.inventory["berries"] = int(GameState.inventory.get("berries", 0)) - 3
-			GameState.inventory_changed.emit()
-			GameState.add_item("water", 2)
-			GameState.achievements["guide_trade_day"] = GameState.day
-			GameState.notification.emit("Village trade complete: 3 berries exchanged for 2 fresh water.")
-		else:
-			GameState.notification.emit("Guide: I can trade 2 water for 3 berries once each day.")
+		GameState.notification.emit("You need 3 berries for 2 fresh water.")
 
 func _process(delta: float) -> void:
 	_idle_clock += delta
