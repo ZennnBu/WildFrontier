@@ -707,7 +707,7 @@ func _add_action_circle_button(parent: Node, caption: String, top_left: Vector2,
 	pressed.bg_color = tint.darkened(0.18)
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.name = "Touch_" + caption
-	button.pressed.connect(action)
+	button.pressed.connect(_run_mobile_action.bind(action))
 	parent.add_child(button)
 	mobile_control_nodes.append(button)
 	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
@@ -726,7 +726,7 @@ func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_r
 	button.offset_bottom = bottom_right.y
 	button.name = "Touch_" + caption
 	button.add_theme_font_size_override("font_size", 13)
-	button.pressed.connect(action)
+	button.pressed.connect(_run_mobile_action.bind(action))
 	parent.add_child(button)
 	mobile_control_nodes.append(button)
 	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
@@ -761,6 +761,10 @@ func _on_action_menu_selected(id: int) -> void:
 		17: _adjust_control_scale(-0.05)
 		18: _adjust_control_opacity(0.05)
 		19: _adjust_control_opacity(-0.05)
+
+func _run_mobile_action(action: Callable) -> void:
+	if not control_edit_mode and action.is_valid():
+		action.call()
 
 func _toggle_control_edit_mode() -> void:
 	control_edit_mode = not control_edit_mode
@@ -908,7 +912,7 @@ func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right:
 	button.offset_right = bottom_right.x
 	button.offset_bottom = bottom_right.y
 	button.add_theme_font_size_override("font_size", 13)
-	button.pressed.connect(action)
+	button.pressed.connect(_run_mobile_action.bind(action))
 	parent.add_child(button)
 
 func _hit_nearby() -> void:
