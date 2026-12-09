@@ -176,7 +176,7 @@ func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
 		if _is_lake_water(wx, wz):
-			instance.queue_free()
+			instance.free()
 			continue
 		instance.name = "Imported_" + asset_id
 		instance.position = Vector3(px, _height(wx, wz), pz)
