@@ -67,6 +67,7 @@ var dodge_timer := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
 var oxygen := 100.0
+var oxygen_damage_timer := 0.0
 var underwater := false
 var _last_underwater_audio_state := false
 var oxygen_bar: ProgressBar
@@ -978,12 +979,16 @@ func _physics_process(delta: float) -> void:
 		if underwater:
 			oxygen = maxf(0.0, oxygen - 12.0 * delta)
 			if oxygen <= 0.0:
-				GameState.health = maxf(0.0, GameState.health - 4.0 * delta)
+				oxygen_damage_timer += delta
+				if oxygen_damage_timer >= 1.0:
+					oxygen_damage_timer = 0.0
+					receive_damage(4.0)
 				velocity.y = maxf(velocity.y, 1.1)
 				crouch_toggled = false
 				player_capsule.height = 1.8
 				player_collision.position.y = 0.9
 		else:
+			oxygen_damage_timer = 0.0
 			oxygen = minf(100.0, oxygen + 24.0 * delta)
 	else:
 		oxygen = minf(100.0, oxygen + 35.0 * delta)
