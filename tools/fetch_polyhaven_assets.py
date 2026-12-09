@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download a checksum-verified, multi-layer CC0 environment pack for mobile."""
+"""Download a checksum-verified, expanded CC0 environment pack with verified assets and a mobile-safe 1K-first workflow."""
 from __future__ import annotations
 import hashlib
 import json
@@ -13,9 +13,9 @@ from urllib.parse import unquote, urlparse
 API = "https://api.polyhaven.com"
 USER_AGENT = "WildFrontier-AssetPipeline/1.2 (Godot Android)"
 ROOT = Path("assets/polyhaven")
-MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "shrub_02", "shrub_03", "shrub_04", "namaqualand_boulder_04", "namaqualand_boulder_06", "namaqualand_cliff_01", "rock_moss_set_02"]
-MAX_SINGLE_FILE_BYTES = 8 * 1024 * 1024
-MAX_ENVIRONMENT_PACK_BYTES = 120 * 1024 * 1024
+MODELS = ["tree_stump_01", "pine_roots", "fern_02", "grass_medium_01", "tree_small_02", "shrub_01", "flower_gazania", "boulder_01", "rock_moss_set_01", "rock_07", "dead_tree_trunk_02", "dead_quiver_trunk", "tree_stump_02", "shrub_02", "shrub_03", "shrub_04", "namaqualand_boulder_04", "namaqualand_boulder_06", "namaqualand_cliff_01", "rock_moss_set_02", "pine_sapling_medium", "pine_sapling_small", "fir_sapling_medium", "jacaranda_tree", "flower_ursinia", "flower_heliophila", "tree_small_01", "tree_stump_03", "rock_moss_set_03", "boulder_02", "shrub_05", "dead_tree_trunk_01"]
+MAX_SINGLE_FILE_BYTES = 16 * 1024 * 1024
+MAX_ENVIRONMENT_PACK_BYTES = 700 * 1024 * 1024
 BIOME_TERMS = {
     "forest": ("forest", "moss", "woodland"),
     "desert": ("sand", "desert", "sandstone", "drysoil"),
@@ -116,7 +116,7 @@ def choose_texture_assets():
                 ranked.append((score, str(asset_id)))
         ranked.sort(key=lambda item: (-item[0], item[1]))
         if ranked:
-            chosen[biome] = [asset_id for _, asset_id in ranked[:2]]
+            chosen[biome] = [asset_id for _, asset_id in ranked[:4]]
             used.update(chosen[biome])
     return chosen
 
