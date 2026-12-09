@@ -10,6 +10,7 @@ config/icon="res://assets/branding/wildfrontier_logo.svg"
 
 [autoload]
 GameState="*res://scripts/game_state.gd"
+DialoguesLite="*res://addons/dialogue_lite/dialogue_manager_lite.gd"
 
 [display]
 window/size/viewport_width=960
