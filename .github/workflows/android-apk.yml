@@ -1,7 +1,11 @@
 name: Build Wild Frontier Android APK
 
 on:
-  # APK exports remain manual.
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
