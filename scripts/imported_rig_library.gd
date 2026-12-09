@@ -113,10 +113,15 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 					angle = amplitude * action_weight
 				# Insert every key for every state; keeping this outside the final
 				# branch ensures idle and locomotion clips are fully authored too.
-				animation.track_insert_key(track, phase * animation.length, Quaternion(Vector3.RIGHT, angle))
+				animation.track_insert_key(track, phase * animation.length, Quaternion(_humanoid_pose_axis(role), angle))
 		library.add_animation(state, animation)
 	player.add_animation_library("", library)
 	return player
+
+static func _humanoid_pose_axis(role: String) -> Vector3:
+	if role == "torso" or role == "head":
+		return Vector3.UP
+	return Vector3.RIGHT
 
 static func _humanoid_bone_role(bone_name: String) -> String:
 	var name := bone_name.to_lower()
