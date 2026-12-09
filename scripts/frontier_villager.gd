@@ -13,6 +13,7 @@ var name_label: Label3D
 var pause_timer := 0.0
 var interaction_timer := 0.0
 var walk_clock := 0.0
+var work_clock := 0.0
 var body_mesh: MeshInstance3D
 var head_mesh: MeshInstance3D
 var left_arm: MeshInstance3D
@@ -124,7 +125,10 @@ func _physics_process(delta: float) -> void:
 		pause_timer = maxf(0.0, pause_timer - delta)
 		velocity.x = move_toward(velocity.x, 0.0, delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, delta * 3.0)
-		_animate_walk(0.0)
+		if _schedule_phase == "work":
+			_animate_work(delta)
+		else:
+			_animate_walk(0.0)
 		return
 	if route.size() < 2:
 		return
@@ -178,3 +182,29 @@ func _animate_sleep() -> void:
 	body_mesh.rotation.z = 0.0
 	head_mesh.rotation.x = 0.24
 	head_mesh.rotation.z = 0.0
+
+func _animate_work(delta: float) -> void:
+	work_clock += delta
+	var rhythm := sin(work_clock * 4.2)
+	var lift := 0.5 + 0.5 * sin(work_clock * 2.1)
+	body_mesh.position.y = 1.02 + absf(rhythm) * 0.018
+	head_mesh.rotation.x = -0.08 - lift * 0.06
+	head_mesh.rotation.z = sin(work_clock * 1.1) * 0.025
+	left_leg.rotation.x = 0.0
+	right_leg.rotation.x = 0.0
+	match role:
+		"herbalist":
+			left_arm.rotation.x = -0.42 + rhythm * 0.12
+			right_arm.rotation.x = -0.42 - rhythm * 0.12
+			left_arm.rotation.z = 0.12
+			right_arm.rotation.z = -0.12
+		"carpenter":
+			left_arm.rotation.x = -0.28
+			right_arm.rotation.x = -1.05 - maxf(0.0, rhythm) * 0.48
+			left_arm.rotation.z = 0.10
+			right_arm.rotation.z = -0.08
+		_:
+			left_arm.rotation.x = -0.18 - lift * 0.12
+			right_arm.rotation.x = -0.62 - lift * 0.16
+			left_arm.rotation.z = 0.08
+			right_arm.rotation.z = -0.28
