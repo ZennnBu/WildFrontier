@@ -60,7 +60,16 @@ func _biome_at(x: float, z: float) -> String:
 	return "forest"
 
 func _height(x: float, z: float) -> float:
-	return noise.get_noise_2d(x, z) * 4.0
+	return noise.get_noise_2d(x, z) * 4.0 - _lake_basin_depth(x, z)
+
+func _lake_basin_depth(x: float, z: float) -> float:
+	var distance := Vector2(x + 42.0, z - 28.0).length()
+	if distance >= 17.0:
+		return 0.0
+	return 2.6 * pow(1.0 - distance / 17.0, 1.35)
+
+func _is_lake_water(x: float, z: float) -> bool:
+	return Vector2(x + 42.0, z - 28.0).length() < 16.0
 
 func _key(pos: Vector3) -> Vector2i:
 	return Vector2i(floori(pos.x / CHUNK_SIZE), floori(pos.z / CHUNK_SIZE))
@@ -166,6 +175,9 @@ func _add_imported_asset_scatter(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			instance.queue_free()
+			continue
 		instance.name = "Imported_" + asset_id
 		instance.position = Vector3(px, _height(wx, wz), pz)
 		instance.rotation.y = rng.randf_range(0.0, TAU)
@@ -191,7 +203,7 @@ func _add_trees(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
-		if Vector2(wx, wz).length() < 14.0:
+		if Vector2(wx, wz).length() < 14.0 or _is_lake_water(wx, wz):
 			continue
 		var scale_factor := rng.randf_range(0.78, 1.55)
 		var base := Vector3(px, _height(wx, wz), pz)
@@ -246,8 +258,8 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(0.5, CHUNK_SIZE - 0.5)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
-		# Keep only a tiny clear spot at spawn; grass should reach the player's feet.
-		if Vector2(wx, wz).length() < 0.42:
+		# Keep only a tiny clear spot at spawn and keep vegetation out of the lake.
+		if Vector2(wx, wz).length() < 0.42 or _is_lake_water(wx, wz):
 			continue
 		var base := Vector3(px, _height(wx, wz) + 0.51, pz)
 		for blade_index in range(3):
@@ -267,6 +279,8 @@ func _add_grass(chunk: Node3D, key: Vector2i) -> void:
 				continue
 			var wx := chunk.position.x + px
 			var wz := chunk.position.z + pz
+			if _is_lake_water(wx, wz):
+				continue
 			var base := Vector3(px, _height(wx, wz) + 0.51, pz)
 			for blade_index in range(3):
 				var yaw := rng.randf_range(0.0, TAU)
@@ -310,6 +324,9 @@ func _add_undergrowth(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			shrub_multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
 		var scale_xz := rng.randf_range(0.38, 0.82)
 		var scale_y := rng.randf_range(0.30, 0.68)
 		var at := Vector3(px, _height(wx, wz) + scale_y * 0.42, pz)
@@ -338,6 +355,9 @@ func _add_undergrowth(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			flower_multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
 		var scale_factor := rng.randf_range(0.55, 1.25)
 		var at := Vector3(px, _height(wx, wz) + 0.13, pz)
 		flower_multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale_factor, scale_factor, scale_factor)), at))
@@ -370,6 +390,9 @@ func _add_forest_floor_details(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			rocks.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
 		var sx := rng.randf_range(0.22, 0.85)
 		var sy := rng.randf_range(0.18, 0.58)
 		var sz := rng.randf_range(0.24, 0.78)
@@ -401,6 +424,9 @@ func _add_forest_floor_details(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(3.0, CHUNK_SIZE - 3.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			logs.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
 		var length := rng.randf_range(1.5, 3.8)
 		var yaw := rng.randf_range(0.0, TAU)
 		var axis := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, PI * 0.5)
@@ -439,6 +465,10 @@ func _add_forest_floor_details(chunk: Node3D, key: Vector2i) -> void:
 		var pz := rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 		var wx := chunk.position.x + px
 		var wz := chunk.position.z + pz
+		if _is_lake_water(wx, wz):
+			stems.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			caps.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
 		var scale_factor := rng.randf_range(0.65, 1.25)
 		var ground_y := _height(wx, wz)
 		var at := Vector3(px, ground_y + 0.09 * scale_factor, pz)
