@@ -57,6 +57,9 @@ var imported_animation_state := ""
 var perf_label: Label
 var perf_refresh_timer := 0.0
 var footstep_timer := 0.0
+var movement_turn_amount := 0.0
+var locomotion_intensity := 0.0
+var idle_animation_clock := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -867,18 +870,31 @@ func _physics_process(delta: float) -> void:
 		speed = SPRINT_SPEED
 	else:
 		GameState.restore_stamina(0.12)
+	var horizontal_speed_before_move := Vector2(velocity.x, velocity.z).length()
 	if direction.length() > 0.05:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, atan2(-direction.x, -direction.z) - global_rotation.y, delta * 9.0)
-		walk_clock += delta * (13.0 if wants_sprint else 9.0)
-		animation_blend = move_toward(animation_blend, 1.0, delta * 5.5)
+		# Acceleration and braking give the explorer weight instead of instant arcade movement.
+		var acceleration := 13.5 if wants_sprint else 10.5
+		if swimming:
+			acceleration = 4.8
+		velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
+		var target_yaw := atan2(-direction.x, -direction.z) - global_rotation.y
+		var yaw_difference := wrapf(target_yaw - visual_root.rotation.y, -PI, PI)
+		movement_turn_amount = lerpf(movement_turn_amount, clampf(yaw_difference * 0.72, -1.0, 1.0), delta * 5.5)
+		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, target_yaw, delta * (7.0 if wants_sprint else 8.5))
+		var gait_rate := lerpf(7.0, 14.0, clampf(horizontal_speed_before_move / SPRINT_SPEED, 0.0, 1.0))
+		walk_clock += delta * gait_rate
+		animation_blend = move_toward(animation_blend, 1.0, delta * 3.8)
+		locomotion_intensity = move_toward(locomotion_intensity, clampf(speed / SPRINT_SPEED, 0.0, 1.0), delta * 2.8)
 		_animate_limbs(sin(walk_clock) * (0.95 if wants_sprint else 0.68) * (0.28 if swimming else 1.0))
 	else:
-		animation_blend = move_toward(animation_blend, 0.0, delta * 6.0)
+		animation_blend = move_toward(animation_blend, 0.0, delta * 4.2)
+		locomotion_intensity = move_toward(locomotion_intensity, 0.0, delta * 3.2)
+		movement_turn_amount = move_toward(movement_turn_amount, 0.0, delta * 4.0)
 		_animate_limbs(0.0)
-		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, 13.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 13.0 * delta)
+		idle_animation_clock += delta
 	if swimming and jump_buffer_timer > 0.0:
 		velocity.y = 3.4
 		jump_buffer_timer = 0.0
@@ -927,12 +943,13 @@ func _physics_process(delta: float) -> void:
 	landing_bounce = move_toward(landing_bounce, 0.0, delta * 3.8)
 	if is_instance_valid(visual_root):
 		var gait := sin(walk_clock * 2.0) * animation_blend
-		visual_root.position.y = absf(gait) * 0.045 - landing_bounce * 0.10
-		visual_root.rotation.z = lerpf(visual_root.rotation.z, -gait * 0.035, delta * 7.0)
+		visual_root.position.y = absf(gait) * 0.035 - landing_bounce * 0.10
+		# Subtle banking and counter-rotation sell body weight during sharp turns.
+		visual_root.rotation.z = lerpf(visual_root.rotation.z, -movement_turn_amount * 0.055 - gait * 0.022, delta * 6.5)
 		if is_instance_valid(torso_visual):
-			torso_visual.rotation.x = lerpf(torso_visual.rotation.x, -animation_blend * (0.06 if wants_sprint else 0.025) + landing_bounce * 0.12, delta * 7.0)
+			torso_visual.rotation.x = lerpf(torso_visual.rotation.x, -locomotion_intensity * 0.075 + landing_bounce * 0.12, delta * 6.0)
 		if is_instance_valid(head_visual):
-			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(walk_clock) * animation_blend * 0.025, delta * 6.0)
+			head_visual.rotation.x = lerpf(head_visual.rotation.x, sin(idle_animation_clock * 1.3) * 0.012 + sin(walk_clock) * animation_blend * 0.018, delta * 5.0)
 
 func _animate_imported_fallback(state: String, delta: float) -> void:
 	if not is_instance_valid(imported_skeleton):
@@ -942,19 +959,23 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	if is_instance_valid(imported_animation_player) and not IMPORTED_RIG_LIBRARY.choose_clip(imported_animation_player, state).is_empty():
 		return
 	var phase := walk_clock
-	var swing := sin(phase) * (0.72 if state == "run" else 0.48)
+	var swing := sin(phase) * (0.78 if state == "run" else 0.50) * maxf(locomotion_intensity, 0.25)
 	var arm_l := 0.0
 	var arm_r := 0.0
 	var leg_l := 0.0
 	var leg_r := 0.0
 	var elbow_r := 0.0
-	var torso_twist := 0.0
+	var elbow_l := 0.0
+	var torso_twist := movement_turn_amount * 0.10
+	var head_turn := -movement_turn_amount * 0.07
 	match state:
 		"walk", "run":
 			arm_l = swing
 			arm_r = -swing
 			leg_l = -swing
 			leg_r = swing
+			elbow_l = -0.10 - absf(swing) * 0.18
+			elbow_r = -0.10 - absf(swing) * 0.18
 		"jump":
 			arm_l = -0.82
 			arm_r = -0.82
@@ -999,7 +1020,9 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	_apply_imported_bone_pose(["thigh_l", "upperleg_l"], Vector3.RIGHT, leg_l, delta)
 	_apply_imported_bone_pose(["thigh_r", "upperleg_r"], Vector3.RIGHT, leg_r, delta)
 	_apply_imported_bone_pose(["lowerarm_r", "lower_arm_r"], Vector3.RIGHT, elbow_r, delta)
-	_apply_imported_bone_pose(["spine_02", "spine_01"], Vector3.UP, torso_twist, delta)
+	_apply_imported_bone_pose(["lowerarm_l", "lower_arm_l"], Vector3.RIGHT, elbow_l, delta)
+	_apply_imported_bone_pose(["spine_02", "spine_01", "chest"], Vector3.UP, torso_twist, delta)
+	_apply_imported_bone_pose(["head", "head_end"], Vector3.UP, head_turn, delta)
 
 func _apply_imported_bone_pose(candidates: Array, axis: Vector3, angle: float, delta: float) -> void:
 	for candidate in candidates:
