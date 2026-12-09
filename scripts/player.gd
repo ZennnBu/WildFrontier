@@ -68,6 +68,7 @@ var dodge_cooldown := 0.0
 var dodge_direction := Vector3.ZERO
 var oxygen := 100.0
 var underwater := false
+var _last_underwater_audio_state := false
 var oxygen_bar: ProgressBar
 var oxygen_caption: Label
 var player_collision: CollisionShape3D
@@ -966,6 +967,11 @@ func _physics_process(delta: float) -> void:
 				underwater = manager.is_underwater(global_position)
 	if is_instance_valid(camera):
 		camera.environment = underwater_environment if underwater else null
+	if underwater != _last_underwater_audio_state:
+		_last_underwater_audio_state = underwater
+		for audio_node in get_tree().get_nodes_in_group("frontier_audio"):
+			if audio_node.has_method("set_underwater_active"):
+				audio_node.call("set_underwater_active", underwater)
 	if swimming:
 		var vertical_target := -1.65 if crouch_toggled else 0.0
 		velocity.y = move_toward(velocity.y, vertical_target, delta * (3.2 if crouch_toggled else 2.0))
