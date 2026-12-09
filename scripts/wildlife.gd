@@ -41,6 +41,7 @@ var _drinking_timer := 0.0
 var _needs_water := false
 var _is_drinking := false
 var _water_target := Vector3(-42.0, 0.0, 14.0)
+var _herd_direction := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("wildlife")
@@ -373,6 +374,7 @@ func _physics_process(delta: float) -> void:
 	if _sense_timer <= 0.0:
 		_sense_timer = 1.2
 		_scan_for_predators()
+		_herd_direction = _calculate_herd_steering()
 	if think_timer <= 0.0:
 		think_timer = randf_range(2.0, 4.0)
 		if _needs_water and behaviour == Behaviour.WANDER:
@@ -401,6 +403,8 @@ func _physics_process(delta: float) -> void:
 		direction = (global_position - player.global_position).normalized()
 	elif global_position.distance_to(destination) > 1.2:
 		direction = (destination - global_position).normalized()
+	if behaviour == Behaviour.WANDER and _herd_direction.length() > 0.05 and not _needs_water:
+		direction = (direction + _herd_direction * 0.48).normalized()
 	if direction.length() > 0.05:
 		var hour := fposmod(float(GameState.world_time), 24.0)
 		var night_speed := 1.0
@@ -503,6 +507,35 @@ func _scan_for_predators() -> void:
 		if global_position.distance_to(animal.global_position) < 9.0:
 			receive_alarm(animal.global_position)
 			return
+
+func _calculate_herd_steering() -> Vector3:
+	if species not in ["deer", "elk", "moose", "mountain_goat", "bison"]:
+		return Vector3.ZERO
+	var center := Vector3.ZERO
+	var separation := Vector3.ZERO
+	var neighbours := 0
+	for animal in get_tree().get_nodes_in_group("wildlife"):
+		if animal == self or not is_instance_valid(animal) or not animal is Node3D:
+			continue
+		if animal.get("species") != species or animal.get("behaviour") == Behaviour.FLEE:
+			continue
+		var offset: Vector3 = global_position - animal.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance > 12.0:
+			continue
+		center += animal.global_position
+		neighbours += 1
+		if distance > 0.01 and distance < 3.4:
+			separation += offset.normalized() * (3.4 - distance) / 3.4
+	if neighbours == 0:
+		return Vector3.ZERO
+	center /= float(neighbours)
+	var cohesion := center - global_position
+	cohesion.y = 0.0
+	if cohesion.length() > 0.01:
+		cohesion = cohesion.normalized()
+	return (cohesion * 0.62 + separation * 1.35).normalized()
 
 func _pick_destination() -> void:
 	var herd_species := species in ["deer", "elk", "moose", "mountain_goat", "bison"]
