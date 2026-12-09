@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - ".github/workflows/android-apk.yml"
+      - "project.godot"
   workflow_dispatch:
 
 permissions:
