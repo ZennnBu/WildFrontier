@@ -726,8 +726,11 @@ func _add_left_button(parent: Node, caption: String, top_left: Vector2, bottom_r
 	button.offset_bottom = bottom_right.y
 	button.name = "Touch_" + caption
 	button.add_theme_font_size_override("font_size", 13)
+	button.name = "Touch_" + caption
 	button.pressed.connect(_run_mobile_action.bind(action))
 	parent.add_child(button)
+	mobile_control_nodes.append(button)
+	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
 	mobile_control_nodes.append(button)
 	button.gui_input.connect(func(event: InputEvent): _on_mobile_control_gui_input(event, button))
 
