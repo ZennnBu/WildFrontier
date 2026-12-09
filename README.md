@@ -31,6 +31,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, antlers/horns, ear tufts, coat spots, chest patches, eye catchlights, cheek and muzzle markings, shoulder fur, tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 24 spawned animals per world session, distributed across the Forest, Desert, Snowfields, Autumnwood and Swamplands habitats.
 - Detailed Frontier Guide NPC with ranger hat, eyes, scarf, backpack flap/clasp, cross-body strap, belt, utility pouches and a three-stage gathering, campfire and exploration quest.
 - Branching Frontier Guide conversations powered by SELODEV Dialogue Lite: choose quest updates, supply exchanges or end the conversation; dialogue choices trigger the existing quest and trade logic without replacing the game's inventory or save system.
+- SELODEV Equipment Lite and Stats Lite are integrated into the Trail Hatchet: the equipment rig tracks the weapon slot, and the stat modifier changes melee damage from 9 to 22 while equipped, then restores it on unequip.
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
 - Day/night lighting, fog changes and a local rain-particle effect.
@@ -118,4 +119,4 @@ A separate **Validate Godot Project** GitHub Actions workflow runs a headless Go
 
 ## Third-party code and licenses
 
-- `addons/dialogue_lite/` includes SELODEV Dialogue Lite source code, used under the MIT License. The original copyright and license notice is preserved in `addons/dialogue_lite/LICENSE`. The rest of Wild Frontier's game systems remain its existing project code.
+- `addons/dialogue_lite/`, `addons/equipment_lite/`, and `addons/stats_skills_lite/` include selected SELODEV Lite source code, used under their MIT Licenses. Original copyright and license notices are preserved in each addon's `LICENSE` file. The rest of Wild Frontier's game systems remain its existing project code.
