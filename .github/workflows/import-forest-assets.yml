@@ -45,5 +45,15 @@ jobs:
             exit 0
           fi
           git commit -m "Import CC0 environment, character and wildlife assets"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          # Main can receive normal development commits while the asset pack downloads.
+          # Rebase and retry rather than losing a completed asset import to a push race.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "Push race on attempt ${attempt}; retrying after fetching Main."
+            sleep 2
+          done
+          echo "Could not publish imported assets after five attempts."
+          exit 1
