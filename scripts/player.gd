@@ -1066,7 +1066,8 @@ func _show_notice(message: String) -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d" % [
+	hud_label.text = "%s  •  DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d" % [
+		GameState.PLAYER_NAME,
 		GameState.day, int(GameState.world_time), int(fposmod(GameState.world_time * 60.0, 60.0)),
 		int(GameState.health), int(GameState.hunger), int(GameState.thirst), int(GameState.stamina),
 		int(GameState.inventory.get("wood", 0)), int(GameState.inventory.get("stone", 0)),
