@@ -995,6 +995,7 @@ func _physics_process(delta: float) -> void:
 			oxygen_damage_timer = 0.0
 			oxygen = minf(100.0, oxygen + 24.0 * delta)
 	else:
+		oxygen_damage_timer = 0.0
 		oxygen = minf(100.0, oxygen + 35.0 * delta)
 	if not swimming and not is_on_floor():
 		velocity.y -= gravity * delta
@@ -1352,7 +1353,7 @@ func _refresh_hud() -> void:
 		oxygen_caption.visible = show_oxygen
 		oxygen_caption.text = "UNDERWATER OXYGEN" if underwater else "OXYGEN"
 	if underwater:
-		water_status = "UNDERWATER  •  OXYGEN %d%%  •  C TO SURFACE" % int(oxygen)
+		water_status = "UNDERWATER  •  OXYGEN %d%%  •  JUMP TO SURFACE" % int(oxygen)
 	elif oxygen < 100.0 or is_in_water_at_player():
 		water_status = "SWIMMING  •  OXYGEN %d%%  •  C TO DIVE" % int(oxygen)
 	hud_label.text = "%s  •  DAY %d  %02d:%02d\nHP %d  FOOD %d  WATER %d  STAMINA %d\nWOOD %d  STONE %d  BERRIES %d  HERBS %d  FIRE %d  SHELTER %d\nQUEST %d\n%s" % [
