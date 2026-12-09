@@ -191,7 +191,7 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 		"strafe_right": ["strafe_right", "right_strafe"],
 		"strafe_back": ["strafe_back", "backpedal"],
 		"dodge": ["dodge", "roll", "evade"],
-		"crouch": ["crouch", "sneak_idle"],
+		"crouch": ["crouch", "sneak_idle", "crawl"],
 		"crouch_walk": ["crouch_walk", "sneak_walk"],
 		"run": ["run", "gallop", "jog", "sprint"],
 		"jump": ["jump", "hop"],
@@ -203,8 +203,7 @@ static func choose_clip(player: AnimationPlayer, state: String) -> String:
 		"use": ["use", "drink", "consume"],
 		"interact": ["interact", "gather", "pick"],
 		"hurt": ["hurt", "hit_react", "damage", "stagger"],
-		"sit": ["sit"],
-		"crouch": ["crouch", "crawl"]
+		"sit": ["sit"]
 	}
 	var terms: Array = aliases.get(state, [state])
 	var names := player.get_animation_list()
