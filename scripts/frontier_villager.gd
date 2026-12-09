@@ -23,6 +23,7 @@ var right_leg: MeshInstance3D
 var _world: Node
 var home_position := Vector3.ZERO
 var resting_at_home := false
+var idle_clock := 0.0
 
 func _material(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -119,6 +120,7 @@ func _physics_process(delta: float) -> void:
 	interaction_timer = maxf(0.0, interaction_timer - delta)
 	if resting_at_home and _schedule_phase == "night":
 		velocity = Vector3.ZERO
+		idle_clock += delta
 		_animate_sleep()
 		return
 	if pause_timer > 0.0:
@@ -128,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		if _schedule_phase == "work":
 			_animate_work(delta)
 		else:
-			_animate_walk(0.0)
+			_animate_idle(delta)
 		return
 	if route.size() < 2:
 		return
@@ -171,14 +173,31 @@ func _animate_walk(amount: float) -> void:
 	head_mesh.rotation.x = -0.16 * gesture + sin(walk_clock * 2.2) * 0.025
 	head_mesh.rotation.z = sin(walk_clock * 1.4) * 0.025
 
+func _animate_idle(delta: float) -> void:
+	idle_clock += delta
+	var breath := sin(idle_clock * 1.7) * 0.018
+	var glance := sin(idle_clock * 0.62 + float(get_instance_id() % 17)) * 0.045
+	body_mesh.position.y = 1.02 + breath
+	body_mesh.rotation.z = sin(idle_clock * 0.8) * 0.012
+	head_mesh.rotation.x = sin(idle_clock * 0.9) * 0.025
+	head_mesh.rotation.y = glance
+	head_mesh.rotation.z = sin(idle_clock * 0.55) * 0.018
+	left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.04, clampf(delta * 3.0, 0.0, 1.0))
+	right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.04, clampf(delta * 3.0, 0.0, 1.0))
+	left_arm.rotation.z = lerpf(left_arm.rotation.z, 0.0, clampf(delta * 3.0, 0.0, 1.0))
+	right_arm.rotation.z = lerpf(right_arm.rotation.z, 0.0, clampf(delta * 3.0, 0.0, 1.0))
+	left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, clampf(delta * 3.0, 0.0, 1.0))
+	right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, clampf(delta * 3.0, 0.0, 1.0))
+
 func _animate_sleep() -> void:
+	var breathing := sin(idle_clock * 1.25) * 0.012
+	body_mesh.position.y = 1.0 + breathing
 	left_arm.rotation.x = 0.12
 	right_arm.rotation.x = 0.12
 	left_arm.rotation.z = -0.08
 	right_arm.rotation.z = 0.08
 	left_leg.rotation.x = 0.0
 	right_leg.rotation.x = 0.0
-	body_mesh.position.y = 1.0
 	body_mesh.rotation.z = 0.0
 	head_mesh.rotation.x = 0.24
 	head_mesh.rotation.z = 0.0
