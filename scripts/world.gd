@@ -1038,7 +1038,7 @@ func _add_lake(at: Vector3) -> void:
 	mesh.bottom_radius = 17.0
 	mesh.height = 0.12
 	water.mesh = mesh
-	water.position = at + Vector3(0, 0.2, 0)
+	water.position = Vector3(at.x, water_surface_height(), at.z)
 	var water_material := ShaderMaterial.new()
 	water_material.shader = preload("res://shaders/water_surface.gdshader")
 	lake_water_material = water_material
@@ -1051,7 +1051,7 @@ func _add_lake(at: Vector3) -> void:
 func _add_lake_dock(center: Vector3) -> void:
 	var dock := Node3D.new()
 	dock.name = "LakesideTimberDock"
-	dock.position = center + Vector3(0.0, 0.18, -13.0)
+	dock.position = Vector3(center.x, water_surface_height() + 0.18, center.z - 13.0)
 	add_child(dock)
 	var timber := StandardMaterial3D.new()
 	timber.albedo_color = Color(0.30, 0.19, 0.11)
