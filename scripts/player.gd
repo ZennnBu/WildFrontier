@@ -15,6 +15,7 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var spring_arm: SpringArm3D
 var camera: Camera3D
+var underwater_environment: Environment
 var joystick: Control
 var first_person := false
 var jump_requested := false
@@ -473,6 +474,15 @@ func _build_camera() -> void:
 	camera.fov = 76.0
 	spring_arm.add_child(camera)
 	camera.current = true
+	underwater_environment = Environment.new()
+	underwater_environment.background_mode = Environment.BG_COLOR
+	underwater_environment.background_color = Color(0.012, 0.085, 0.14)
+	underwater_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	underwater_environment.ambient_light_color = Color(0.08, 0.30, 0.38)
+	underwater_environment.ambient_light_energy = 0.48
+	underwater_environment.fog_enabled = true
+	underwater_environment.fog_light_color = Color(0.035, 0.22, 0.30)
+	underwater_environment.fog_density = 0.042
 
 func _build_mobile_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -954,6 +964,8 @@ func _physics_process(delta: float) -> void:
 			swimming = manager.is_in_water(global_position)
 			if swimming and manager.has_method("is_underwater"):
 				underwater = manager.is_underwater(global_position)
+	if is_instance_valid(camera):
+		camera.environment = underwater_environment if underwater else null
 	if swimming:
 		var vertical_target := -1.65 if crouch_toggled else 0.0
 		velocity.y = move_toward(velocity.y, vertical_target, delta * (3.2 if crouch_toggled else 2.0))
