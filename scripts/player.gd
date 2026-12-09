@@ -943,7 +943,6 @@ func _physics_process(delta: float) -> void:
 		oxygen = minf(100.0, oxygen + 35.0 * delta)
 	if not swimming and not is_on_floor():
 		velocity.y -= gravity * delta
-		velocity.y -= gravity * delta
 	var stick := Vector2.ZERO
 	if is_instance_valid(joystick):
 		stick = joystick.get("vector")
