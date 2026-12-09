@@ -249,6 +249,39 @@ func _dress_imported_explorer(model: Node3D) -> void:
 	_attach_rigged_clothing(skeleton, ["thigh_l", "upperleg_l"], "LeftFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
 	_attach_rigged_clothing(skeleton, ["thigh_r", "upperleg_r"], "RightFieldTrousers", Vector3(0.0, -0.20, 0.0), Vector3(0.22, 0.48, 0.24), Color(0.075, 0.105, 0.12))
 	_attach_rigged_clothing(skeleton, ["spine_02", "spine_01", "chest"], "ExplorerBackpack", Vector3(0.0, 0.08, -0.19), Vector3(0.34, 0.46, 0.16), Color(0.075, 0.095, 0.075))
+	# Field-kit details are bone-attached and follow Arin's authored animations.
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "JacketFrontZip", Vector3(0.0, 0.08, -0.142), Vector3(0.018, 0.40, 0.018), Color(0.36, 0.40, 0.37))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "JacketLeftPocket", Vector3(-0.135, -0.105, -0.145), Vector3(0.12, 0.13, 0.025), Color(0.075, 0.135, 0.13))
+	_attach_outfit_detail(skeleton, ["spine_02", "spine_01", "chest"], "JacketRightPocket", Vector3(0.135, -0.105, -0.145), Vector3(0.12, 0.13, 0.025), Color(0.075, 0.135, 0.13))
+	_attach_outfit_detail(skeleton, ["pelvis", "hips"], "UtilityBeltBuckle", Vector3(0.0, -0.02, -0.135), Vector3(0.09, 0.07, 0.025), Color(0.48, 0.39, 0.22))
+	_attach_outfit_detail(skeleton, ["thigh_l", "upperleg_l"], "LeftCargoPocket", Vector3(0.0, -0.18, -0.13), Vector3(0.16, 0.17, 0.035), Color(0.065, 0.09, 0.105))
+	_attach_outfit_detail(skeleton, ["thigh_r", "upperleg_r"], "RightCargoPocket", Vector3(0.0, -0.18, -0.13), Vector3(0.16, 0.17, 0.035), Color(0.065, 0.09, 0.105))
+
+
+func _attach_outfit_detail(skeleton: Skeleton3D, bone_candidates: Array, part_name: String, local_position: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var bone_name := ""
+	for candidate in bone_candidates:
+		if skeleton.find_bone(str(candidate)) >= 0:
+			bone_name = str(candidate)
+			break
+	if bone_name.is_empty():
+		return
+	var attachment := BoneAttachment3D.new()
+	attachment.name = part_name + "Attachment"
+	attachment.bone_name = bone_name
+	skeleton.add_child(attachment)
+	var detail := MeshInstance3D.new()
+	detail.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	detail.mesh = mesh
+	detail.position = local_position
+	detail.scale = dimensions
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.86
+	detail.material_override = material
+	attachment.add_child(detail)
 
 
 func refresh_backpack_appearance() -> void:
