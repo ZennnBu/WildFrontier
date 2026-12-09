@@ -31,6 +31,7 @@ var _head_bone_index := -1
 var _tail_bone_index := -1
 var _imported_animal_animation_player: AnimationPlayer
 var _imported_animal_animation_state := ""
+var _imported_animal_animation_mode := ""
 var _wildlife_call_timer := 0.0
 var _alert_timer := 0.0
 var _lod_timer := 0.0
@@ -47,12 +48,15 @@ var _idle_glance_direction := 0.0
 var _tail_flick_timer := 0.0
 var _imported_idle_variant_timer := 0.0
 var _imported_idle_variants: Array[String] = []
+var _imported_idle_variant_timer := 0.0
+var _imported_idle_variants: Array[String] = []
 
 func _ready() -> void:
 	add_to_group("wildlife")
 	_build_creature()
 	_pick_destination()
 	_idle_action_timer = randf_range(2.0, 6.0)
+	_imported_idle_variant_timer = randf_range(7.0, 13.0)
 	_imported_idle_variant_timer = randf_range(7.0, 13.0)
 	_wildlife_call_timer = randf_range(9.0, 18.0)
 	_water_need_timer = randf_range(24.0, 52.0)
@@ -290,11 +294,41 @@ func _load_imported_animal() -> void:
 func _update_imported_animal_animation(state: String) -> void:
 	if not is_instance_valid(_imported_animal_animation_player):
 		return
-	var clip: String = IMPORTED_RIG_LIBRARY.choose_clip(_imported_animal_animation_player, state)
-	if clip.is_empty() or clip == _imported_animal_animation_state:
+	if state == _imported_animal_animation_mode:
 		return
+	var clip: String = IMPORTED_RIG_LIBRARY.choose_clip(_imported_animal_animation_player, state)
+	if clip.is_empty():
+		return
+	_imported_animal_animation_mode = state
 	_imported_animal_animation_state = clip
 	_imported_animal_animation_player.play(clip, 0.28, 1.0 if state != "run" else 1.12)
+	if state != "idle":
+		_imported_idle_variant_timer = randf_range(7.0, 13.0)
+
+func _play_imported_idle_variation(delta: float) -> void:
+	if not is_instance_valid(_imported_animal_animation_player):
+		return
+	_imported_idle_variant_timer -= delta
+	if _imported_idle_variant_timer > 0.0:
+		return
+	_imported_idle_variant_timer = randf_range(8.0, 15.0)
+	if _imported_idle_variants.is_empty():
+		for animation_name in _imported_animal_animation_player.get_animation_list():
+			var normalized := str(animation_name).to_lower().replace(" ", "_")
+			if normalized.contains("idle_2") or normalized.contains("idle_headlow"):
+				_imported_idle_variants.append(str(animation_name))
+	if _imported_idle_variants.is_empty():
+		return
+	var current_clip := _imported_animal_animation_state.to_lower()
+	var choices: Array[String] = []
+	for variant in _imported_idle_variants:
+		if variant.to_lower() != current_clip:
+			choices.append(variant)
+	if choices.is_empty():
+		return
+	var selected := choices[randi_range(0, choices.size() - 1)]
+	_imported_animal_animation_state = selected
+	_imported_animal_animation_player.play(selected, 0.35)
 	if state != "idle":
 		_imported_idle_variant_timer = randf_range(7.0, 13.0)
 
@@ -470,6 +504,8 @@ func _physics_process(delta: float) -> void:
 		_skeleton.set_bone_pose_rotation(bone_index, current_pose.slerp(target_pose, clampf(delta * 9.0, 0.0, 1.0)))
 	var moving := direction.length() > 0.05
 	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing or _is_drinking else "idle")))
+	if not moving and not _grazing and not _is_drinking and behaviour == Behaviour.WANDER:
+		_play_imported_idle_variation(delta)
 	if not moving and not _grazing and not _is_drinking and behaviour == Behaviour.WANDER:
 		_play_imported_idle_variation(delta)
 	if not moving and behaviour == Behaviour.WANDER and _idle_glance_timer <= 0.0:
