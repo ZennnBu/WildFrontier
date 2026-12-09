@@ -1025,7 +1025,14 @@ func _physics_process(delta: float) -> void:
 	dodge_requested = false
 	var wants_sprint := sprint_toggled or sprint_requested or Input.is_action_pressed("sprint")
 	var speed := 2.8 if swimming else (1.85 if crouch_toggled else WALK_SPEED)
-	if wants_sprint and not crouch_toggled and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
+	var sprinting_in_water := false
+	if swimming:
+		if wants_sprint and input_vector.length() > 0.1 and GameState.spend_stamina(0.10):
+			speed = 3.8
+			sprinting_in_water = true
+		else:
+			GameState.restore_stamina(0.12)
+	elif wants_sprint and not crouch_toggled and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
 		speed = SPRINT_SPEED
 	else:
 		GameState.restore_stamina(0.12)
@@ -1037,7 +1044,7 @@ func _physics_process(delta: float) -> void:
 		# Acceleration and braking give the explorer weight instead of instant arcade movement.
 		var acceleration := 13.5 if wants_sprint else 10.5
 		if swimming:
-			acceleration = 4.8
+			acceleration = 6.2 if sprinting_in_water else 4.8
 		velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 		velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
 		var target_yaw := 0.0 if weapon_equipped else atan2(-direction.x, -direction.z) - global_rotation.y
