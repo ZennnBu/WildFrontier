@@ -84,6 +84,8 @@ This is an evolving prototype, not a finished commercial-scale open-world game. 
 - Reworked the virtual joystick to track active screen touches in viewport-to-control coordinates.
 - Restored grass clumps close to the starting area and assigned an explicit MultiMesh visibility AABB to the grass batch.
 - Improved the explorer's face, harness, backpack fittings, utility pouches, and equipment presentation.
+- Expanded Arin's imported-rig field outfit with bone-attached shoulder harness straps, backpack bedroll and side pouches, cargo knee pads and hiking boots. The pieces follow the imported skeleton rather than floating as world-space props.
+- Increased streamed forest trees from 38 to 42 per chunk and added a fourth varied canopy cluster per tree, with wider and more irregular crown silhouettes. Trees remain MultiMesh-batched to limit draw-call growth.
 - Added animal idle head/ear motion and extra species-specific silhouette details, plus a subtle guide idle animation and collectible resource glows.
 - Expanded the deterministic world resource field with up to 56 additional biome-weighted gathering spots across the wider map (desert stone/herbs, snowfield stone/wood, autumn berries/herbs/wood and swamp herbs/berries).
 - Gathered resource nodes now enter a regrowth cycle instead of disappearing permanently: wood/stone return after 150 seconds, while berries/herbs return after 75 seconds.
