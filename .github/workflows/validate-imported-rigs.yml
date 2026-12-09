@@ -36,22 +36,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Godot 4.4.1
+      - name: Install Godot 4.5.2
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_linux.x86_64.zip \
             -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          chmod +x /tmp/godot/Godot_v4.5.2-stable_linux.x86_64
       - name: Import model resources
         run: |
           set -euo pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          /tmp/godot/Godot_v4.5.2-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Shader compilation failed|Shader error" /tmp/godot-import.log; then
             exit 1
           fi
       - name: Validate explorer and every manifest animal
         run: |
           set -euo pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tests/validate_imported_rigs.gd
+          /tmp/godot/Godot_v4.5.2-stable_linux.x86_64 --headless --path . --script res://tests/validate_imported_rigs.gd
