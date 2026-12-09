@@ -220,6 +220,562 @@
         "Jenelle van Heerden": "All"
       },
       "source": "https://polyhaven.com/a/flower_heliophila"
+    },
+    "dead_tree_trunk": {
+      "name": "Dead Tree Trunk",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/dead_tree_trunk"
+    },
+    "dry_branches_medium_01": {
+      "name": "Dry Branches Medium 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/dry_branches_medium_01/dry_branches_medium_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "source": "https://polyhaven.com/a/dry_branches_medium_01"
+    },
+    "mountainside": {
+      "name": "Mountainside",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/mountainside/mountainside_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Dario Barresi": "Photography",
+        "Rico Cilliers": "processing"
+      },
+      "source": "https://polyhaven.com/a/mountainside"
+    },
+    "outdoor_table_chair_set_01": {
+      "name": "Outdoor Table Chair Set 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/outdoor_table_chair_set_01/outdoor_table_chair_set_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/outdoor_table_chair_set_01"
+    },
+    "planter_box_01": {
+      "name": "Planter Box 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/planter_box_01/planter_box_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/planter_box_01"
+    },
+    "planter_box_02": {
+      "name": "Planter Box 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/planter_box_02/planter_box_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/planter_box_02"
+    },
+    "planter_box_03": {
+      "name": "Planter Box 03",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/planter_box_03/planter_box_03_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/planter_box_03"
+    },
+    "shrub_sorrel_01": {
+      "name": "Shrub Sorrel 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/shrub_sorrel_01/shrub_sorrel_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "source": "https://polyhaven.com/a/shrub_sorrel_01"
+    },
+    "single_root": {
+      "name": "Single Root",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/single_root/single_root_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "source": "https://polyhaven.com/a/single_root"
+    },
+    "Rockingchair_01": {
+      "name": "Rockingchair 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/Rockingchair_01/Rockingchair_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jorge Camacho": "All"
+      },
+      "source": "https://polyhaven.com/a/Rockingchair_01"
+    },
+    "anthurium_botany_01": {
+      "name": "Anthurium Botany 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/anthurium_botany_01/anthurium_botany_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/anthurium_botany_01"
+    },
+    "calathea_orbifolia_01": {
+      "name": "Calathea Orbifolia 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/calathea_orbifolia_01/calathea_orbifolia_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/calathea_orbifolia_01"
+    },
+    "coastal_cliff_01": {
+      "name": "Coastal Cliff 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/coastal_cliff_01/coastal_cliff_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "Photography, processing",
+        "Rico Cilliers": "cleanup"
+      },
+      "source": "https://polyhaven.com/a/coastal_cliff_01"
+    },
+    "dandelion_01": {
+      "name": "Dandelion 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/dandelion_01/dandelion_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "Modeling"
+      },
+      "source": "https://polyhaven.com/a/dandelion_01"
+    },
+    "didelta_spinosa": {
+      "name": "Didelta Spinosa",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/didelta_spinosa/didelta_spinosa_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "source": "https://polyhaven.com/a/didelta_spinosa"
+    },
+    "modern_coffee_table_01": {
+      "name": "Modern Coffee Table 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/modern_coffee_table_01/modern_coffee_table_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Amin": "All"
+      },
+      "source": "https://polyhaven.com/a/modern_coffee_table_01"
+    },
+    "modern_coffee_table_02": {
+      "name": "Modern Coffee Table 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/modern_coffee_table_02/modern_coffee_table_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Amin": "All"
+      },
+      "source": "https://polyhaven.com/a/modern_coffee_table_02"
+    },
+    "modular_street_seating": {
+      "name": "Modular Street Seating",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/modular_street_seating/modular_street_seating_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Stuart Attenborrow": "All"
+      },
+      "source": "https://polyhaven.com/a/modular_street_seating"
+    },
+    "moss_01": {
+      "name": "Moss 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/moss_01/moss_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/moss_01"
+    },
+    "namaqualand_boulder_02": {
+      "name": "Namaqualand Boulder 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Greg Zaal": "Photography",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_boulder_02"
+    },
+    "namaqualand_boulder_03": {
+      "name": "Namaqualand Boulder 03",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_boulder_03/namaqualand_boulder_03_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "modeling",
+        "Dario Barresi": "Photography"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_boulder_03"
+    },
+    "namaqualand_boulder_05": {
+      "name": "Namaqualand Boulder 05",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_boulder_05/namaqualand_boulder_05_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "modeling",
+        "Dario Barresi": "Photography"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_boulder_05"
+    },
+    "namaqualand_boulders_01": {
+      "name": "Namaqualand Boulders 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_boulders_01/namaqualand_boulders_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Greg Zaal": "Photography",
+        "Jenelle van Heerden": "modeling"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_boulders_01"
+    },
+    "namaqualand_cliff_02": {
+      "name": "Namaqualand Cliff 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/namaqualand_cliff_02/namaqualand_cliff_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Dario Barresi": "Photography",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/namaqualand_cliff_02"
+    },
+    "nettle_plant": {
+      "name": "Nettle Plant",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/nettle_plant/nettle_plant_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/nettle_plant"
+    },
+    "pachira_aquatica_01": {
+      "name": "Pachira Aquatica 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/pachira_aquatica_01/pachira_aquatica_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "source": "https://polyhaven.com/a/pachira_aquatica_01"
+    },
+    "painted_wooden_bench": {
+      "name": "Painted Wooden Bench",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/painted_wooden_bench/painted_wooden_bench_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/painted_wooden_bench"
+    },
+    "painted_wooden_chair_01": {
+      "name": "Painted Wooden Chair 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/painted_wooden_chair_01/painted_wooden_chair_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kuutti Siitonen": "All"
+      },
+      "source": "https://polyhaven.com/a/painted_wooden_chair_01"
+    },
+    "painted_wooden_chair_02": {
+      "name": "Painted Wooden Chair 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/painted_wooden_chair_02/painted_wooden_chair_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/painted_wooden_chair_02"
+    },
+    "painted_wooden_stool": {
+      "name": "Painted Wooden Stool",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/painted_wooden_stool/painted_wooden_stool_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/painted_wooden_stool"
+    },
+    "painted_wooden_table": {
+      "name": "Painted Wooden Table",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/painted_wooden_table/painted_wooden_table_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/painted_wooden_table"
+    },
+    "periwinkle_plant": {
+      "name": "Periwinkle Plant",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/periwinkle_plant/periwinkle_plant_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/periwinkle_plant"
+    },
+    "rock_09": {
+      "name": "Rock 09",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/rock_09/rock_09_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "source": "https://polyhaven.com/a/rock_09"
+    },
+    "rock_face_01": {
+      "name": "Rock Face 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/rock_face_01/rock_face_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Dario Barresi": "All"
+      },
+      "source": "https://polyhaven.com/a/rock_face_01"
+    },
+    "rock_face_02": {
+      "name": "Rock Face 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/rock_face_02/rock_face_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Dario Barresi": "All",
+        "Rico Cilliers": "processing"
+      },
+      "source": "https://polyhaven.com/a/rock_face_02"
+    },
+    "root_cluster_01": {
+      "name": "Root Cluster 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/root_cluster_01/root_cluster_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "Photography",
+        "Rico Cilliers": "photography, processing"
+      },
+      "source": "https://polyhaven.com/a/root_cluster_01"
+    },
+    "root_cluster_02": {
+      "name": "Root Cluster 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/root_cluster_02/root_cluster_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "source": "https://polyhaven.com/a/root_cluster_02"
+    },
+    "weed_plant_02": {
+      "name": "Weed Plant 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/weed_plant_02/weed_plant_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "Modeling"
+      },
+      "source": "https://polyhaven.com/a/weed_plant_02"
+    },
+    "wooden_barrels_01": {
+      "name": "Wooden Barrels 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/wooden_barrels_01/wooden_barrels_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/wooden_barrels_01"
+    },
+    "wooden_crate_01": {
+      "name": "Wooden Crate 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/wooden_crate_01/wooden_crate_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/wooden_crate_01"
+    },
+    "wooden_crate_02": {
+      "name": "Wooden Crate 02",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/wooden_crate_02/wooden_crate_02_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "modeling",
+        "Jurita Burger": "graphic design"
+      },
+      "source": "https://polyhaven.com/a/wooden_crate_02"
+    },
+    "wooden_lantern_01": {
+      "name": "Wooden Lantern 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/wooden_lantern_01/wooden_lantern_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/wooden_lantern_01"
+    },
+    "wooden_picnic_table": {
+      "name": "Wooden Picnic Table",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/wooden_picnic_table/wooden_picnic_table_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Ulan Cabanilla": "All"
+      },
+      "source": "https://polyhaven.com/a/wooden_picnic_table"
+    },
+    "ArmChair_01": {
+      "name": "Arm Chair 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/ArmChair_01/ArmChair_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/ArmChair_01"
+    },
+    "BarberShopChair_01": {
+      "name": "Barber Shop Chair 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/BarberShopChair_01/BarberShopChair_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Fernando Quinn": "All"
+      },
+      "source": "https://polyhaven.com/a/BarberShopChair_01"
+    },
+    "CheeseBox_01": {
+      "name": "CheeseBox_01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/CheeseBox_01/CheeseBox_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Gabriel Radi\u0107": "All"
+      },
+      "source": "https://polyhaven.com/a/CheeseBox_01"
+    },
+    "ClassicConsole_01": {
+      "name": "Classic Console 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/ClassicConsole_01/ClassicConsole_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/ClassicConsole_01"
+    },
+    "ClassicNightstand_01": {
+      "name": "Classic Nightstand 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/ClassicNightstand_01/ClassicNightstand_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/ClassicNightstand_01"
+    },
+    "CoffeeTable_01": {
+      "name": "Coffee Table 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/CoffeeTable_01/CoffeeTable_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Fernando Quinn": "All"
+      },
+      "source": "https://polyhaven.com/a/CoffeeTable_01"
+    },
+    "GothicCabinet_01": {
+      "name": "Gothic Cabinet 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/GothicCabinet_01/GothicCabinet_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/GothicCabinet_01"
+    },
+    "GothicCommode_01": {
+      "name": "Gothic Commode 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/GothicCommode_01/GothicCommode_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/GothicCommode_01"
+    },
+    "GreenChair_01": {
+      "name": "Green Chair 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/GreenChair_01/GreenChair_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/GreenChair_01"
+    },
+    "SchoolDesk_01": {
+      "name": "School Desk 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/SchoolDesk_01/SchoolDesk_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Ethan Place": "All"
+      },
+      "source": "https://polyhaven.com/a/SchoolDesk_01"
+    },
+    "Sofa_01": {
+      "name": "Sofa 01",
+      "resolution": "1k",
+      "scene": "res://assets/polyhaven/Sofa_01/Sofa_01_1k.gltf",
+      "license": "CC0",
+      "authors": {
+        "Kirill Sannikov": "All"
+      },
+      "source": "https://polyhaven.com/a/Sofa_01"
     }
   },
   "textures": {
