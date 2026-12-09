@@ -142,13 +142,26 @@ func consume(item: String) -> bool:
 	notification.emit("Used %s" % item)
 	return true
 
+func _can_fit_crafted_item(item: String, costs: Dictionary) -> bool:
+	var next_weight := get_inventory_weight()
+	for cost_item in costs:
+		next_weight -= float(ITEM_WEIGHTS.get(cost_item, 1.0)) * float(costs[cost_item])
+	next_weight += float(ITEM_WEIGHTS.get(item, 1.0))
+	if next_weight > get_backpack_capacity():
+		notification.emit("Backpack full! Free some space before crafting.")
+		return false
+	return true
+
 func craft_campfire() -> bool:
 	if int(inventory.get("wood", 0)) < 4 or int(inventory.get("stone", 0)) < 3:
 		notification.emit("Campfire needs 4 wood and 3 stone.")
 		return false
+	if not _can_fit_crafted_item("campfire_kit", {"wood": 4, "stone": 3}):
+		return false
 	inventory["wood"] = int(inventory["wood"]) - 4
 	inventory["stone"] = int(inventory["stone"]) - 3
-	add_item("campfire_kit")
+	inventory["campfire_kit"] = int(inventory.get("campfire_kit", 0)) + 1
+	inventory_changed.emit()
 	notification.emit("Campfire kit crafted.")
 	return true
 
@@ -156,9 +169,12 @@ func craft_shelter() -> bool:
 	if int(inventory.get("wood", 0)) < 8 or int(inventory.get("stone", 0)) < 4:
 		notification.emit("Field shelter needs 8 wood and 4 stone.")
 		return false
+	if not _can_fit_crafted_item("shelter_kit", {"wood": 8, "stone": 4}):
+		return false
 	inventory["wood"] = int(inventory["wood"]) - 8
 	inventory["stone"] = int(inventory["stone"]) - 4
-	add_item("shelter_kit")
+	inventory["shelter_kit"] = int(inventory.get("shelter_kit", 0)) + 1
+	inventory_changed.emit()
 	notification.emit("Field shelter kit crafted. Use BUILD to place it.")
 	return true
 

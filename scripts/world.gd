@@ -1260,7 +1260,8 @@ func is_in_water(pos: Vector3) -> bool:
 	return Vector2(pos.x, pos.z).distance_to(lake_center) < 16.0 and pos.y < water_y + 1.2 and pos.y > _terrain_height(pos.x, pos.z) - 0.35
 
 func is_underwater(pos: Vector3) -> bool:
-	return is_in_water(pos) and pos.y < water_surface_height() - 0.95
+	# The caller supplies Arin's head/face position, not the feet.
+	return is_in_water(pos) and pos.y < water_surface_height() - 0.12
 
 func _setup_lightning() -> void:
 	lightning_light = OmniLight3D.new()

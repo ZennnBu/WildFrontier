@@ -71,6 +71,7 @@ var oxygen_damage_timer := 0.0
 var underwater := false
 var was_swimming := false
 var _last_underwater_audio_state := false
+var _camera_touch_indices: Dictionary = {}
 var oxygen_bar: ProgressBar
 var oxygen_caption: Label
 var player_collision: CollisionShape3D
@@ -78,6 +79,8 @@ var player_capsule: CapsuleShape3D
 
 func _ready() -> void:
 	add_to_group("player")
+	if DisplayServer.is_touchscreen_available():
+		Input.emulate_mouse_from_touch = false
 	_build_body()
 	floor_snap_length = 0.72
 	floor_max_angle = deg_to_rad(58.0)
@@ -603,11 +606,11 @@ func _build_mobile_hud() -> void:
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
 	_add_left_button(layer, "SPRINT", Vector2(34, -258), Vector2(142, -208), func(): sprint_toggled = not sprint_toggled)
-	_add_left_button(layer, "CROUCH", Vector2(34, -202), Vector2(142, -158), _toggle_crouch)
+	_add_left_button(layer, "CROUCH", Vector2(34, -312), Vector2(142, -268), _toggle_crouch)
 	_add_action_circle_button(layer, "DODGE", Vector2(-214, -322), Vector2(-126, -234), _request_dodge, Color(0.18, 0.28, 0.38, 0.94))
 	_add_button(layer, "JUMP", Vector2(-126, -122), Vector2(-22, -22), func(): jump_requested = true)
-	_add_button(layer, "VIEW", Vector2(-104, 18), Vector2(-22, 66), toggle_view)
-	_add_button(layer, "MENU", Vector2(-112, 78), Vector2(-22, 126), _open_action_menu)
+	_add_button(layer, "VIEW", Vector2(-104, 60), Vector2(-22, 108), toggle_view)
+	_add_button(layer, "MENU", Vector2(-112, 114), Vector2(-22, 162), _open_action_menu)
 	_add_action_circle_button(layer, "HIT", Vector2(-112, -322), Vector2(-24, -234), _hit_nearby, Color(0.48, 0.16, 0.12, 0.92))
 	_add_action_circle_button(layer, "EQUIP", Vector2(-214, -222), Vector2(-126, -134), _toggle_equipment, Color(0.16, 0.25, 0.29, 0.94))
 	_add_action_circle_button(layer, "USE", Vector2(-112, -222), Vector2(-24, -134), _use_item, Color(0.20, 0.34, 0.22, 0.94))
@@ -757,9 +760,9 @@ func _add_button(parent: Node, caption: String, top_left: Vector2, bottom_right:
 	button.text = caption
 	button.custom_minimum_size = bottom_right - top_left
 	button.anchor_left = 1.0
-	button.anchor_top = 1.0
+	button.anchor_top = 0.0 if top_left.y >= 0.0 and bottom_right.y >= 0.0 else 1.0
 	button.anchor_right = 1.0
-	button.anchor_bottom = 1.0
+	button.anchor_bottom = 0.0 if top_left.y >= 0.0 and bottom_right.y >= 0.0 else 1.0
 	button.offset_left = top_left.x
 	button.offset_top = top_left.y
 	button.offset_right = bottom_right.x
@@ -856,26 +859,33 @@ func _request_dodge() -> void:
 	dodge_requested = true
 
 
+func _try_stand_from_crouch(show_notice: bool = true) -> bool:
+	if not crouch_toggled:
+		return true
+	var standing_shape := CapsuleShape3D.new()
+	standing_shape.radius = 0.38
+	standing_shape.height = 1.76
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = standing_shape
+	query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.93, 0.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	query.margin = 0.015
+	var overlaps := get_world_3d().direct_space_state.intersect_shape(query, 8)
+	if not overlaps.is_empty():
+		if show_notice:
+			GameState.notification.emit("Low ceiling. Move to open space before standing.")
+		return false
+	crouch_toggled = false
+	player_capsule.height = 1.8
+	player_collision.position.y = 0.9
+	sprint_toggled = false
+	return true
+
 func _toggle_crouch() -> void:
 	if crouch_toggled:
-		# Only stand when a full-height capsule has clear space above Arin.
-		var standing_shape := CapsuleShape3D.new()
-		standing_shape.radius = 0.38
-		standing_shape.height = 1.76
-		var query := PhysicsShapeQueryParameters3D.new()
-		query.shape = standing_shape
-		query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.93, 0.0))
-		query.collision_mask = collision_mask
-		query.exclude = [get_rid()]
-		query.margin = 0.015
-		var overlaps := get_world_3d().direct_space_state.intersect_shape(query, 8)
-		if not overlaps.is_empty():
-			GameState.notification.emit("Low ceiling. Move to open space before standing.")
+		if not _try_stand_from_crouch():
 			return
-		crouch_toggled = false
-		player_capsule.height = 1.8
-		player_collision.position.y = 0.9
-		sprint_toggled = false
 		GameState.notification.emit("Surfacing" if is_in_water_at_player() else "Standing")
 	else:
 		crouch_toggled = true
@@ -893,7 +903,14 @@ func toggle_view() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_view(event.relative, MOUSE_SENSITIVITY * camera_sensitivity_multiplier)
-	elif event is InputEventScreenDrag and event.position.x > get_viewport().get_visible_rect().size.x * 0.35:
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			var viewport_width := get_viewport().get_visible_rect().size.x
+			if event.position.x > viewport_width * 0.38:
+				_camera_touch_indices[event.index] = true
+		else:
+			_camera_touch_indices.erase(event.index)
+	elif event is InputEventScreenDrag and _camera_touch_indices.has(event.index):
 		_rotate_view(event.relative, TOUCH_SENSITIVITY * camera_sensitivity_multiplier)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
@@ -917,11 +934,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_F5:
 			GameState.save_game(global_position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if not DisplayServer.is_touchscreen_available():
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			else:
-				_hit_nearby()
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			_hit_nearby()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -929,6 +945,22 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	rotate_y(-relative.x * sensitivity)
 	camera_pivot.rotate_x(-relative.y * sensitivity)
 	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
+
+func _apply_steep_slope_slide(delta: float, swimming: bool) -> void:
+	if swimming or is_on_floor() or velocity.y > 0.0:
+		return
+	var ray_from := global_position + Vector3.UP * 0.25
+	var ray_to := global_position + Vector3.DOWN * 0.95
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, collision_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var surface_normal: Vector3 = hit.get("normal", Vector3.UP)
+	if surface_normal.angle_to(Vector3.UP) <= floor_max_angle:
+		return
+	var downhill := Vector3.DOWN.slide(surface_normal)
+	if downhill.length_squared() > 0.001:
+		velocity += downhill.normalized() * gravity * 0.65 * delta
 
 func _physics_process(delta: float) -> void:
 	hud_refresh_timer += delta
@@ -966,7 +998,7 @@ func _physics_process(delta: float) -> void:
 		if manager.has_method("is_in_water"):
 			swimming = manager.is_in_water(global_position)
 			if swimming and manager.has_method("is_underwater"):
-				underwater = manager.is_underwater(global_position)
+				underwater = manager.is_underwater(global_position + Vector3(0.0, 1.62, 0.0))
 	if swimming != was_swimming:
 		_play_action_animation("swim_enter" if swimming else "swim_exit", 0.52)
 		was_swimming = swimming
@@ -988,9 +1020,7 @@ func _physics_process(delta: float) -> void:
 					oxygen_damage_timer = 0.0
 					receive_damage(4.0)
 				velocity.y = maxf(velocity.y, 1.1)
-				crouch_toggled = false
-				player_capsule.height = 1.8
-				player_collision.position.y = 0.9
+				_try_stand_from_crouch(false)
 		else:
 			oxygen_damage_timer = 0.0
 			oxygen = minf(100.0, oxygen + 24.0 * delta)
@@ -1027,15 +1057,15 @@ func _physics_process(delta: float) -> void:
 	var speed := 2.8 if swimming else (1.85 if crouch_toggled else WALK_SPEED)
 	var sprinting_in_water := false
 	if swimming:
-		if wants_sprint and input_vector.length() > 0.1 and GameState.spend_stamina(0.10):
+		if wants_sprint and input_vector.length() > 0.1 and GameState.spend_stamina(6.0 * delta):
 			speed = 3.8
 			sprinting_in_water = true
-		else:
-			GameState.restore_stamina(0.12)
-	elif wants_sprint and not crouch_toggled and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
+		elif dodge_timer <= 0.0:
+			GameState.restore_stamina(7.2 * delta)
+	elif wants_sprint and not crouch_toggled and input_vector.length() > 0.1 and GameState.spend_stamina(4.8 * delta):
 		speed = SPRINT_SPEED
-	else:
-		GameState.restore_stamina(0.12)
+	elif dodge_timer <= 0.0:
+		GameState.restore_stamina(7.2 * delta)
 	var horizontal_speed_before_move := Vector2(velocity.x, velocity.z).length()
 	if dodge_timer > 0.0:
 		velocity.x = dodge_direction.x * 8.8
@@ -1066,16 +1096,16 @@ func _physics_process(delta: float) -> void:
 		idle_animation_clock += delta
 	if swimming and jump_buffer_timer > 0.0:
 		velocity.y = 3.8
-		crouch_toggled = false
-		player_capsule.height = 1.8
-		player_collision.position.y = 0.9
+		_try_stand_from_crouch(false)
 		jump_buffer_timer = 0.0
 	elif jump_buffer_timer > 0.0 and coyote_timer > 0.0:
+		_try_stand_from_crouch(false)
 		velocity.y = JUMP_VELOCITY
 		jump_buffer_timer = 0.0
 		coyote_timer = 0.0
 	jump_requested = false
 	sprint_requested = false
+	_apply_steep_slope_slide(delta, swimming)
 	move_and_slide()
 	if is_on_floor() and input_vector.length() > 0.1 and not swimming:
 		footstep_timer -= delta
@@ -1349,6 +1379,28 @@ func receive_damage(amount: float) -> void:
 		GameState.hunger = maxf(15.0, GameState.hunger - 20.0)
 		GameState.thirst = maxf(15.0, GameState.thirst - 20.0)
 		global_position = Vector3(0, 5, 0)
+		velocity = Vector3.ZERO
+		crouch_toggled = false
+		sprint_toggled = false
+		sprint_requested = false
+		dodge_requested = false
+		dodge_timer = 0.0
+		dodge_cooldown = 0.0
+		jump_requested = false
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
+		was_swimming = false
+		underwater = false
+		oxygen = 100.0
+		oxygen_damage_timer = 0.0
+		for audio_node in get_tree().get_nodes_in_group("frontier_audio"):
+			if audio_node.has_method("set_underwater_active"):
+				audio_node.call("set_underwater_active", false)
+		_last_underwater_audio_state = false
+		player_capsule.height = 1.8
+		player_collision.position.y = 0.9
+		if is_instance_valid(camera):
+			camera.environment = null
 		GameState.notification.emit("You recovered at camp. Check your supplies.")
 		GameState.stats_changed.emit()
 
