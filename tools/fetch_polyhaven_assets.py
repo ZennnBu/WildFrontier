@@ -120,11 +120,44 @@ def choose_texture_assets():
             used.update(chosen[biome])
     return chosen
 
+def choose_additional_models():
+    """Discover more relevant CC0 nature and environment models from Poly Haven."""
+    try:
+        records = request_json(f"{API}/assets?t=models")
+    except (urllib.error.HTTPError, urllib.error.URLError, RuntimeError, ValueError):
+        return []
+    if not isinstance(records, dict):
+        return []
+    terms = (
+        "tree", "plant", "rock", "boulder", "shrub", "fern", "grass",
+        "flower", "stump", "log", "cliff", "mushroom", "bush", "stone",
+        "wood", "forest", "cave", "house", "building", "furniture",
+        "chair", "table", "lantern", "barrel", "crate", "chest", "bench",
+    )
+    ranked = []
+    existing = set(MODELS)
+    for asset_id, info in records.items():
+        if asset_id in existing or not isinstance(info, dict):
+            continue
+        searchable = " ".join([
+            str(asset_id), str(info.get("name", "")),
+            str(info.get("category", "")),
+            " ".join(map(str, info.get("tags", []))),
+        ]).lower()
+        score = sum(1 for term in terms if term in searchable)
+        if score:
+            ranked.append((score, str(asset_id)))
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    return [asset_id for _, asset_id in ranked[:60]]
+
 def main():
     ROOT.mkdir(parents=True, exist_ok=True)
     manifest = {"provider": "Poly Haven", "license": "CC0", "assets": {}, "textures": {}}
     total = 0
-    for slug in MODELS:
+    discovered_models = choose_additional_models()
+    model_queue = MODELS + discovered_models
+    print(f"Checking {len(model_queue)} curated and discovered environment models")
+    for slug in model_queue:
         if total >= MAX_ENVIRONMENT_PACK_BYTES:
             break
         staging = ROOT / ".staging" / slug
