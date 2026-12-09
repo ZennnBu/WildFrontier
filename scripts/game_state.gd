@@ -3,6 +3,9 @@ signal stats_changed
 signal inventory_changed
 signal notification(text: String)
 
+const PLAYER_NAME := "Arin"
+const PLAYER_GENDER := "Male"
+const PLAYER_OUTFIT := "Field jacket, outdoor trousers, hiking boots and expedition backpack"
 const SAVE_PATH := "user://wild_frontier_save.json"
 const SAVE_VERSION := 3
 var health := 100.0
