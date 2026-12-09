@@ -4,6 +4,9 @@ var _ambience: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _night_ambience: AudioStreamPlayer
 var _cave_ambience: AudioStreamPlayer
+var _underwater_ambience: AudioStreamPlayer
+var _underwater_active := false
+var _underwater_target_db := -60.0
 var _footstep_streams: Dictionary = {}
 var _wildlife_streams: Dictionary = {}
 var _zone := "wilderness"
@@ -37,6 +40,12 @@ func _ready() -> void:
 	_cave_ambience.stream = _make_cave_loop()
 	add_child(_cave_ambience)
 	_cave_ambience.play()
+	_underwater_ambience = AudioStreamPlayer.new()
+	_underwater_ambience.name = "UnderwaterDepthAmbience"
+	_underwater_ambience.volume_db = -60.0
+	_underwater_ambience.stream = _make_underwater_loop()
+	add_child(_underwater_ambience)
+	_underwater_ambience.play()
 
 func _process(delta: float) -> void:
 	var blend := clampf(delta * 1.8, 0.0, 1.0)
@@ -57,6 +66,8 @@ func _process(delta: float) -> void:
 		_night_ambience.volume_db = lerpf(_night_ambience.volume_db, target_volume, clampf(delta * 0.7, 0.0, 1.0))
 	if is_instance_valid(_cave_ambience):
 		_cave_ambience.volume_db = lerpf(_cave_ambience.volume_db, _cave_target_db, blend)
+	if is_instance_valid(_underwater_ambience):
+		_underwater_ambience.volume_db = lerpf(_underwater_ambience.volume_db, _underwater_target_db, blend)
 
 func _refresh_mix_targets() -> void:
 	var base_ambience := -27.0
@@ -73,7 +84,11 @@ func _refresh_mix_targets() -> void:
 			rain_volume = -31.0
 	_ambience_target_db = base_ambience - (3.0 if _rain_active else 0.0)
 	_rain_target_db = rain_volume if _rain_active else -60.0
-	_cave_target_db = -30.0 if _zone == "cave" else -60.0
+	_cave_target_db = -30.0 if _zone == "cave" and not _underwater_active else -60.0
+	if _underwater_active:
+		_ambience_target_db = -48.0
+		_rain_target_db = -60.0
+	_underwater_target_db = -27.0 if _underwater_active else -60.0
 
 func _make_ambience() -> AudioStreamWAV:
 	# Original low-cost wind and distant bird ambience, synthesized locally.
@@ -132,6 +147,27 @@ func _make_cave_loop() -> AudioStreamWAV:
 		var drip_tone := sin(TAU * 620.0 * time) * pow(maxf(0.0, sin(TAU * 0.23 * time)), 18.0) * 0.008
 		var value := (low + overtone) * pulse + drip_tone
 		pcm.encode_s16(i * 2, int(clampf(value, -0.06, 0.06) * 32767.0))
+	return _make_wav(pcm, sample_rate, true)
+
+func set_underwater_active(active: bool) -> void:
+	if _underwater_active == active:
+		return
+	_underwater_active = active
+	_refresh_mix_targets()
+
+func _make_underwater_loop() -> AudioStreamWAV:
+	var sample_rate := 11025
+	var sample_count := sample_rate * 6
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var deep_tone := sin(TAU * 48.0 * time) * 0.018 + sin(TAU * 73.0 * time + 0.7) * 0.010
+		var bubble_phase := fposmod(time * 0.37, 1.0)
+		var bubble_envelope := pow(maxf(0.0, sin(PI * bubble_phase)), 14.0)
+		var bubbles := sin(TAU * (260.0 + 80.0 * sin(time * 0.9)) * time) * bubble_envelope * 0.012
+		var value := deep_tone + bubbles
+		pcm.encode_s16(i * 2, int(clampf(value, -0.05, 0.05) * 32767.0))
 	return _make_wav(pcm, sample_rate, true)
 
 func _make_rain_loop() -> AudioStreamWAV:
