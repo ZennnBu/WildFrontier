@@ -97,6 +97,8 @@ static func create_humanoid_locomotion_player(root: Node3D) -> AnimationPlayer:
 				var angle := 0.0
 				if state in ["walk", "run", "crouch_walk", "swim"]:
 					angle = amplitude * sin(phase * TAU + (PI if role.begins_with("right") else 0.0))
+				elif state == "crouch":
+					angle = amplitude
 				elif state == "jump":
 					angle = amplitude * (0.35 if key_index == 0 or key_index == 4 else 1.0)
 				elif state == "idle":
