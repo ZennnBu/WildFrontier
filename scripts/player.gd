@@ -834,7 +834,7 @@ func _on_mobile_control_gui_input(event: InputEvent, control: Control) -> void:
 				control_drag_node = null
 				control.accept_event()
 	elif event is InputEventScreenDrag and control_drag_node == control:
-		var delta := event.position - control_drag_pointer
+		var delta: Vector2 = event.position - control_drag_pointer
 		control.offset_left = control_drag_offset.x + delta.x
 		control.offset_right = control.offset_left + control_drag_size.x
 		control.offset_top = control_drag_offset.y + delta.y
