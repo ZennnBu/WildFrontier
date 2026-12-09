@@ -28,7 +28,7 @@ The visual direction is original: colorful cinematic skies, forests, lakes and f
 - Placeable campfires with layered animated flame meshes, flickering warm light, rising smoke particles, glowing ember particles, detailed stone ring/logs and a rest interaction.
 - Craftable field shelters (8 wood + 4 stone) that can be placed and used as a rest point.
 - Version 3 saves retain player-built campfires, shelters and discovered locations across reloads.
-- Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, antlers/horns, ear tufts, coat spots, chest patches, eye catchlights, cheek and muzzle markings, shoulder fur, tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 20 spawned animals per world session.
+- Wildlife roster: deer, elk, moose, rabbits, foxes, boars, wolves, bears, mountain goats, bison and lynx, with species-specific silhouettes, antlers/horns, ear tufts, coat spots, chest patches, eye catchlights, cheek and muzzle markings, shoulder fur, tails, alternating gait, body bob, idle breathing and tail motion alongside wandering, fleeing and chase states. Population expanded to 24 spawned animals per world session, distributed across the Forest, Desert, Snowfields, Autumnwood and Swamplands habitats.
 - Detailed Frontier Guide NPC with ranger hat, eyes, scarf, backpack flap/clasp, cross-body strap, belt, utility pouches and a three-stage gathering, campfire and exploration quest.
 - Discoverable lake and cave locations with saved exploration progress.
 - Achievement notifications for gathering, quest progress and first campfire.
