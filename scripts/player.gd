@@ -60,6 +60,9 @@ var footstep_timer := 0.0
 var movement_turn_amount := 0.0
 var locomotion_intensity := 0.0
 var idle_animation_clock := 0.0
+var crouch_toggled := false
+var player_collision: CollisionShape3D
+var player_capsule: CapsuleShape3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -184,13 +187,14 @@ func _build_body() -> void:
 	right_leg = _make_limb(Vector3(0.18, 0.55, 0.0), Color(0.13, 0.16, 0.18), 0.14, 0.78)
 	_build_player_skeleton()
 	_load_imported_character()
-	var collision := CollisionShape3D.new()
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.38
-	shape.height = 1.8
-	collision.shape = shape
-	collision.position.y = 0.9
-	add_child(collision)
+	player_collision = CollisionShape3D.new()
+	player_collision.name = "ExplorerCollision"
+	player_capsule = CapsuleShape3D.new()
+	player_capsule.radius = 0.38
+	player_capsule.height = 1.8
+	player_collision.shape = player_capsule
+	player_collision.position.y = 0.9
+	add_child(player_collision)
 
 func _build_player_skeleton() -> void:
 	player_skeleton = Skeleton3D.new()
@@ -537,6 +541,7 @@ func _build_mobile_hud() -> void:
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
 	_add_left_button(layer, "SPRINT", Vector2(34, -258), Vector2(142, -208), func(): sprint_toggled = not sprint_toggled)
+	_add_left_button(layer, "CROUCH", Vector2(34, -202), Vector2(142, -158), _toggle_crouch)
 	_add_button(layer, "JUMP", Vector2(-126, -122), Vector2(-22, -22), func(): jump_requested = true)
 	_add_button(layer, "VIEW", Vector2(-104, 18), Vector2(-22, 66), toggle_view)
 	_add_button(layer, "MENU", Vector2(-112, 78), Vector2(-22, 126), _open_action_menu)
@@ -784,6 +789,35 @@ func _use_item() -> void:
 	else:
 		interact_nearby()
 
+func _toggle_crouch() -> void:
+	if crouch_toggled:
+		# Only stand when a full-height capsule has clear space above Arin.
+		var standing_shape := CapsuleShape3D.new()
+		standing_shape.radius = 0.38
+		standing_shape.height = 1.76
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = standing_shape
+		query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.88, 0.0))
+		query.collision_mask = collision_mask
+		query.exclude = [get_rid()]
+		query.margin = 0.015
+		var overlaps := get_world_3d().direct_space_state.intersect_shape(query, 8)
+		if not overlaps.is_empty():
+			GameState.notification.emit("Low ceiling. Move to open space before standing.")
+			return
+		crouch_toggled = false
+		player_capsule.height = 1.8
+		player_collision.position.y = 0.9
+		sprint_toggled = false
+		GameState.notification.emit("Standing")
+	else:
+		crouch_toggled = true
+		player_capsule.height = 1.24
+		player_collision.position.y = 0.62
+		sprint_toggled = false
+		GameState.notification.emit("Crouching")
+
+
 func toggle_view() -> void:
 	first_person = not first_person
 	spring_arm.spring_length = 0.0 if first_person else 4.5
@@ -797,6 +831,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_V:
 			toggle_view()
+		elif event.keycode == KEY_C:
+			_toggle_crouch()
 		elif event.keycode == KEY_E:
 			interact_nearby()
 		elif event.keycode == KEY_F5:
@@ -865,8 +901,8 @@ func _physics_process(delta: float) -> void:
 	camera_right = camera_right.normalized()
 	var direction := (camera_right * input_vector.x + camera_forward * input_vector.y).normalized()
 	var wants_sprint := sprint_toggled or sprint_requested or Input.is_action_pressed("sprint")
-	var speed := 2.8 if swimming else WALK_SPEED
-	if wants_sprint and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
+	var speed := 2.8 if swimming else (1.85 if crouch_toggled else WALK_SPEED)
+	if wants_sprint and not crouch_toggled and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
 		speed = SPRINT_SPEED
 	else:
 		GameState.restore_stamina(0.12)
@@ -924,6 +960,8 @@ func _physics_process(delta: float) -> void:
 		imported_state = "swim"
 	elif not is_on_floor():
 		imported_state = "jump" if velocity.y > 0.0 else "fall"
+	elif crouch_toggled:
+		imported_state = "crouch_walk" if input_vector.length() > 0.1 else "crouch"
 	elif input_vector.length() > 0.1:
 		imported_state = "run" if wants_sprint else "walk"
 	if action_animation_timer > 0.0:
@@ -969,13 +1007,22 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	var torso_twist := movement_turn_amount * 0.10
 	var head_turn := -movement_turn_amount * 0.07
 	match state:
-		"walk", "run":
-			arm_l = swing
-			arm_r = -swing
-			leg_l = -swing
-			leg_r = swing
+		"walk", "run", "crouch_walk":
+			var crouch_factor := 0.48 if state == "crouch_walk" else 1.0
+			arm_l = swing * crouch_factor
+			arm_r = -swing * crouch_factor
+			leg_l = -swing * crouch_factor + (0.42 if state == "crouch_walk" else 0.0)
+			leg_r = swing * crouch_factor + (0.42 if state == "crouch_walk" else 0.0)
+			if state == "crouch_walk":
+				torso_twist -= 0.16
 			elbow_l = -0.10 - absf(swing) * 0.18
 			elbow_r = -0.10 - absf(swing) * 0.18
+		"crouch":
+			arm_l = -0.18
+			arm_r = -0.18
+			leg_l = 0.58
+			leg_r = 0.58
+			torso_twist = -0.20
 		"jump":
 			arm_l = -0.82
 			arm_r = -0.82
