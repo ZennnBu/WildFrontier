@@ -69,6 +69,7 @@ var dodge_direction := Vector3.ZERO
 var oxygen := 100.0
 var oxygen_damage_timer := 0.0
 var underwater := false
+var was_swimming := false
 var _last_underwater_audio_state := false
 var oxygen_bar: ProgressBar
 var oxygen_caption: Label
@@ -966,6 +967,9 @@ func _physics_process(delta: float) -> void:
 			swimming = manager.is_in_water(global_position)
 			if swimming and manager.has_method("is_underwater"):
 				underwater = manager.is_underwater(global_position)
+	if swimming != was_swimming:
+		_play_action_animation("swim_enter" if swimming else "swim_exit", 0.52)
+		was_swimming = swimming
 	if is_instance_valid(camera):
 		camera.environment = underwater_environment if underwater else null
 	if underwater != _last_underwater_audio_state:
@@ -1212,6 +1216,20 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 			arm_r = -sin(phase * 0.7) * 0.68
 			leg_l = sin(phase * 0.7) * 0.24
 			leg_r = -sin(phase * 0.7) * 0.24
+		"swim_enter":
+			var splash_pose := sin((1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)) * PI)
+			arm_l = -0.95 * splash_pose
+			arm_r = -0.95 * splash_pose
+			leg_l = 0.38 * splash_pose
+			leg_r = -0.38 * splash_pose
+			torso_twist = -0.16 * splash_pose
+		"swim_exit":
+			var climb_pose := sin((1.0 - clampf(action_animation_timer / maxf(action_animation_duration, 0.01), 0.0, 1.0)) * PI)
+			arm_l = 0.78 * climb_pose
+			arm_r = 0.78 * climb_pose
+			leg_l = -0.22 * climb_pose
+			leg_r = -0.22 * climb_pose
+			torso_twist = 0.12 * climb_pose
 	_apply_imported_bone_pose(["upperarm_l", "upper_arm_l"], Vector3.RIGHT, arm_l, delta)
 	_apply_imported_bone_pose(["upperarm_r", "upper_arm_r"], Vector3.RIGHT, arm_r, delta)
 	_apply_imported_bone_pose(["thigh_l", "upperleg_l"], Vector3.RIGHT, leg_l, delta)
