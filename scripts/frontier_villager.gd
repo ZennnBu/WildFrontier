@@ -20,6 +20,8 @@ var right_arm: MeshInstance3D
 var left_leg: MeshInstance3D
 var right_leg: MeshInstance3D
 var _world: Node
+var home_position := Vector3.ZERO
+var resting_at_home := false
 
 func _material(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -107,12 +109,17 @@ func _update_daily_schedule() -> void:
 	if scheduled_route.size() >= 2:
 		route = scheduled_route.duplicate()
 		route_index = 0
-		pause_timer = randf_range(0.5, 1.5) if phase != "night" else randf_range(2.0, 4.0)
+		resting_at_home = false
+		pause_timer = randf_range(0.5, 1.5) if phase != "night" else randf_range(1.0, 2.0)
 
 func _physics_process(delta: float) -> void:
 	_update_daily_schedule()
 	walk_clock += delta
 	interaction_timer = maxf(0.0, interaction_timer - delta)
+	if resting_at_home and _schedule_phase == "night":
+		velocity = Vector3.ZERO
+		_animate_sleep()
+		return
 	if pause_timer > 0.0:
 		pause_timer = maxf(0.0, pause_timer - delta)
 		velocity.x = move_toward(velocity.x, 0.0, delta * 3.0)
@@ -126,8 +133,13 @@ func _physics_process(delta: float) -> void:
 	var flat_target := Vector3(target_global.x, global_position.y, target_global.z)
 	var offset := flat_target - global_position
 	if offset.length() < 0.75:
-		route_index = (route_index + 1) % route.size()
-		pause_timer = randf_range(1.2, 3.4)
+		if _schedule_phase == "night":
+			resting_at_home = true
+			velocity = Vector3.ZERO
+			_animate_sleep()
+		else:
+			route_index = (route_index + 1) % route.size()
+			pause_timer = randf_range(1.2, 3.4)
 		return
 	var direction := offset.normalized()
 	velocity.x = direction.x * walk_speed * schedule_speed
@@ -154,3 +166,15 @@ func _animate_walk(amount: float) -> void:
 	body_mesh.rotation.z = -0.08 * gesture
 	head_mesh.rotation.x = -0.16 * gesture + sin(walk_clock * 2.2) * 0.025
 	head_mesh.rotation.z = sin(walk_clock * 1.4) * 0.025
+
+func _animate_sleep() -> void:
+	left_arm.rotation.x = 0.12
+	right_arm.rotation.x = 0.12
+	left_arm.rotation.z = -0.08
+	right_arm.rotation.z = 0.08
+	left_leg.rotation.x = 0.0
+	right_leg.rotation.x = 0.0
+	body_mesh.position.y = 1.0
+	body_mesh.rotation.z = 0.0
+	head_mesh.rotation.x = 0.24
+	head_mesh.rotation.z = 0.0
