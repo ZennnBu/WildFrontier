@@ -61,6 +61,10 @@ var movement_turn_amount := 0.0
 var locomotion_intensity := 0.0
 var idle_animation_clock := 0.0
 var crouch_toggled := false
+var dodge_requested := false
+var dodge_timer := 0.0
+var dodge_cooldown := 0.0
+var dodge_direction := Vector3.ZERO
 var player_collision: CollisionShape3D
 var player_capsule: CapsuleShape3D
 
@@ -482,7 +486,7 @@ func _build_mobile_hud() -> void:
 	layer.add_child(notice_label)
 	var desktop_help := Label.new()
 	desktop_help.name = "DesktopControlsHint"
-	desktop_help.text = "WASD MOVE  •  SHIFT SPRINT  •  SPACE JUMP  •  C CROUCH\nE INTERACT  •  F / LMB HIT  •  Q EQUIP  •  R USE  •  TAB MENU  •  V VIEW  •  ESC CURSOR"
+	desktop_help.text = "WASD MOVE  •  SHIFT SPRINT  •  SPACE JUMP  •  C CROUCH  •  X DODGE\nE INTERACT  •  F / LMB HIT  •  Q EQUIP  •  R USE  •  TAB MENU  •  V VIEW  •  ESC CURSOR"
 	desktop_help.anchor_left = 0.5
 	desktop_help.anchor_right = 0.5
 	desktop_help.offset_left = -310
@@ -557,6 +561,7 @@ func _build_mobile_hud() -> void:
 	layer.add_child(joystick)
 	_add_left_button(layer, "SPRINT", Vector2(34, -258), Vector2(142, -208), func(): sprint_toggled = not sprint_toggled)
 	_add_left_button(layer, "CROUCH", Vector2(34, -202), Vector2(142, -158), _toggle_crouch)
+	_add_action_circle_button(layer, "DODGE", Vector2(-214, -322), Vector2(-126, -234), _request_dodge, Color(0.18, 0.28, 0.38, 0.94))
 	_add_button(layer, "JUMP", Vector2(-126, -122), Vector2(-22, -22), func(): jump_requested = true)
 	_add_button(layer, "VIEW", Vector2(-104, 18), Vector2(-22, 66), toggle_view)
 	_add_button(layer, "MENU", Vector2(-112, 78), Vector2(-22, 126), _open_action_menu)
@@ -804,6 +809,10 @@ func _use_item() -> void:
 	else:
 		interact_nearby()
 
+func _request_dodge() -> void:
+	dodge_requested = true
+
+
 func _toggle_crouch() -> void:
 	if crouch_toggled:
 		# Only stand when a full-height capsule has clear space above Arin.
@@ -850,6 +859,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_view()
 		elif event.keycode == KEY_C:
 			_toggle_crouch()
+		elif event.keycode == KEY_X:
+			dodge_requested = true
 		elif event.keycode == KEY_E:
 			interact_nearby()
 		elif event.keycode == KEY_F:
@@ -896,6 +907,8 @@ func _physics_process(delta: float) -> void:
 		hud_refresh_timer = 0.0
 		_refresh_hud()
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	dodge_timer = maxf(0.0, dodge_timer - delta)
 	var swimming := false
 	if is_on_floor():
 		coyote_timer = 0.14
@@ -928,6 +941,14 @@ func _physics_process(delta: float) -> void:
 	camera_right.y = 0.0
 	camera_right = camera_right.normalized()
 	var direction := (camera_right * input_vector.x + camera_forward * input_vector.y).normalized()
+	if dodge_requested and dodge_cooldown <= 0.0 and not swimming and not crouch_toggled and GameState.spend_stamina(14.0):
+		dodge_direction = direction if direction.length() > 0.05 else camera_forward
+		dodge_timer = 0.32
+		dodge_cooldown = 0.88
+		velocity.x = dodge_direction.x * 8.8
+		velocity.z = dodge_direction.z * 8.8
+		_play_action_animation("dodge", 0.38)
+	dodge_requested = false
 	var wants_sprint := sprint_toggled or sprint_requested or Input.is_action_pressed("sprint")
 	var speed := 2.8 if swimming else (1.85 if crouch_toggled else WALK_SPEED)
 	if wants_sprint and not crouch_toggled and not swimming and input_vector.length() > 0.1 and GameState.spend_stamina(0.08):
@@ -935,14 +956,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		GameState.restore_stamina(0.12)
 	var horizontal_speed_before_move := Vector2(velocity.x, velocity.z).length()
-	if direction.length() > 0.05:
+	if dodge_timer > 0.0:
+		velocity.x = dodge_direction.x * 8.8
+		velocity.z = dodge_direction.z * 8.8
+	elif direction.length() > 0.05:
 		# Acceleration and braking give the explorer weight instead of instant arcade movement.
 		var acceleration := 13.5 if wants_sprint else 10.5
 		if swimming:
 			acceleration = 4.8
 		velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 		velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
-		var target_yaw := atan2(-direction.x, -direction.z) - global_rotation.y
+		var target_yaw := 0.0 if weapon_equipped else atan2(-direction.x, -direction.z) - global_rotation.y
 		var yaw_difference := wrapf(target_yaw - visual_root.rotation.y, -PI, PI)
 		movement_turn_amount = lerpf(movement_turn_amount, clampf(yaw_difference * 0.72, -1.0, 1.0), delta * 5.5)
 		visual_root.rotation.y = lerp_angle(visual_root.rotation.y, target_yaw, delta * (7.0 if wants_sprint else 8.5))
@@ -991,7 +1015,14 @@ func _physics_process(delta: float) -> void:
 	elif crouch_toggled:
 		imported_state = "crouch_walk" if input_vector.length() > 0.1 else "crouch"
 	elif input_vector.length() > 0.1:
-		imported_state = "run" if wants_sprint else "walk"
+		if weapon_equipped and input_vector.x < -0.25:
+			imported_state = "strafe_left"
+		elif weapon_equipped and input_vector.x > 0.25:
+			imported_state = "strafe_right"
+		elif weapon_equipped and input_vector.y < -0.25:
+			imported_state = "strafe_back"
+		else:
+			imported_state = "run" if wants_sprint else "walk"
 	if action_animation_timer > 0.0:
 		_update_imported_animation(action_animation_state)
 		_animate_imported_fallback(action_animation_state, delta)
