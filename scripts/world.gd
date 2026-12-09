@@ -10,6 +10,7 @@ const POLYHAVEN_ASSET_LIBRARY = preload("res://scripts/polyhaven_asset_library.g
 const CAMPFIRE_SCRIPT = preload("res://scripts/campfire.gd")
 const SHELTER_SCRIPT = preload("res://scripts/shelter.gd")
 const FRONTIER_DOOR_SCRIPT = preload("res://scripts/frontier_door.gd")
+const FRONTIER_BED_SCRIPT = preload("res://scripts/frontier_bed.gd")
 const SANCTUM_CONTROLLER_SCRIPT = preload("res://scripts/sunken_sanctum_controller.gd")
 const SANCTUM_RUNE_SCRIPT = preload("res://scripts/sanctum_rune.gd")
 const SANCTUM_CACHE_SCRIPT = preload("res://scripts/sanctum_cache.gd")
@@ -432,6 +433,7 @@ func _build_frontier_village() -> void:
 		var bed_mesh := BoxMesh.new()
 		bed_mesh.size = Vector3(1.35, 0.34, 2.0)
 		bed.mesh = bed_mesh
+		bed.set_script(FRONTIER_BED_SCRIPT)
 		bed.position = Vector3(-1.35, 0.42, -0.65)
 		bed.material_override = timber
 		house.add_child(bed)
