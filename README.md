@@ -1,6 +1,6 @@
 # Wild Frontier
 
-**Wild Frontier** is a mobile-first 3D wilderness survival prototype built with Godot 4.4.1 and the Compatibility renderer.
+**Wild Frontier** is a mobile-first 3D wilderness survival prototype built with Godot 4.5.2 and the Compatibility renderer.
 
 The visual direction is original: colorful cinematic skies, forests, lakes and frontier landmarks. It does not use GTA assets or copied game content.
 
@@ -71,7 +71,7 @@ The repository includes a manual **Import CC0 Forest Assets** workflow. It downl
 3. Choose **Run workflow** only when an APK milestone is requested.
 4. When the workflow succeeds, open its run and download the **WildFrontier-Android-APK** artifact.
 
-The workflow uses Godot 4.4.1, matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device. Automatic APK builds are currently disabled so asset work does not create repeated APK artifacts.
+The workflow uses Godot 4.5.2, matching export templates, Java 17 and Android SDK packages. The APK is built on GitHub's runner; gameplay runs on the Android device. Automatic APK builds are currently disabled so asset work does not create repeated APK artifacts.
 
 ## Current limitations
 
@@ -113,4 +113,4 @@ These are procedural Godot models and code changes. The updated game has not yet
 
 ## Project validation
 
-A separate **Validate Godot Project** GitHub Actions workflow runs a headless Godot 4.4.1 resource import and script/shader parse pass. It does not export an Android APK, so it can catch project errors while the APK remains on hold until the agreed size milestone.
+A separate **Validate Godot Project** GitHub Actions workflow runs a headless Godot 4.5.2 resource import and script/shader parse pass. It does not export an Android APK, so it can catch project errors while the APK remains on hold until the agreed size milestone.
