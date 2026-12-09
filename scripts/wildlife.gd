@@ -476,8 +476,6 @@ func _physics_process(delta: float) -> void:
 	_update_imported_animal_animation("run" if moving and behaviour != Behaviour.WANDER else ("walk" if moving else ("eat" if _grazing or _is_drinking else "idle")))
 	if not moving and not _grazing and not _is_drinking and behaviour == Behaviour.WANDER:
 		_play_imported_idle_variation(delta)
-	if not moving and not _grazing and not _is_drinking and behaviour == Behaviour.WANDER:
-		_play_imported_idle_variation(delta)
 	if not moving and behaviour == Behaviour.WANDER and _idle_glance_timer <= 0.0:
 		_idle_glance_timer = randf_range(2.8, 6.5)
 		_idle_glance_direction = randf_range(-0.42, 0.42)
