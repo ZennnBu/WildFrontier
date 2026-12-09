@@ -79,6 +79,10 @@ func _show_tab(tab: String) -> void:
 		child.queue_free()
 	match tab:
 		"STATUS":
+			_add_heading("EXPLORER PROFILE")
+			_add_line("Name", GameState.PLAYER_NAME)
+			_add_line("Gender", GameState.PLAYER_GENDER)
+			_add_line("Outfit", GameState.PLAYER_OUTFIT)
 			_add_heading("SURVIVAL STATUS")
 			_add_line("Health", "%d / 100" % int(GameState.health))
 			_add_line("Hunger", "%d / 100" % int(GameState.hunger))
