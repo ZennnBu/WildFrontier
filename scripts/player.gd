@@ -1066,7 +1066,7 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 	var torso_twist := movement_turn_amount * 0.10
 	var head_turn := -movement_turn_amount * 0.07
 	match state:
-		"walk", "run", "crouch_walk":
+		"walk", "run", "crouch_walk", "strafe_left", "strafe_right", "strafe_back":
 			var crouch_factor := 0.48 if state == "crouch_walk" else 1.0
 			arm_l = swing * crouch_factor
 			arm_r = -swing * crouch_factor
@@ -1074,6 +1074,19 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 			leg_r = swing * crouch_factor + (0.42 if state == "crouch_walk" else 0.0)
 			if state == "crouch_walk":
 				torso_twist -= 0.16
+			elif state == "strafe_left":
+				arm_l -= 0.12
+				leg_l -= 0.18
+				leg_r += 0.18
+			elif state == "strafe_right":
+				arm_r -= 0.12
+				leg_l += 0.18
+				leg_r -= 0.18
+			elif state == "strafe_back":
+				arm_l *= -0.65
+				arm_r *= -0.65
+				leg_l *= -0.72
+				leg_r *= -0.72
 			elbow_l = -0.10 - absf(swing) * 0.18
 			elbow_r = -0.10 - absf(swing) * 0.18
 		"crouch":
@@ -1082,6 +1095,12 @@ func _animate_imported_fallback(state: String, delta: float) -> void:
 			leg_l = 0.58
 			leg_r = 0.58
 			torso_twist = -0.20
+		"dodge":
+			arm_l = -0.72
+			arm_r = -0.72
+			leg_l = 0.48
+			leg_r = -0.48
+			torso_twist = -0.32
 		"jump":
 			arm_l = -0.82
 			arm_r = -0.82
