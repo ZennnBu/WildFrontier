@@ -22,6 +22,7 @@ const TREE_COUNT := 280
 var player: Node3D
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
+var atmosphere_sky_material: ShaderMaterial
 var weather_timer := 0.0
 var weather_change_interval := 145.0
 var rain_active := false
@@ -119,6 +120,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(world_environment) and world_environment.environment:
 		world_environment.environment.ambient_light_color = Color(0.16, 0.23, 0.42).lerp(Color(0.72, 0.78, 0.86), daylight)
 		world_environment.environment.ambient_light_energy = 0.34 + daylight * 0.42
+	if is_instance_valid(atmosphere_sky_material):
+		var night_factor := 1.0 - daylight
+		atmosphere_sky_material.set_shader_parameter("cloud_strength", clampf(0.28 + weather_blend * 0.42 + (1.0 - daylight) * 0.08, 0.0, 0.82))
+		atmosphere_sky_material.set_shader_parameter("aurora_strength", (0.30 + float(mobile_quality) * 0.18) * (0.45 + night_factor * 0.55))
 	# Adaptive mobile quality keeps the cinematic preset when the device has headroom,
 	# then gently trims expensive effects only after sustained frame-time pressure.
 	if adaptive_quality_enabled:
@@ -170,9 +175,12 @@ func _process(delta: float) -> void:
 		lake_water_material.set_shader_parameter("wave_speed", 0.85 + weather_blend * 0.22)
 		lake_water_material.set_shader_parameter("foam_strength", 0.22 + weather_blend * 0.24)
 	if is_instance_valid(world_environment) and world_environment.environment:
-		world_environment.environment.fog_density = lerpf(0.0018, 0.0032, weather_blend)
-		world_environment.environment.fog_height_density = lerpf(0.035, 0.048, weather_blend)
-		world_environment.environment.fog_light_color = Color(0.34, 0.48, 0.58).lerp(Color(0.40, 0.48, 0.55), weather_blend)
+		var fog_bases := [0.0012, 0.0016, 0.0020, 0.0022]
+		var height_fog_bases := [0.018, 0.024, 0.032, 0.038]
+		world_environment.environment.fog_density = float(fog_bases[mobile_quality]) + weather_blend * 0.0012
+		world_environment.environment.fog_height_density = float(height_fog_bases[mobile_quality]) + weather_blend * 0.012
+		var clear_fog := Color(0.34, 0.48, 0.58).lerp(Color(0.62, 0.70, 0.78), daylight)
+		world_environment.environment.fog_light_color = clear_fog.lerp(Color(0.40, 0.48, 0.55), weather_blend)
 
 func _setup_environment() -> void:
 	world_environment = WorldEnvironment.new()
@@ -180,6 +188,7 @@ func _setup_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_material := ShaderMaterial.new()
+	atmosphere_sky_material = sky_material
 	sky_material.shader = preload("res://shaders/atmosphere_sky.gdshader")
 	sky_material.set_shader_parameter("aurora_strength", 1.0)
 	sky_material.set_shader_parameter("cloud_strength", 0.34)
